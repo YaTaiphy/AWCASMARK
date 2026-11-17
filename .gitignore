@@ -191,3 +191,6 @@ logs/
 *.png
 *.gif
 *.exe
+# 构建产物打包
+/AWCSMARK*.zip
+
