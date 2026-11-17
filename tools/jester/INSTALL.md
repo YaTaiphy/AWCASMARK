@@ -62,6 +62,15 @@ Config.SAVED_GAMES = [[F:\C盘转移\Saved Games]]
 | `POD_READY` | — | Pave Spike 上电、开罩、选视频源 |
 | `POD_LOCK` | — | 锁定并照射 2 秒 |
 
+## 自动行为（P4）
+
+- **量程自动调档**：目标距离超过当前雷达量程时，mod 会把 `Radar Range` 旋钮调到
+  刚好覆盖目标的一档（5/10/25/50/100/200 NM），等 0.35 s 确认后再压方位；
+  `Config.AUTO_RANGE = false` 可关闭。
+- **A/A+ 互斥**：检测到 A/A+ 时，收到第一条 `CUE` 会自动把它切到 **PILOT**，
+  避免两边抢雷达游标；`Config.AA_PLUS_PILOT = false` 可关闭。
+- **A/G+ 共存**：检测到 A/G+ 时只写一条日志；地面目标列表/小牛仍由 A/G+ 的轮盘管理。
+
 ## 注意
 
 - 雷达方位只有 ±60°，目标在侧后方时 AWACSMARK 会提示"超出范围"。

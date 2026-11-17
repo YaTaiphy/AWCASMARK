@@ -282,6 +282,17 @@ class SettingsDialog(QDialog):
         fmt_layout.addRow("格式:", self.messageFormat)
         layout.addWidget(fmt_gb)
 
+        # Jester 联动
+        jester_gb = QGroupBox("Jester 联动（F-4E）")
+        jester_layout = QVBoxLayout(jester_gb)
+        self.jesterEnabledCheckBox = QCheckBox(
+            "启用「杰哥」面板（点击雷达标记 → 让 Jester 把雷达指过去）")
+        self.jesterEnabledCheckBox.setToolTip(
+            "需要先在保存的游戏里安装 awacsmart mod，并允许 Jester 读取文件"
+        )
+        jester_layout.addWidget(self.jesterEnabledCheckBox)
+        layout.addWidget(jester_gb)
+
         layout.addStretch()
         return page
 
@@ -350,6 +361,7 @@ class SettingsDialog(QDialog):
         # 功能 — 开关
         self.showEnemyCheckBox.setChecked(config.show_enemy)
         self.showFriendCheckBox.setChecked(config.show_friend)
+        self.jesterEnabledCheckBox.setChecked(config.jester_enabled)
 
         # 功能 — 小队代码
         self.teamCodeEdit.setText(config.team_code)
@@ -450,6 +462,7 @@ class SettingsDialog(QDialog):
         # 功能开关
         config.show_enemy = self.showEnemyCheckBox.isChecked()
         config.show_friend = self.showFriendCheckBox.isChecked()
+        config.jester_enabled = self.jesterEnabledCheckBox.isChecked()
         config.is_default_server = self.serverCheckBox.isChecked()
 
         # 持久化

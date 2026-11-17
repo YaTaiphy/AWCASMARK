@@ -3,7 +3,7 @@
 --
 -- 命令文件（由 AWACSMARK 原子写入，只取最后一行）：
 --   <seq>|<epoch_ms>|<CMD>|<k=v;k=v>
---   CUE   az=12.5;range=28.4;dalt=8500   游标方位 + 天线俯仰
+--   CUE   az=12.5;range=28.4;dalt=8500   游标方位 + 天线俯仰（必要时自动调量程）
 --   LOCK                                  锁定游标下目标
 --   CLEAR                                 归中/取消
 --   POD_READY                             吊舱上电开罩
@@ -17,6 +17,7 @@ local Class = require('base.Class')
 local Behavior = require('base.Behavior')
 local Task = require('base.Task')
 local Utilities = require('base.Utilities')
+local Interactions = require('base.Interactions')
 local Api = require('radar.Api')
 local MoveRadarCursor = require('radar.MoveRadarCursor')
 local MoveRadarAntenna = require('radar.MoveRadarAntenna')
@@ -24,6 +25,9 @@ local PaveSpike = require('other.PaveSpike')
 local Config = require('awacsmart.Config')
 
 local Cue = Class(Behavior)
+
+-- 雷达量程档位（与 MoveRadarCursor:GetCurrentDisplayRange 一致）
+local DISPLAY_RANGES_NM = { 5, 10, 25, 50, 100, 200 }
 
 -- ---------------------------------------------------------------------------
 -- 小工具
@@ -75,7 +79,14 @@ function Cue:Constructor()
     self.last_seq = 0
     self.last_text = nil
     self.last_poll = 0
-    self.pending = nil
+
+    -- CUE 的状态机：{ az, range, dalt, wait_at, attempts }
+    self.request = nil
+    self.range_attempts = 0
+
+    self.aaplus_checked = false
+    self.has_agplus = (package.loaded['agplus.Suite'] ~= nil)
+        or (pcall(require, 'agplus.Suite') and true or false)
 
     -- 依次尝试：配置里的路径、%USERPROFILE%\Saved Games
     self.dirs = {}
@@ -94,6 +105,10 @@ function Cue:Constructor()
         self.last_text = line
         local parts = split_pipe(line)
         self.last_seq = tonumber(parts[1]) or 0
+    end
+
+    if self.has_agplus then
+        log('检测到 A/G+，地面目标仍由它的轮盘管理')
     end
 end
 
@@ -120,7 +135,7 @@ function Cue:ReadLine()
     return nil
 end
 
--- ---- 雷达 ----------------------------------------------------------------
+-- ---- 雷达状态 ------------------------------------------------------------
 
 function Cue:GetBehaviors()
     local jester = GetJester()
@@ -137,10 +152,92 @@ function Cue:RadarReady()
     return ok and ready
 end
 
+function Cue:SwitchRadarOn()
+    local task = Task:new()
+    task:ClickFast('Screen Mode', 'radar')
+        :ClickFast('Radar Power', 'OPER')
+        :ClickFast('Radar Mode', 'RDR')
+    GetJester():AddTask(task)
+    log('雷达未就绪，已发送切屏/上电')
+end
+
+function Cue:CurrentDisplayIndex()
+    local ok, index = pcall(function()
+        return GetProperty('/Radar/Digital Scan Converter Group Screen', 'Display Range').value
+    end)
+    if ok and type(index) == 'number' then
+        return index
+    end
+    return 2
+end
+
+function Cue:DesiredDisplayIndex(range_nm)
+    local wanted = range_nm * 1.02
+    for index, nm in ipairs(DISPLAY_RANGES_NM) do
+        if nm >= wanted then
+            return index - 1
+        end
+    end
+    return #DISPLAY_RANGES_NM - 1
+end
+
+function Cue:ClickRange(index, reverse)
+    local count = #DISPLAY_RANGES_NM
+    local value = index / (count - 1)
+    if reverse then
+        value = 1.0 - value
+    end
+    pcall(function()
+        ClickRaw(Interactions.devices.RADAR,
+                 Interactions.device_commands.RADAR_Range_Knob_RIO, value)
+    end)
+    log(string.format('调量程 -> %d NM (value=%.2f%s)',
+        DISPLAY_RANGES_NM[index + 1] or 0, value, reverse and ', reversed' or ''))
+end
+
+-- ---- 指令 ----------------------------------------------------------------
+
+function Cue:BeginCue(az, range, dalt)
+    self.request = { az = az, range = range, dalt = dalt,
+                     wait_at = now_seconds(), attempts = 0 }
+    self.aaplus_checked = self.aaplus_checked or self:HandOverAaPlus()
+    self:StepCue()
+end
+
+function Cue:StepCue()
+    local req = self.request
+    if not req then
+        return
+    end
+
+    if not self:RadarReady() then
+        self:SwitchRadarOn()
+        req.wait_at = now_seconds() + 2.0
+        return
+    end
+
+    if Config.AUTO_RANGE == false then
+        self:ApplyCue(req.az, req.range, req.dalt)
+        self.request = nil
+        return
+    end
+
+    local desired = self:DesiredDisplayIndex(req.range)
+    if self:CurrentDisplayIndex() >= desired then
+        self:ApplyCue(req.az, req.range, req.dalt)
+        self.request = nil
+        return
+    end
+
+    -- 量程不够：先调档，等 0.35 s 再检查
+    self:ClickRange(desired, req.attempts % 2 == 1)
+    req.wait_at = now_seconds() + 0.35
+end
+
 function Cue:ApplyCue(az, range, dalt)
     local cursor, antenna = self:GetBehaviors()
     if not cursor or not antenna then
-        log('radar behaviors not registered yet')
+        log('雷达 behavior 尚未注册')
         return
     end
     cursor:MoveCursorTo(deg(az), nm(range))
@@ -148,22 +245,21 @@ function Cue:ApplyCue(az, range, dalt)
     log(string.format('cue az=%.1f rng=%.1f dalt=%.0f', az, range, dalt))
 end
 
-function Cue:EnsureRadarAndCue(az, range, dalt)
-    if self:RadarReady() then
-        self:ApplyCue(az, range, dalt)
-        return
+function Cue:HandOverAaPlus()
+    if Config.AA_PLUS_PILOT == false then
+        return true
     end
-    self.pending = { az = az, range = range, dalt = dalt,
-                     at = now_seconds() + 2.0 }
-    local task = Task:new()
-    task:ClickFast('Screen Mode', 'radar')
-        :ClickFast('Radar Power', 'OPER')
-        :ClickFast('Radar Mode', 'RDR')
-    GetJester():AddTask(task)
-    log('radar not ready, switching to RDR')
+    local ok, Director = pcall(require, 'aaplus.Director')
+    if not ok or type(Director) ~= 'table' or not Director.Get then
+        return true
+    end
+    local director = Director.Get()
+    if director and director.SetMode then
+        pcall(function() director:SetMode('PILOT') end)
+        log('A/A+ 已切到 PILOT，避免抢雷达')
+    end
+    return true
 end
-
--- ---- 其它指令 ------------------------------------------------------------
 
 function Cue:DoLock()
     local task = Task:new()
@@ -176,7 +272,7 @@ function Cue:DoClear()
     local cursor, antenna = self:GetBehaviors()
     if cursor then pcall(function() cursor:ClearTarget() end) end
     if antenna then pcall(function() antenna:ClearTarget() end) end
-    self.pending = nil
+    self.request = nil
     log('cleared')
 end
 
@@ -212,7 +308,7 @@ function Cue:Handle(line)
     local p = parse_params(parts[4])
 
     if cmd == 'CUE' and p.az and p.range and p.dalt then
-        self:EnsureRadarAndCue(p.az, p.range, p.dalt)
+        self:BeginCue(p.az, p.range, p.dalt)
     elseif cmd == 'LOCK' then
         self:DoLock()
     elseif cmd == 'CLEAR' then
@@ -231,12 +327,25 @@ end
 function Cue:Tick()
     local now = now_seconds()
 
-    if self.pending and now >= self.pending.at then
+    -- CUE 状态机：等待雷达上电 / 量程切换
+    if self.request and now >= self.request.wait_at then
         if self:RadarReady() then
-            self:ApplyCue(self.pending.az, self.pending.range, self.pending.dalt)
-            self.pending = nil
-        elseif now > self.pending.at + 3.0 then
-            self.pending = nil
+            local desired = self:DesiredDisplayIndex(self.request.range)
+            if self:CurrentDisplayIndex() >= desired then
+                self:ApplyCue(self.request.az, self.request.range, self.request.dalt)
+                self.request = nil
+            elseif self.request.attempts < 2 then
+                self.request.attempts = self.request.attempts + 1
+                self:StepCue()
+            else
+                log('量程切换失败，按当前量程直接指向')
+                self:ApplyCue(self.request.az, self.request.range, self.request.dalt)
+                self.request = nil
+            end
+        elseif now > self.request.wait_at + 2.5 then
+            -- 雷达一直没就绪：再切一次，避免永远卡住
+            self:SwitchRadarOn()
+            self.request.wait_at = now + 2.0
         end
     end
 

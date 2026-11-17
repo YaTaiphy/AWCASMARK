@@ -558,7 +558,8 @@ class MainWindow(QMainWindow, Ui_MA):
         label = str(msg.get("callsign") or "敌机")
         cue = build_cue(self.plane_data, msg, label=label)
         self._jester_panel.set_target("选中：" + cue.describe())
-        self._jester_panel.set_has_target(cue.reachable)
+        # 即使超出 ±60° 也保持按钮可用，点「雷达指向」时会提示原因
+        self._jester_panel.set_has_target(True)
         if not cue.reachable:
             self._jester_panel.set_status(cue.unreachable_reason())
 

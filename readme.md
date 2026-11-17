@@ -209,6 +209,8 @@ R                                        # 日志被截断
 3. 「锁定」对当前指向的目标发起锁定；「归中」取消；
 4. AG 区的「吊舱就绪 / 锁定照射」操作 Pave Spike；小牛等电视制导武器的**投放仍由飞行员完成**。
 
+目标超出雷达量程时会自动调档（5–200 NM）；装了 A/A+ 时首次指向会自动切到 PILOT 避免抢雷达。
+
 安装（复制 Lua mod、填路径、允许 Jester 读文件）见 [tools/jester/INSTALL.md](tools/jester/INSTALL.md)。
 
 ## 配置持久化
