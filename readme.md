@@ -200,6 +200,17 @@ R                                        # 日志被截断
 
 体积控制：每局开始截断、累计 1 MB 截断、Python 侧只读最近 `message_ttl` 秒。**不会无限增长。**
 
+## Jester 联动（F-4E）
+
+勾选雷达左上角的 **杰哥**，会出现一个浮层：
+
+1. 在雷达上单击一个敌机标记（只选中，不会立刻发送）；
+2. 点「雷达指向」——AWACSMARK 把方位/距离/高度差写进命令文件，Jester 把雷达游标与天线压过去；
+3. 「锁定」对当前指向的目标发起锁定；「归中」取消；
+4. AG 区的「吊舱就绪 / 锁定照射」操作 Pave Spike；小牛等电视制导武器的**投放仍由飞行员完成**。
+
+安装（复制 Lua mod、填路径、允许 Jester 读文件）见 [tools/jester/INSTALL.md](tools/jester/INSTALL.md)。
+
 ## 配置持久化
 
 所有配置保存在 `%LOCALAPPDATA%\AWACASConfig.json`，启动时自动加载，确认设置后自动保存。

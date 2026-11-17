@@ -1,0 +1,74 @@
+# AWACSMARK ↔ Jester 联动 mod — 安装说明
+
+本 mod 让 AWACSMARK 能把"点击的雷达标点"变成 Jester 的雷达指向指令。
+
+## 安装（3 步）
+
+关闭 DCS。下面的 `Saved Games` 指你的“保存的游戏”目录（可能是 `C:\Users\你\Saved Games`，
+也可能被重定向，例如 `F:\C盘转移\Saved Games`）。
+
+### 1. 复制 mod
+
+把本目录下的：
+
+- `awacsmart\`（整个文件夹）→ `Saved Games\DCS_F4E\jester\mods\awacsmart\`
+- `init\awacsmart\`（整个文件夹）→ `Saved Games\DCS_F4E\jester\mods\init\awacsmart\`
+
+（`DCS_F4E` 是 F-4E 专用的 Jester 目录；没有就自己建。）
+
+### 2. 填路径
+
+打开 `Saved Games\DCS_F4E\jester\mods\awacsmart\Config.lua`，把：
+
+```lua
+Config.SAVED_GAMES = [[C:\Users\YOURNAME\Saved Games]]
+```
+
+改成你自己的保存的游戏目录（不带结尾反斜杠），例如：
+
+```lua
+Config.SAVED_GAMES = [[F:\C盘转移\Saved Games]]
+```
+
+### 3. 允许 Jester 读文件
+
+打开 `<DCS 安装目录>\Scripts\MissionScripting.lua`（**不是** Saved Games 里那个），
+把这一行注释掉：
+
+```lua
+--  sanitizeModule('io')
+```
+
+> 这是 AAPlus / AGplus 同样要求的一步。只注释 `io` 即可，`os` / `lfs` 不用动。
+> DCS 更新会还原这一行，更新后需要重新注释。**公开多人服可能因此被完整性校验拦截，先实测。**
+
+然后**完全重启 DCS**（不是只重开任务）。
+
+## 检查
+
+1. 进 F-4E 座舱，按 `RCTRL+L` 打开 Jester 控制台，应看到 `[awacsmart] 已加载`。
+2. AWACSMARK 里勾选「杰哥」，点一个雷达标记，再点「雷达指向」。
+3. 命令文件应出现在：
+   `Saved Games\DCS_F4E\jester\mods\awacsmart\cmd.txt`
+   内容形如：`17|1763382000123|CUE|az=12.5;range=28.4;dalt=8500`
+
+## 命令格式
+
+| 命令 | 参数 | 作用 |
+|---|---|---|
+| `CUE` | `az`（相对机头，±60）、`range`（NM）、`dalt`（相对高度 ft） | 游标方位 + 天线俯仰 |
+| `LOCK` | — | 锁定游标下的目标 |
+| `CLEAR` | — | 游标/天线归中、取消跟踪 |
+| `POD_READY` | — | Pave Spike 上电、开罩、选视频源 |
+| `POD_LOCK` | — | 锁定并照射 2 秒 |
+
+## 注意
+
+- 雷达方位只有 ±60°，目标在侧后方时 AWACSMARK 会提示"超出范围"。
+- 指向时若雷达不在 RDR/OPER，mod 会自动点 `Screen Mode` / `Radar Power` / `Radar Mode`，等 2 秒后再压。
+- 本 mod 只做"指向/锁定/吊舱开关"，**不按投放**；小牛与其它电视制导武器的发射仍由飞行员完成。
+- 与 A/A+ 同时使用时，请把 A/A+ 切到 **PILOT**，避免它和本 mod 抢雷达游标。
+
+## 卸载
+
+删除 `mods\init\awacsmart`（关闭）或 `mods\awacsmart`（彻底删除）。

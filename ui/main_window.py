@@ -36,6 +36,9 @@ from ui.radar_widget import RadarWidget
 from dcs.hook_source import HookSource
 from dcs.router import MODE_IGNORED, RouteContext, route
 from dcs import pipeline
+from jester.cue import build_cue, cue_command_params
+from jester.link import CommandLink
+from ui.jester_panel import JesterPanel
 
 
 class MainWindow(QMainWindow, Ui_MA):
@@ -193,6 +196,19 @@ class MainWindow(QMainWindow, Ui_MA):
         """)
         self._flight_data_check.stateChanged.connect(self._toggle_flight_data)
 
+        # ---- 杰哥面板复选框 ----
+        self._jester_check = QCheckBox("杰哥", self.centralwidget)
+        self._jester_check.setStyleSheet("""
+            QCheckBox {
+                color: #cccccc;
+                background: rgba(20,20,20,160);
+                border-radius: 2px;
+                padding: 2px 6px;
+            }
+        """)
+        self._jester_check.setToolTip("选中雷达上的目标后，让 Jester 把雷达指过去")
+        self._jester_check.stateChanged.connect(self._toggle_jester_panel)
+
         # ---- 简要模式控件 ----
         self._compact_restore_btn = QPushButton("恢复", self.centralwidget)
         self._compact_restore_btn.setFixedSize(50, 24)
@@ -279,6 +295,18 @@ class MainWindow(QMainWindow, Ui_MA):
         self.radar_widget = RadarWidget(self.centralwidget)
         self._layout_radar_widget()
         self.radar_widget.lower()
+        self.radar_widget.contact_selected.connect(self._on_contact_selected)
+
+        # ---- 杰哥浮层 ----
+        self._selected_contact_key = None
+        self._jester_link = CommandLink(config.jester_cmd_path or None)
+        self._jester_panel = JesterPanel(self.centralwidget)
+        self._jester_panel.hide()
+        self._jester_panel.cue_requested.connect(self._on_jester_cue)
+        self._jester_panel.lock_requested.connect(self._on_jester_lock)
+        self._jester_panel.clear_requested.connect(self._on_jester_clear)
+        self._jester_panel.pod_ready_requested.connect(self._on_jester_pod_ready)
+        self._jester_panel.pod_lock_requested.connect(self._on_jester_pod_lock)
 
         # ---- 初始布局 ----
         self._layout_side_controls()
@@ -447,6 +475,15 @@ class MainWindow(QMainWindow, Ui_MA):
         self._flight_data_check.move(32, 28)
         self._flight_data_check.raise_()
 
+        # 杰哥复选框 — 数据下方
+        self._jester_check.move(32, 52)
+        self._jester_check.raise_()
+
+        # 杰哥浮层 — 右侧，避开比例尺滑块
+        if getattr(self, "_jester_panel", None) is not None:
+            self._jester_panel.move(max(8, w - 288 - 44), 40)
+            self._jester_panel.raise_()
+
     def _refresh_radar(self):
         """推数据到雷达控件并重绘。"""
         self.radar_widget.update_data(
@@ -457,6 +494,7 @@ class MainWindow(QMainWindow, Ui_MA):
             display_mode=self.comboBox.currentIndex(),
             scale_index=self.scaleComboBox.currentIndex(),
             show_data_panel=self._flight_data_check.isChecked(),
+            selected_key=self._selected_contact_key,
         )
 
     def _schedule_refresh(self):
@@ -491,6 +529,88 @@ class MainWindow(QMainWindow, Ui_MA):
             state == Qt.CheckState.Checked.value
         )
         self._refresh_radar()
+
+    # =========================================================================
+    # 杰哥（Jester）联动
+    # =========================================================================
+
+    def _toggle_jester_panel(self, state):
+        show = (state == Qt.CheckState.Checked.value) and config.jester_enabled
+        self._jester_panel.setVisible(show)
+        if show:
+            self._jester_panel.raise_()
+            self._update_jester_status()
+
+    def _selected_msg(self):
+        key = self._selected_contact_key
+        if key is None:
+            return None
+        return self.message_dic.get(key)
+
+    def _on_contact_selected(self, key):
+        self._selected_contact_key = key
+        msg = self.message_dic.get(key) if key is not None else None
+        if msg is None:
+            self._jester_panel.set_target("选中：—")
+            self._jester_panel.set_has_target(False)
+            return
+
+        label = str(msg.get("callsign") or "敌机")
+        cue = build_cue(self.plane_data, msg, label=label)
+        self._jester_panel.set_target("选中：" + cue.describe())
+        self._jester_panel.set_has_target(cue.reachable)
+        if not cue.reachable:
+            self._jester_panel.set_status(cue.unreachable_reason())
+
+    def _update_jester_status(self):
+        if not config.jester_enabled:
+            self._jester_panel.set_status("已在配置中关闭")
+        elif not self._jester_link.available():
+            self._jester_panel.set_status(
+                f"未找到 mod 目录：{self._jester_link.directory}")
+        else:
+            self._jester_panel.set_status("就绪")
+
+    def _send_jester(self, cmd: str, **params):
+        if not config.jester_enabled:
+            self._jester_panel.set_status("杰哥未启用")
+            return False
+        ok, line = self._jester_link.send(cmd, **params)
+        prefix = "已发送 " if ok else "发送失败 "
+        self._jester_panel.set_status(prefix + line)
+        return ok
+
+    def _on_jester_cue(self):
+        msg = self._selected_msg()
+        if msg is None:
+            self._jester_panel.set_status("先点一个雷达标记")
+            return
+        label = str(msg.get("callsign") or "敌机")
+        cue = build_cue(self.plane_data, msg, label=label)
+        if not cue.reachable:
+            self._jester_panel.set_status(cue.unreachable_reason())
+            return
+        self._send_jester("CUE", **cue_command_params(cue))
+
+    def _on_jester_lock(self):
+        if self._selected_msg() is None:
+            self._jester_panel.set_status("先点一个雷达标记")
+            return
+        self._send_jester("LOCK")
+
+    def _on_jester_clear(self):
+        self._send_jester("CLEAR")
+        self._selected_contact_key = None
+        self.radar_widget.selected_key = None
+        self._jester_panel.set_target("选中：—")
+        self._jester_panel.set_has_target(False)
+        self._refresh_radar()
+
+    def _on_jester_pod_ready(self):
+        self._send_jester("POD_READY")
+
+    def _on_jester_pod_lock(self):
+        self._send_jester("POD_LOCK")
 
     def _change_opacity(self, value):
         self.setWindowOpacity(value / 100.0)
@@ -649,6 +769,8 @@ class MainWindow(QMainWindow, Ui_MA):
         self._scale_label.hide()
         self._topmost_check.hide()
         self._flight_data_check.hide()
+        self._jester_check.hide()
+        self._jester_panel.hide()
 
         # 无边框 + 可调尺寸（保留置顶属性）
         self._old_flags = self.windowFlags()
@@ -698,6 +820,7 @@ class MainWindow(QMainWindow, Ui_MA):
         self._scale_label.show()
         self._topmost_check.show()
         self._flight_data_check.show()
+        self._jester_check.show()
 
         # 隐藏简要模式专属控件
         self._compact_restore_btn.hide()
@@ -884,6 +1007,10 @@ class MainWindow(QMainWindow, Ui_MA):
             if self._shutdown_thread(self._team_thread, self._team_worker, "Team", 3000):
                 self._team_thread = None
                 self._team_worker = None
+
+        # 清掉选中状态
+        self._selected_contact_key = None
+        self.radar_widget.selected_key = None
 
         # 按钮状态: 停止 → 开始
         self.startButton.setText("开始")
@@ -1081,6 +1208,12 @@ class MainWindow(QMainWindow, Ui_MA):
         before = len(self.message_dic) + len(self.bullseye_dic)
         pipeline.purge_expired(self.message_dic, config.remaining_time)
         pipeline.purge_expired(self.bullseye_dic, config.remaining_time)
+
+        # 选中的目标已过期 → 清掉选择，避免"指向"一个不存在的目标
+        if (self._selected_contact_key is not None
+                and self._selected_contact_key not in self.message_dic):
+            self._on_contact_selected(None)
+
         if len(self.message_dic) + len(self.bullseye_dic) != before:
             logger.debug("清理过期标记: %d → %d",
                          before, len(self.message_dic) + len(self.bullseye_dic))

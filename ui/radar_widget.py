@@ -2,17 +2,25 @@
 """雷达绘制控件 — 独立的 QWidget，仅在自己的区域内绘制雷达图。
 
 将 paintEvent 从 QMainWindow 移到该控件，避免与按钮/滑块区域重叠。
+新增：鼠标点击命中敌机标记（供“杰哥”指向使用）。
 """
 
+import math
+
+from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QWidget
 from PySide6.QtGui import QPainter
 
 from radar.renderer import RadarRenderer
 from config import config
 
+HIT_RADIUS_PX = 14
+
 
 class RadarWidget(QWidget):
     """雷达绘制控件 — 拥有独立的 paintEvent，绘制范围限定于控件几何区域。"""
+
+    contact_selected = Signal(object)   # message_dic 的 key；未命中为 None
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -30,6 +38,7 @@ class RadarWidget(QWidget):
         self.display_mode = 0       # comboBox 索引
         self.scale_index = 0        # scaleComboBox 索引
         self.show_data_panel = False  # 飞行数据面板切换
+        self.selected_key = None      # 当前选中的敌机（message_dic key）
 
         # 避免透明背景导致看不见
         self.setAutoFillBackground(True)
@@ -39,7 +48,8 @@ class RadarWidget(QWidget):
         self.setPalette(pal)
 
     def update_data(self, plane_data, message_dic, bullseye_dic, team_members,
-                    display_mode, scale_index, show_data_panel=False):
+                    display_mode, scale_index, show_data_panel=False,
+                    selected_key=None):
         """由 MainWindow 调用，更新绘制数据并触发重绘。"""
         self.plane_data = plane_data
         self.message_dic = message_dic
@@ -48,7 +58,43 @@ class RadarWidget(QWidget):
         self.display_mode = display_mode
         self.scale_index = scale_index
         self.show_data_panel = show_data_panel
+        self.selected_key = selected_key
         self.update()  # 触发 paintEvent
+
+    # ---- 点击命中 --------------------------------------------------------
+
+    def select_at(self, x: float, y: float):
+        """返回点击位置最近的敌机 key（阈值内），否则 None。"""
+        layout = self.renderer.make_layout(
+            self.width(), self.height(), self.display_mode,
+            config.show_metrics, self.scale_index,
+            self.plane_data.get("heading", 0.0),
+        )
+        best_key = None
+        best_dist = HIT_RADIUS_PX
+        for key, msg in self.message_dic.items():
+            try:
+                pos = self.renderer.project(msg, self.plane_data, layout,
+                                            config.show_metrics)
+            except (KeyError, TypeError, ValueError):
+                continue
+            if pos is None:
+                continue
+            dist = math.hypot(pos[0] - x, pos[1] - y)
+            if dist < best_dist:
+                best_key, best_dist = key, dist
+        return best_key
+
+    def mousePressEvent(self, event):
+        if self.show_data_panel:
+            return
+        point = event.position()
+        key = self.select_at(point.x(), point.y())
+        self.selected_key = key
+        self.update()
+        self.contact_selected.emit(key)
+
+    # ---- 绘制 ------------------------------------------------------------
 
     def paintEvent(self, event):
         """仅在本控件区域内绘制雷达图或飞行数据面板。"""
@@ -73,4 +119,5 @@ class RadarWidget(QWidget):
                     height=self.height(),
                     scale_index=self.scale_index,
                     display_metric=config.show_metrics,
+                    selected_key=self.selected_key,
                 )

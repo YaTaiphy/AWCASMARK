@@ -21,7 +21,8 @@ def draw_enemy_plane(painter: QPainter, center_x: float, center_y: float,
                      bearing_deg: float, distance: float, message: dict,
                      height_display: float, scale: float,
                      radius_interval: float, max_radius: float,
-                     time_elapse: int, heading_offset: float = 0.0):
+                     time_elapse: int, heading_offset: float = 0.0,
+                     selected: bool = False):
     """绘制一个敌机标记。
 
     Args:
@@ -51,6 +52,15 @@ def draw_enemy_plane(painter: QPainter, center_x: float, center_y: float,
     pen.setColor(color)
     painter.setPen(pen)
     painter.drawEllipse(QPoint(int(ex), int(ey)), 3, 3)
+
+    # ---- 选中高亮（供 AWACSMARK 点击 / 杰哥指向使用） ----
+    if selected:
+        ring_pen = QPen(QColor(0, 255, 160))
+        ring_pen.setWidth(2)
+        painter.setPen(ring_pen)
+        painter.setBrush(Qt.NoBrush)
+        painter.drawEllipse(QPoint(int(ex), int(ey)), 9, 9)
+        painter.setBrush(color)
 
     # ---- 文字标签 (跟随标记点颜色随时间淡出) ----
     painter.setFont(get_font(8 if heading_offset == 0 else 6))

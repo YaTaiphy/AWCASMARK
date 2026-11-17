@@ -6,6 +6,7 @@
 
 import math
 import time
+from dataclasses import dataclass
 from PySide6.QtGui import QPainter
 
 from constants import (
@@ -29,6 +30,18 @@ def _data_metric(msg: dict) -> str:
     return metric if metric in ("km", "nm") else "km"
 
 
+@dataclass(frozen=True)
+class RadarLayout:
+    """一次绘制的几何参数（绘制与点击命中共用，保证“看到=点到”）。"""
+
+    center_x: float
+    center_y: float
+    radius_interval: float
+    max_radius: float
+    scale: float
+    heading_offset: float
+
+
 class RadarRenderer:
     """雷达渲染器 — 无状态，纯绘制逻辑。"""
 
@@ -40,10 +53,57 @@ class RadarRenderer:
         DISPLAY_MODE_CENTER_SA: {"heading_up": True,  "center_y_factor": 1.0},
     }
 
+    def make_layout(self, width: int, height: int, mode: int,
+                    display_metric: str = "km", scale_index: int = 0,
+                    heading: float = 0.0) -> RadarLayout:
+        """计算一次绘制的几何参数。"""
+        mode_cfg = self._MODE_CONFIG.get(mode, self._MODE_CONFIG[DISPLAY_MODE_NGAS])
+        heading_up = mode_cfg["heading_up"]
+        center_y_factor = mode_cfg["center_y_factor"]
+
+        base = 50 if display_metric == "km" else 25
+        scale = (2 ** scale_index) * base
+
+        center_x = width / 2
+        center_y = height / 2 * center_y_factor
+
+        if mode == DISPLAY_MODE_NGAS:
+            radius_interval = min(width, height) // (2 * NUM_CIRCLES + 1)
+        else:
+            radius_interval = width // (2 * NUM_CIRCLES + 1)
+
+        max_radius = NUM_CIRCLES * radius_interval
+        heading_offset = heading if heading_up else 0.0
+
+        return RadarLayout(center_x=center_x, center_y=center_y,
+                           radius_interval=radius_interval, max_radius=max_radius,
+                           scale=scale, heading_offset=heading_offset)
+
+    def project(self, msg: dict, plane_data: dict, layout: RadarLayout,
+                display_metric: str = "km"):
+        """把一条敌情投影成屏幕坐标；超出量程返回 None。
+
+        与 radar/aircraft.draw_enemy_plane 使用同一套公式，供点击命中测试复用。
+        """
+        dx = float(msg["x"]) - float(plane_data.get("x", 0.0))
+        dz = float(msg["z"]) - float(plane_data.get("z", 0.0))
+        distance_m = math.hypot(dx, dz)
+        bearing = (math.degrees(math.atan2(dz, dx)) + 360.0) % 360.0
+
+        distance = distance_m / 1852.0 if display_metric == "nm" else distance_m / 1000.0
+        if distance > layout.scale:
+            return None
+
+        angle = math.radians(bearing + 90.0 - layout.heading_offset)
+        radius = (distance / layout.scale) * layout.max_radius
+        return (layout.center_x - radius * math.cos(angle),
+                layout.center_y - radius * math.sin(angle))
+
     def render(self, painter: QPainter, mode: int,
                plane_data: dict, message_dic: dict, bullseye_dic: dict,
                team_members: list, width: int, height: int,
-               scale_index: int = 0, display_metric: str = "km"):
+               scale_index: int = 0, display_metric: str = "km",
+               selected_key=None):
         """统一的绘制入口。
 
         Args:
@@ -57,28 +117,14 @@ class RadarRenderer:
             scale_index: 比例尺下拉索引 (0/1/2)
             display_metric: 显示单位 "km" 或 "nm"
         """
-        mode_cfg = self._MODE_CONFIG.get(mode, self._MODE_CONFIG[DISPLAY_MODE_NGAS])
-        heading_up = mode_cfg["heading_up"]
-        center_y_factor = mode_cfg["center_y_factor"]
-
-        # 比例尺: (2**scale_index) * 基数
-        base = 50 if display_metric == "km" else 25
-        scale = (2 ** scale_index) * base
-
-        # 中心点
-        center_x = width / 2
-        center_y = height / 2 * center_y_factor
-
-        # 间距
-        if mode == DISPLAY_MODE_NGAS:
-            radius_interval = min(width, height) // (2 * NUM_CIRCLES + 1)
-        else:
-            radius_interval = width // (2 * NUM_CIRCLES + 1)
-
-        max_radius = NUM_CIRCLES * radius_interval
-
-        # 航向偏移
-        heading_offset = plane_data["heading"] if heading_up else 0.0
+        layout = self.make_layout(width, height, mode, display_metric,
+                                  scale_index, plane_data.get("heading", 0.0))
+        heading_up = self._MODE_CONFIG.get(mode, self._MODE_CONFIG[DISPLAY_MODE_NGAS])["heading_up"]
+        center_x, center_y = layout.center_x, layout.center_y
+        radius_interval = layout.radius_interval
+        max_radius = layout.max_radius
+        scale = layout.scale
+        heading_offset = layout.heading_offset
 
         # ---- 1. 网格 ----
         draw_radar_grid(painter, center_x, center_y, NUM_CIRCLES,
@@ -107,7 +153,8 @@ class RadarRenderer:
         if config.show_enemy:
             self._draw_enemies(painter, center_x, center_y, plane_data,
                                message_dic, scale, radius_interval,
-                               max_radius, heading_offset, display_metric)
+                               max_radius, heading_offset, display_metric,
+                               selected_key)
 
             self._draw_bullseyes(painter, center_x, center_y, plane_data,
                                  bullseye_dic, scale, radius_interval,
@@ -254,7 +301,7 @@ class RadarRenderer:
 
     def _draw_enemies(self, painter, cx, cy, plane_data, message_dic,
                       scale, radius_interval, max_radius,
-                      heading_offset, display_metric):
+                      heading_offset, display_metric, selected_key=None):
         for key, msg in message_dic.items():
             # OCR 路径保留旧的 times>1 降噪；钩子文本可信，第一条就要画
             if msg.get("source") != "hook" and msg.get("times", 0) <= 1:
@@ -277,7 +324,8 @@ class RadarRenderer:
 
             draw_enemy_plane(painter, cx, cy, bearing, distance, msg,
                              alt_display, scale, radius_interval,
-                             max_radius, elapsed, heading_offset)
+                             max_radius, elapsed, heading_offset,
+                             selected=(selected_key is not None and key == selected_key))
 
     def _draw_bullseyes(self, painter, cx, cy, plane_data, bullseye_dic,
                         scale, radius_interval, max_radius,

@@ -52,6 +52,10 @@ class AppConfig:
         self.hook_log_path = ""          # 空 = %LOCALAPPDATA%\AWACSMARK\messages.log
         self.hook_heartbeat_timeout = 15 # 超过 N 秒没有心跳判定钩子失联
 
+        # ---- Jester 联动（F-4E） ----
+        self.jester_enabled = True       # 关闭后不显示「杰哥」面板、不写指令
+        self.jester_cmd_path = ""        # 空 = 自动探测 Saved Games
+
     # ---- 持久化 ----
 
     @staticmethod
@@ -98,6 +102,8 @@ class AppConfig:
             "message_ttl": self.message_ttl,
             "hook_log_path": self.hook_log_path,
             "hook_heartbeat_timeout": self.hook_heartbeat_timeout,
+            "jester_enabled": self.jester_enabled,
+            "jester_cmd_path": self.jester_cmd_path,
         }
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(data, ensure_ascii=False, indent=2),
@@ -112,7 +118,7 @@ class AppConfig:
             "show_enemy", "show_friend", "show_friend_time",
             "is_default_server", "server_ip", "server_port", "program_id",
             "message_ttl", "hook_log_path",
-            "hook_heartbeat_timeout",
+            "hook_heartbeat_timeout", "jester_enabled", "jester_cmd_path",
         }
         for key, value in data.items():
             if key in known_keys and hasattr(self, key):
