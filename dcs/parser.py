@@ -257,96 +257,73 @@ def parse_bullseye(ocr_lines: list[str], metric_unit: str,
     return results
 
 
+_RE_SPS_ROW = re.compile(
+    r"^(?P<type>.+?)\s+"
+    r"(?P<bearing>\d{1,3})\s+"
+    r"(?P<distance>\d[\d.,]*)\s*(?P<dist_unit>nm|km)\s+"
+    r"(?P<height>[\d.,]+)\s*(?P<height_unit>feet|ft|m)\s+"
+    r"(?P<speed>[\d.,]+)\s*(?P<speed_unit>knts|kts|kt|km/?h)\s+"
+    r"(?P<heading>\d{1,3})\s+"
+    r"(?P<condition>hot|cold|flank|beam)(?:\s+\w+)*$",
+    re.IGNORECASE,
+)
+
+
 def parse_sps_panel(ocr_lines: list[str], metric_unit: str = "auto") -> list[dict]:
     """解析 SPS 服务器面板格式。
 
-    格式: "机型 编号 方位 距离NM 高度ft 速度Knts 航向 Hot/Cold/Flank"
+    格式: "机型 方位 距离NM 高度ft 速度Knts 航向 Hot/Cold/Flank [Right/Left]"
+
+    机型可能带空格（如 "Mirage F1"），不能按列数硬切；
+    改为以「方位 / 距离+单位 / 高度+单位 / 速度+单位 / 航向 / 状态」整行锚定，
+    机型就是这串数值之前的所有文字。
 
     metric_unit:
-        "auto"    — 从每行自带的单位词判定（面板一定带 NM/ft 或 KM/m）
-        "nm"/"km" — 强制按该单位校验（旧行为，用于文本单位缺失的兜底）
+        "auto"    — 每行自带单位，直接采用
+        "nm"/"km" — 只接受该单位的行（旧行为，用于强制校验）
 
     Returns:
         敌机数据字典列表，额外带 "distance_unit" / "height_unit" 供上层换算
     """
-    condition_feature = ["hot", "cold", "flank", "beam"]
-    nm_feature = ["nm", "feet", "ft", "knts"]
-    km_feature = ["km", "m"]
-
-    # auto: 不做全行单位过滤，交给每行的单位词判定
-    if metric_unit == "auto":
-        unit_features = None
-    elif metric_unit == "km":
-        unit_features = km_feature
-    else:
-        unit_features = nm_feature
-
     results = []
+
     for line in ocr_lines:
-        if not line or not line.strip():
+        line = (line or "").strip()
+        if not line:
             continue
 
-        lower = line.lower()
-
-        # 检查是否含有关键词
-        mark = ""
-        for cond in condition_feature:
-            if cond in lower:
-                mark = cond
-                break
-        if not mark:
+        # 快筛：没有接敌状态的行（表头等）直接跳过
+        if not any(word in line.lower() for word in ("hot", "cold", "flank", "beam")):
             continue
 
-        if unit_features is not None and not any(feat in lower for feat in unit_features):
+        match = _RE_SPS_ROW.match(line)
+        if not match:
             continue
 
-        parts = lower.split()
-        if len(parts) < 10:
-            continue
+        dist_unit = match.group("dist_unit").lower()
+        height_unit = "ft" if match.group("height_unit").lower() in ("ft", "feet") else "m"
 
-        # 确定关键词位置
-        condition_index = -1
-        for i, part in enumerate(parts):
-            if mark in part:
-                condition_index = i
-                break
-        if condition_index < 8:
+        if metric_unit == "nm" and dist_unit != "nm":
+            continue
+        if metric_unit == "km" and dist_unit != "km":
             continue
 
         try:
-            heading = int(parts[condition_index - 1])
+            bearing = int(match.group("bearing"))
+            distance = float(match.group("distance").replace(",", "."))
+            height = float(match.group("height").replace(",", ""))
+            heading = int(match.group("heading"))
 
-            # 速度单位检查
-            speed_unit = parts[condition_index - 2].lower()
-            if not ("knts" in speed_unit or "km" in speed_unit):
-                continue
-
-            speed = float(parts[condition_index - 3])
-            if "knts" in speed_unit:
+            speed = float(match.group("speed").replace(",", ""))
+            speed_unit = match.group("speed_unit").lower()
+            if speed_unit in ("knts", "kts", "kt"):
                 from constants import KTS_TO_MACH
-                speed = speed * KTS_TO_MACH
+                speed *= KTS_TO_MACH
             else:
                 from constants import KMH_TO_MACH
-                speed = speed * KMH_TO_MACH
+                speed *= KMH_TO_MACH
 
-            # 高度单位检查
-            height_unit = parts[condition_index - 4].lower()
-            if not ("ft" in height_unit or "m" in height_unit):
-                continue
-
-            height_str = parts[condition_index - 5].replace(",", "")
-            height = float(height_str)
-
-            # 距离单位检查
-            dist_unit = parts[condition_index - 6].lower()
-            if not ("nm" in dist_unit or "km" in dist_unit):
-                continue
-
-            distance_str = parts[condition_index - 7].replace(",", ".")
-            distance = float(distance_str)
-
-            bearing = int(parts[condition_index - 8])
-            callsign = _first_number(parts[0])
+            callsign = " ".join(match.group("type").split())
             if not callsign:
                 continue
 
@@ -358,8 +335,8 @@ def parse_sps_panel(ocr_lines: list[str], metric_unit: str = "auto") -> list[dic
                 "speed": speed,
                 "heading": heading,
                 # 每行自带单位：上层据此换算，不再依赖全局配置
-                "distance_unit": "nm" if "nm" in dist_unit else "km",
-                "height_unit": "ft" if "ft" in height_unit else "m",
+                "distance_unit": dist_unit,
+                "height_unit": height_unit,
             })
         except (ValueError, IndexError) as exc:
             logger.warning("解析 SPS 消息时发生错误: %s", exc)

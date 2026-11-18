@@ -359,6 +359,37 @@ def test_reader_ttl_and_dedupe():
     os.remove(path)
 
 
+def test_sps_multiword_type():
+    """机型带空格（Mirage F1）也要能解析：以 RNG/ALT/SPD 的数值+单位锚定。"""
+    line = ("Mirage F1       090    40.0 NM       21,000 ft      911 Knts"
+            "         348         Hot")
+    ctx = make_ctx()
+    mode = route(DcsMessage(ts=0, kind="trigger",
+                            text="TYPE BRG RNG ALT SPD HDG Aspect\n" + line), ctx)
+    assert mode == MODE_SPS, mode
+    assert len(ctx.message_dic) == 1, len(ctx.message_dic)
+
+    entry = next(iter(ctx.message_dic.values()))
+    assert entry["callsign"].lower() == "mirage f1", entry["callsign"]
+    assert entry["enemy_altitude"] == 21000
+    assert entry["data_metric"] == "nm"
+
+    dist, brg = calculate_bearing_and_distance(0, 0, entry["x"], entry["z"])
+    assert abs(brg - 90) < 0.5, brg
+    assert abs(dist - 40.0 * 1852) < 1.0, dist
+
+
+def test_sps_single_token_type_kept():
+    """单 token 机型仍按机型文字显示，而不是只留数字。"""
+    line = ("F-16            170    53.6 NM       21,000 ft      911 Knts"
+            "         348         Hot")
+    ctx = make_ctx()
+    route(DcsMessage(ts=0, kind="trigger",
+                     text="TYPE BRG RNG ALT SPD HDG Aspect\n" + line), ctx)
+    entry = next(iter(ctx.message_dic.values()))
+    assert entry["callsign"].lower() == "f-16", entry["callsign"]
+
+
 # ---------------------------------------------------------------------------
 # 运行入口
 # ---------------------------------------------------------------------------
