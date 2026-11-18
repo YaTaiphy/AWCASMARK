@@ -264,24 +264,10 @@ function Cue:RequestDirectedScan(az, range, dalt)
         altitude = ft(dalt),
         is_relative = true,
     }
-    -- 关掉自动对焦，否则他每帧会跟着别的目标把游标/天线拽走
-    if self.saved_auto_focus == nil then
-        self.saved_auto_focus = State.is_auto_focus_allowed
-    end
-    State.is_auto_focus_allowed = false
-
-    -- 合成一个“高亮目标”，让 stock 的 UpdateTargetHighlight 每帧主动把
-    -- 游标和天线保持在这个方位/高度上（而不是清掉我们的 MoveCursorTo）。
-    local target = {
-        id = -1000,
-        scan_azimuth = deg(az),
-        scan_range = NM(range),
-        cheat_altitude = ft(dalt),
-        is_altitude_relative = true,
+    self.manual_zone = {
+        range = NM(range),
+        altitude = ft(dalt),
     }
-    State.target_to_highlight = target
-    State.pilot_requested_target_to_highlight = target
-    self.manual_target = target
     self.manual_until = now_seconds() + (Config.DIRECTED_SCAN_SECONDS or 90)
 
     local cursor, antenna = self:GetBehaviors()
@@ -295,12 +281,8 @@ function Cue:EndDirectedScan()
     local ok, State = pcall(require, 'radar.State')
     if ok and type(State) == 'table' then
         pcall(function() State.Reset() end)
-        if self.saved_auto_focus ~= nil then
-            State.is_auto_focus_allowed = self.saved_auto_focus
-        end
     end
-    self.saved_auto_focus = nil
-    self.manual_target = nil
+    self.manual_zone = nil
     self.manual_until = nil
     log('directed scan ended, back to normal scan')
 end
@@ -411,27 +393,20 @@ function Cue:TickBody()
         end
     end
 
-    -- 手动指向到期，或 Jester 相位机清掉了扫描请求 → 恢复自动对焦/正常扫描
+    -- 手动指向到期 → 恢复默认扫描；期间 Jester 自己清掉了请求就再补上
     if self.manual_until then
         if now >= self.manual_until then
             self:EndDirectedScan()
         else
             local ok, State = pcall(require, 'radar.State')
-            if ok and type(State) == 'table' then
-                -- Jester 一轮扫完会清掉请求；90 秒内继续把他拉回这个区
-                if State.pilot_requested_scan_zone == nil and self.manual_target then
-                    State.pilot_requested_scan_zone = {
-                        name = 'CUSTOM',
-                        range = self.manual_target.scan_range,
-                        altitude = self.manual_target.cheat_altitude,
-                        is_relative = true,
-                    }
-                end
-                if self.manual_target then
-                    State.target_to_highlight = self.manual_target
-                    State.pilot_requested_target_to_highlight = self.manual_target
-                    State.is_auto_focus_allowed = false
-                end
+            if ok and type(State) == 'table' and self.manual_zone
+                and State.pilot_requested_scan_zone == nil then
+                State.pilot_requested_scan_zone = {
+                    name = 'CUSTOM',
+                    range = self.manual_zone.range,
+                    altitude = self.manual_zone.altitude,
+                    is_relative = true,
+                }
             end
         end
     end
