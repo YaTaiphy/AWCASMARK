@@ -7,7 +7,7 @@
 
 import math
 
-from PySide6.QtCore import Signal
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QWidget
 from PySide6.QtGui import QPainter
 
@@ -39,6 +39,9 @@ class RadarWidget(QWidget):
         self.scale_index = 0        # scaleComboBox 索引
         self.show_data_panel = False  # 飞行数据面板切换
         self.selected_key = None      # 当前选中的敌机（message_dic key）
+        self._press_global = None     # 简要模式拖动窗口用
+        self._drag_origin = None
+        self._dragging = False
 
         # 避免透明背景导致看不见
         self.setAutoFillBackground(True)
@@ -85,14 +88,48 @@ class RadarWidget(QWidget):
                 best_key, best_dist = key, dist
         return best_key
 
+    # ---- 鼠标：点击选中 / 简要模式拖动窗口 --------------------------------
+
+    def _drag_enabled(self) -> bool:
+        """简要模式（无边框）下拖雷达背景 = 拖窗口。"""
+        return bool(getattr(self.window(), "_compact_mode", False))
+
     def mousePressEvent(self, event):
-        if self.show_data_panel:
+        if event.button() != Qt.MouseButton.LeftButton:
+            super().mousePressEvent(event)
             return
-        point = event.position()
-        key = self.select_at(point.x(), point.y())
-        self.selected_key = key
-        self.update()
-        self.contact_selected.emit(key)
+        self._press_global = event.globalPosition().toPoint()
+        self._drag_origin = self.window().pos()
+        self._dragging = False
+        event.accept()
+
+    def mouseMoveEvent(self, event):
+        if self._press_global is None or not (event.buttons() & Qt.MouseButton.LeftButton):
+            super().mouseMoveEvent(event)
+            return
+
+        delta = event.globalPosition().toPoint() - self._press_global
+        if not self._dragging and delta.manhattanLength() > 4:
+            self._dragging = True
+        if self._dragging and self._drag_enabled():
+            self.window().move(self._drag_origin + delta)
+        event.accept()
+
+    def mouseReleaseEvent(self, event):
+        if event.button() != Qt.MouseButton.LeftButton or self._press_global is None:
+            super().mouseReleaseEvent(event)
+            return
+
+        if not self._dragging and not self.show_data_panel:
+            point = event.position()
+            key = self.select_at(point.x(), point.y())
+            self.selected_key = key
+            self.update()
+            self.contact_selected.emit(key)
+
+        self._press_global = None
+        self._dragging = False
+        event.accept()
 
     # ---- 绘制 ------------------------------------------------------------
 
