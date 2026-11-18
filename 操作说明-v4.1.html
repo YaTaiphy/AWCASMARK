@@ -425,7 +425,7 @@ Jester mod（每 0.25 s 读一次）
 <table>
   <tr><th>区域</th><th>控件</th><th>作用</th></tr>
   <tr><td>顶部</td><td>选中信息</td><td>呼号 · 相对方位 · 距离 · 高度差；点雷达空地会清空</td></tr>
-  <tr><td>按钮</td><td>指向</td><td>把雷达游标/天线压到选中目标</td></tr>
+  <tr><td>按钮</td><td>指向</td><td>让 Jester 自主扫描该方位/高度（默认 90 秒）</td></tr>
   <tr><td>按钮</td><td>锁定</td><td>对当前指向的目标发起锁定（STT）</td></tr>
   <tr><td>按钮</td><td>归中</td><td>游标/天线回中，取消跟踪</td></tr>
   <tr><td>底部</td><td>状态行</td><td>如「已发送 CUE #17」或失败原因</td></tr>
@@ -445,6 +445,9 @@ Jester mod（每 0.25 s 读一次）
 
 <h3>自动行为</h3>
 <ul>
+  <li><b>定向扫描</b>：点「指向」后，mod 通过 Jester 自己的
+    <code>State.pilot_requested_scan_zone</code> 接口，让他把扫描高度固定在你点的值，
+    IFF、目标识别、报点照常；默认持续 90 秒，点「归中」或到时恢复默认扫描。</li>
   <li><b>量程自动调档</b>：目标超出当前量程时，自动拨 <code>Radar Range</code>，
     0.35 s 后校验，未到位会试一次反向映射，再不行就按原量程指向并写日志。</li>
   <li><b>A/A+ 互斥</b>：检测到 A/A+ 时，首次指向自动把它切到 <b>PILOT</b>，避免抢雷达游标。</li>

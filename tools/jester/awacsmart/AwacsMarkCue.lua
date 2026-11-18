@@ -217,14 +217,14 @@ function Cue:StepCue()
     end
 
     if Config.AUTO_RANGE == false then
-        self:ApplyCue(req.az, req.range, req.dalt)
+        self:RequestDirectedScan(req.az, req.range, req.dalt)
         self.request = nil
         return
     end
 
     local desired = self:DesiredDisplayIndex(req.range)
     if self:CurrentDisplayIndex() >= desired then
-        self:ApplyCue(req.az, req.range, req.dalt)
+        self:RequestDirectedScan(req.az, req.range, req.dalt)
         self.request = nil
         return
     end
@@ -243,6 +243,66 @@ function Cue:ApplyCue(az, range, dalt)
     cursor:MoveCursorTo(deg(az), NM(range))
     antenna:MoveAntennaTo(NM(range), ft(dalt), true)
     log(string.format('cue az=%.1f rng=%.1f dalt=%.0f', az, range, dalt))
+end
+
+-- 让 Jester 自己去扫这个方位/高度：用 stock 的「飞行员请求扫描区」接口
+-- （轮盘 Radar > Scan Zone 走的是同一条路：State.pilot_requested_scan_zone）。
+-- 这样他保持自主扫描、IFF、目标识别，只是把扫描高度固定在我们点的值，
+-- 不会像直接 MoveAntennaTo 那样下一帧就被 UpdateTargetHighlight 拉回去。
+function Cue:RequestDirectedScan(az, range, dalt)
+    local ok, State = pcall(require, 'radar.State')
+    if not ok or type(State) ~= 'table' then
+        self:ApplyCue(az, range, dalt)
+        return
+    end
+
+    pcall(function() State.Reset() end)
+
+    State.pilot_requested_scan_zone = {
+        name = 'CUSTOM',
+        range = NM(range),
+        altitude = ft(dalt),
+        is_relative = true,
+    }
+    -- 关掉自动对焦，否则他每帧会跟着别的目标把游标/天线拽走
+    if self.saved_auto_focus == nil then
+        self.saved_auto_focus = State.is_auto_focus_allowed
+    end
+    State.is_auto_focus_allowed = false
+
+    -- 合成一个“高亮目标”，让 stock 的 UpdateTargetHighlight 每帧主动把
+    -- 游标和天线保持在这个方位/高度上（而不是清掉我们的 MoveCursorTo）。
+    local target = {
+        id = -1000,
+        scan_azimuth = deg(az),
+        scan_range = NM(range),
+        cheat_altitude = ft(dalt),
+        is_altitude_relative = true,
+    }
+    State.target_to_highlight = target
+    State.pilot_requested_target_to_highlight = target
+    self.manual_target = target
+    self.manual_until = now_seconds() + (Config.DIRECTED_SCAN_SECONDS or 90)
+
+    local cursor, antenna = self:GetBehaviors()
+    if cursor then pcall(function() cursor:MoveCursorTo(deg(az), NM(range)) end) end
+    if antenna then pcall(function() antenna:MoveAntennaTo(NM(range), ft(dalt), true) end) end
+
+    log(string.format('directed scan az=%.1f rng=%.1f dalt=%.0f', az, range, dalt))
+end
+
+function Cue:EndDirectedScan()
+    local ok, State = pcall(require, 'radar.State')
+    if ok and type(State) == 'table' then
+        pcall(function() State.Reset() end)
+        if self.saved_auto_focus ~= nil then
+            State.is_auto_focus_allowed = self.saved_auto_focus
+        end
+    end
+    self.saved_auto_focus = nil
+    self.manual_target = nil
+    self.manual_until = nil
+    log('directed scan ended, back to normal scan')
 end
 
 function Cue:HandOverAaPlus()
@@ -269,6 +329,7 @@ function Cue:DoLock()
 end
 
 function Cue:DoClear()
+    self:EndDirectedScan()
     local cursor, antenna = self:GetBehaviors()
     if cursor then pcall(function() cursor:ClearTarget() end) end
     if antenna then pcall(function() antenna:ClearTarget() end) end
@@ -327,14 +388,14 @@ function Cue:TickBody()
         if self:RadarReady() then
             local desired = self:DesiredDisplayIndex(self.request.range)
             if self:CurrentDisplayIndex() >= desired then
-                self:ApplyCue(self.request.az, self.request.range, self.request.dalt)
+                self:RequestDirectedScan(self.request.az, self.request.range, self.request.dalt)
                 self.request = nil
             elseif self.request.attempts < 2 then
                 self.request.attempts = self.request.attempts + 1
                 self:StepCue()
             else
                 log('量程切换失败，按当前量程直接指向')
-                self:ApplyCue(self.request.az, self.request.range, self.request.dalt)
+                self:RequestDirectedScan(self.request.az, self.request.range, self.request.dalt)
                 self.request = nil
             end
         elseif now > self.request.wait_at + 2.5 then
@@ -346,6 +407,31 @@ function Cue:TickBody()
             else
                 self:SwitchRadarOn()
                 self.request.wait_at = now + 2.0
+            end
+        end
+    end
+
+    -- 手动指向到期，或 Jester 相位机清掉了扫描请求 → 恢复自动对焦/正常扫描
+    if self.manual_until then
+        if now >= self.manual_until then
+            self:EndDirectedScan()
+        else
+            local ok, State = pcall(require, 'radar.State')
+            if ok and type(State) == 'table' then
+                -- Jester 一轮扫完会清掉请求；90 秒内继续把他拉回这个区
+                if State.pilot_requested_scan_zone == nil and self.manual_target then
+                    State.pilot_requested_scan_zone = {
+                        name = 'CUSTOM',
+                        range = self.manual_target.scan_range,
+                        altitude = self.manual_target.cheat_altitude,
+                        is_relative = true,
+                    }
+                end
+                if self.manual_target then
+                    State.target_to_highlight = self.manual_target
+                    State.pilot_requested_target_to_highlight = self.manual_target
+                    State.is_auto_focus_allowed = false
+                end
             end
         end
     end

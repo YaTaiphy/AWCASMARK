@@ -15,6 +15,9 @@ Config.AUTO_RANGE = true
 -- 收到指向指令时，把 A/A+ 切到 PILOT（如果你装了 A/A+），避免它抢雷达
 Config.AA_PLUS_PILOT = true
 
+-- 点击「指向」后，让 Jester 在该方位/高度自主扫描多少秒（到时间或点「归中」恢复）
+Config.DIRECTED_SCAN_SECONDS = 90
+
 -- 是否把调试信息输出到 Jester 控制台（RCTRL+L）
 Config.LOG = true
 

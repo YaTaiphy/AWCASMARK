@@ -62,6 +62,10 @@ Config.SAVED_GAMES = [[F:\C盘转移\Saved Games]]
 
 ## 自动行为（P4）
 
+- **定向扫描**：点「指向」后，mod 把方位/高度写进 Jester 自己的
+  `State.pilot_requested_scan_zone`（轮盘 `Radar > Scan Zone` 用的同一机制），
+  他会**自主扫描**这个方位/高度，IFF、目标识别、报点照常，默认持续 90 秒；
+  点「归中」或到时恢复默认扫描。`Config.DIRECTED_SCAN_SECONDS` 可调。
 - **量程自动调档**：目标距离超过当前雷达量程时，mod 会把 `Radar Range` 旋钮调到
   刚好覆盖目标的一档（5/10/25/50/100/200 NM），等 0.35 s 确认后再压方位；
   `Config.AUTO_RANGE = false` 可关闭。
