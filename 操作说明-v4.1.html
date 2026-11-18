@@ -467,6 +467,7 @@ Jester mod（每 0.25 s 读一次）
   <tr><td>有 cmd.txt 但 mod 不读</td><td><code>MissionScripting.lua</code> 的 <code>sanitizeModule('io')</code> 没注释，或 DCS 更新后还原了。</td></tr>
   <tr><td>雷达指向偏一点</td><td>检查磁差/单位；AWACSMARK 用真航向计算，Jester 用相对机头方位。</td></tr>
   <tr><td>和 A/A+ 抢雷达</td><td>把 A/A+ 切 PILOT，或确认 mod 的自动切换生效。</td></tr>
+  <tr><td>用了杰哥后 Jester 轮盘/键盘没反应</td><td>旧版 mod 在指向时调用了错误的大小写函数（<code>nm</code> 应为 <code>NM</code>），异常冲出 behavior 循环，把 Jester 后续输入一起带停。更新 <code>AwacsMarkCue.lua</code> 并重启 DCS；新版已把异常隔离在 mod 内部，且雷达未就绪时最多重试 3 次。</td></tr>
 </table>
 
 <h2 id="faq">七、常见问题</h2>

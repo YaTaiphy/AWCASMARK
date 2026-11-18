@@ -146,6 +146,13 @@ function Cue:RadarReady()
 end
 
 function Cue:SwitchRadarOn()
+    -- 冷却：避免雷达迟迟不就绪时反复压任务把 Jester 的任务队列塞满
+    local now = now_seconds()
+    if now - (self.last_switch_at or 0) < 3 then
+        return
+    end
+    self.last_switch_at = now
+
     local task = Task:new()
     task:ClickFast('Screen Mode', 'radar')
         :ClickFast('Radar Power', 'OPER')
@@ -192,7 +199,7 @@ end
 
 function Cue:BeginCue(az, range, dalt)
     self.request = { az = az, range = range, dalt = dalt,
-                     wait_at = now_seconds(), attempts = 0 }
+                     wait_at = now_seconds(), attempts = 0, retries = 0 }
     self.aaplus_checked = self.aaplus_checked or self:HandOverAaPlus()
     self:StepCue()
 end
@@ -233,8 +240,8 @@ function Cue:ApplyCue(az, range, dalt)
         log('雷达 behavior 尚未注册')
         return
     end
-    cursor:MoveCursorTo(deg(az), nm(range))
-    antenna:MoveAntennaTo(nm(range), ft(dalt), true)
+    cursor:MoveCursorTo(deg(az), NM(range))
+    antenna:MoveAntennaTo(NM(range), ft(dalt), true)
     log(string.format('cue az=%.1f rng=%.1f dalt=%.0f', az, range, dalt))
 end
 
@@ -299,7 +306,20 @@ end
 
 -- ---- Tick ----------------------------------------------------------------
 
+-- 任何异常都不能抛回 Jester：它的 TickBehaviors 没有 pcall，
+-- 我们抛一次就会让当帧所有 behavior（含 Jester 的轮盘/键盘输入）全部停摆。
 function Cue:Tick()
+    local ok, err = pcall(self.TickBody, self)
+    if not ok then
+        local now = now_seconds()
+        if not self.last_error_at or now - self.last_error_at > 5 then
+            self.last_error_at = now
+            log('tick error: ' .. tostring(err))
+        end
+    end
+end
+
+function Cue:TickBody()
     local now = now_seconds()
 
     -- CUE 状态机：等待雷达上电 / 量程切换
@@ -318,9 +338,15 @@ function Cue:Tick()
                 self.request = nil
             end
         elseif now > self.request.wait_at + 2.5 then
-            -- 雷达一直没就绪：再切一次，避免永远卡住
-            self:SwitchRadarOn()
-            self.request.wait_at = now + 2.0
+            -- 雷达一直没就绪：最多重试 3 次，避免无限压任务
+            self.request.retries = (self.request.retries or 0) + 1
+            if self.request.retries > 3 then
+                log('雷达长时间未就绪，放弃本次指向')
+                self.request = nil
+            else
+                self:SwitchRadarOn()
+                self.request.wait_at = now + 2.0
+            end
         end
     end
 
