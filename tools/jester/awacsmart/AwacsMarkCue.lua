@@ -278,11 +278,9 @@ function Cue:Handle(line)
         return
     end
 
-    local seq = tonumber(parts[1])
-    if not seq or seq <= self.last_seq then
-        return
-    end
-    self.last_seq = seq
+    -- 不用 seq 做单调判断：AWACSMARK 每次启动 seq 从 1 重新开始，
+    -- 旧文件的 seq 可能更大。重复由 last_text 比较负责。
+    self.last_seq = tonumber(parts[1]) or 0
 
     local cmd = string.upper(parts[3] or '')
     local p = parse_params(parts[4])
