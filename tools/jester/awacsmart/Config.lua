@@ -1,5 +1,5 @@
 -- AWACSMARK ↔ Jester 联动：配置
--- 只需要改 SAVED_GAMES 这一行（和 AAPlus/AGplus 一样）。
+-- 只需要改 SAVED_GAMES 这一行（和 AAPlus 一样）。
 local Config = {}
 
 -- 你的“保存的游戏”目录，不要以反斜杠结尾。

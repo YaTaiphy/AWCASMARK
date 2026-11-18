@@ -155,7 +155,7 @@
 
 <div class="note">
 <strong>v4.1 新增：</strong>F-4E「杰哥」联动——在雷达上单击敌机标记，让 Jester 把雷达游标/天线指过去，
-可锁定目标、开关 Pave Spike 吊舱。详见 <a href="#jester" style="color:var(--accent)">六、杰哥（F-4E）联动</a>。
+可锁定目标。详见 <a href="#jester" style="color:var(--accent)">六、杰哥（F-4E）联动</a>。
 </div>
 
 <h2>目录</h2>
@@ -242,7 +242,7 @@ DCS 任务脚本 / AI
     <td><code>awacsmart\</code>（Jester mod）</td>
     <td><code>&lt;保存的游戏&gt;\DCS_F4E\jester\mods\awacsmart\</code></td>
     <td>可选</td>
-    <td>杰哥联动：读命令文件、驱动雷达/吊舱</td>
+    <td>杰哥联动：读命令文件、驱动雷达</td>
   </tr>
   <tr>
     <td><code>cmd.txt</code></td>
@@ -425,8 +425,6 @@ Jester mod（每 0.25 s 读一次）
   <tr><td>AA</td><td>雷达指向</td><td>把雷达游标/天线压到选中目标</td></tr>
   <tr><td>AA</td><td>锁定</td><td>对当前指向的目标发起锁定（STT）</td></tr>
   <tr><td>AA</td><td>归中</td><td>游标/天线回中，取消跟踪</td></tr>
-  <tr><td>AG</td><td>吊舱就绪</td><td>Pave Spike 上电、开罩、选视频源</td></tr>
-  <tr><td>AG</td><td>锁定照射</td><td>吊舱锁定并照射 2 秒</td></tr>
   <tr><td>底部</td><td>状态行</td><td>最近一条指令（含序号）或失败原因</td></tr>
 </table>
 
@@ -437,104 +435,13 @@ Jester mod（每 0.25 s 读一次）
   <li>在雷达上单击一个敌机标记 → 浮层显示"选中：…"；</li>
   <li>点 <span class="key">雷达指向</span> → 看 Jester 是否把游标/天线转过去；</li>
   <li>需要时点 <span class="key">锁定</span>；打完点 <span class="key">归中</span>；</li>
-  <li>对地时先 <span class="key">吊舱就绪</span>，再 <span class="key">锁定照射</span>，然后由飞行员投放。</li>
 </ol>
-
-<h3 id="maverick">小牛（AGM-65）与电视制导武器</h3>
-
-<p>AWACSMARK 只负责「把雷达/吊舱指过去」，武器本身的目标列表、导引头跟踪与投放由
-<b>A/G+（Jester A/G+）</b> 和飞行员完成。分工如下：</p>
-
-<table>
-  <tr><th>动作</th><th>谁来做</th></tr>
-  <tr><td>雷达指向、锁定</td><td>AWACSMARK「杰哥」面板 + awacsmart mod</td></tr>
-  <tr><td>吊舱上电、开罩、选视频源</td><td>AWACSMARK「吊舱就绪」</td></tr>
-  <tr><td>目标列表、区域搜索、导引头指向/跟踪</td><td>A/G+ 的轮盘</td></tr>
-  <tr><td>导引头微调、锁定确认</td><td>飞行员（ARR / 手控）</td></tr>
-  <tr><td><b>投放</b></td><td><b>飞行员</b>（AWACSMARK 与 Jester 都不会代按）</td></tr>
-</table>
-
-<h4>前提</h4>
-<ul>
-  <li>F-4E 挂载 <b>AGM-65 A / B / D / G</b>（A/G+ 支持这四种导引头）；</li>
-  <li>已安装 <b>A/G+</b> 及其 feeds（<code>agplus_payload.txt</code>、<code>bombbtn.txt</code>、
-    <code>pavespike_probe_view.txt</code> 三个文件应在 <code>Saved Games\DCS\Logs</code> 里出现）；</li>
-  <li>挂了 <b>Pave Spike</b> 吊舱（搜索/确认目标要靠它）；</li>
-  <li>已按第六章装好 awacsmart mod（只为「吊舱就绪」按钮，可选）。</li>
-</ul>
-
-<p><b>A/G+ 是独立社区 mod，需单独安装</b>：确认 <code>Saved Games\DCS_F4E\jester\mods\agplus</code> 与 <code>mods\init\agplus</code> 存在，<code>Saved Games\DCS\Scripts\AGPlus</code> 与 <code>Scripts\Hooks</code> 下的两个 hook 也存在，并且 <code>Export.lua</code> 末尾有加载行。装完必须重启 DCS。</p>
-
-<h4>1. 座舱准备（飞行员）</h4>
-<pre>Master Arm        → ON
-Weapon Select     → AGM-65（或 TV）
-Delivery Mode     → DIRECT
-Video Select      → Pave Spike / Maverick</pre>
-<p>注意：A/G+ 只在 <b>DIRECT</b> 模式下接管小牛导引头；TGT FIND / OFFSET 是投弹模式。</p>
-
-<h4>2. 建立目标（三选一）</h4>
-<ul>
-  <li><b>自动填充</b>：轮盘 <code>Air To Ground &gt; A/G Plus &gt; Strike List</code>，选
-    <code>Auto Fill</code>，把当前可用的地面目标填进列表；</li>
-  <li><b>手动选择</b>：<code>Strike List &gt; Choose From List / Manage</code>，逐个挑选、删除、清空；</li>
-  <li><b>吊舱搜索</b>：<code>Pave Spike &gt; Search Area</code>，让 Jester 在指定区域扫，
-    发现后加入列表；丢失的目标会出现在 <code>Reacquire</code>。</li>
-</ul>
-<div class="warn">
-多人服通常关闭了 static 导出，<b>列表可能为空</b>；此时以吊舱手动搜索/雷达目标为准。
-</div>
-
-<h4>3. 让 Jester 把导引头指过去</h4>
-<ol>
-  <li>AWACSMARK「杰哥」面板点 <span class="key">吊舱就绪</span>（或自己点 TGP Power / Stow）；</li>
-  <li>轮盘进 <code>Maverick &gt; Seeker</code>，选当前目标，Jester 会把导引头压到该目标；</li>
-  <li>飞行员用 <b>ARR / 手控</b>微调：
-    <ul>
-      <li>按住 ARR + 手控 = 你接管，Jester 松手；</li>
-      <li>短按 ARR = 把导引头"笼"住（cage）；</li>
-      <li>扳机 = 笼住或切换 FOV。</li>
-    </ul>
-  </li>
-  <li>十字稳定、目标在框内即锁定；A/B 与 D/G 的跟踪手感不同（A/B 是独立导引头模型）。</li>
-</ol>
-
-<h4>4. 投放</h4>
-<ol>
-  <li>确认 Master Arm、挂架、引信；</li>
-  <li><b>飞行员按投放键</b>（pickle）发射；</li>
-  <li>A/G+ 检测到发射（按住 1.2 s + 弹数减少）后自动切到下一个目标，单挂/三联挂都适用。</li>
-</ol>
-
-<h4>5. 电视制导炸弹（Walleye / GBU-8 等）</h4>
-<ol>
-  <li>吊舱 <span class="key">吊舱就绪</span> → 找到目标 → <span class="key">锁定照射</span>；</li>
-  <li>确认吊舱画面里目标稳定（十字/框跟随）；</li>
-  <li><b>飞行员按投放</b>；Jester 负责保持照射，不代投。</li>
-</ol>
-
-<h4>6. 小牛常见问题</h4>
-<table>
-  <tr><th>现象</th><th>处理</th></tr>
-  <tr><td>导引头完全不动</td>
-    <td>没装 A/G+ / 没选 Maverick / Delivery Mode 不是 DIRECT / 目标不在导引头 FOV 内。</td></tr>
-  <tr><td>Strike List 是空的</td>
-    <td>feeds 没装（看 <code>Logsgplus_payload.txt</code> 等三个文件），或多人服不导出 statics。</td></tr>
-  <tr><td>Jester 指了但锁不上</td>
-    <td>距离/角度超出导引头范围，或目标对比度太低；换一个目标或让飞行员手动微调。</td></tr>
-  <tr><td>按投放没反应</td>
-    <td>Master Arm、挂架选择、引信、投放模式（DIRECT）逐项检查。</td></tr>
-  <tr><td>屏幕显示的是雷达不是吊舱</td>
-    <td>按 <span class="key">视频源</span> 切换（Video Select），或先「吊舱就绪」。</td></tr>
-  <tr><td>Jester 和目标抢控制</td>
-    <td>按住 ARR 接管；或短按 ARR 笼住导引头后再手动。</td></tr>
-</table>
 
 <h3>自动行为</h3>
 <ul>
   <li><b>量程自动调档</b>：目标超出当前量程时，自动拨 <code>Radar Range</code>，
     0.35 s 后校验，未到位会试一次反向映射，再不行就按原量程指向并写日志。</li>
   <li><b>A/A+ 互斥</b>：检测到 A/A+ 时，首次指向自动把它切到 <b>PILOT</b>，避免抢雷达游标。</li>
-  <li><b>A/G+ 共存</b>：检测到 A/G+ 只记日志；地面目标列表、小牛引导仍用 A/G+ 自己的轮盘。</li>
 </ul>
 
 <h3>限制</h3>
@@ -542,7 +449,6 @@ Video Select      → Pave Spike / Maverick</pre>
   <tr><th>限制</th><th>说明</th></tr>
   <tr><td>方位 ±60°</td><td>雷达游标只有 ±60°；侧后方目标会提示"超出"，需要先转向。</td></tr>
   <tr><td>高度角 ±60°</td><td>天线俯仰同样有限，极端高度差会被限幅。</td></tr>
-  <tr><td>不代按投放</td><td>小牛、电视制导炸弹等只做"指向/锁定/照射"，<b>发射仍由飞行员按投放键</b>。</td></tr>
   <tr><td>多人服</td><td>需要修改 <code>MissionScripting.lua</code> 开 <code>io</code>；是否被 IC 拦截需实测。</td></tr>
 </table>
 

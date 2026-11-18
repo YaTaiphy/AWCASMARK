@@ -6,8 +6,6 @@
 --   CUE   az=12.5;range=28.4;dalt=8500   游标方位 + 天线俯仰（必要时自动调量程）
 --   LOCK                                  锁定游标下目标
 --   CLEAR                                 归中/取消
---   POD_READY                             吊舱上电开罩
---   POD_LOCK                              锁定并照射 2 s
 --
 -- 依赖：Jester 的 Lua 必须能读文件（Scripts\MissionScripting.lua 注释掉
 --       sanitizeModule('io')），见 INSTALL.md。
@@ -21,7 +19,6 @@ local Interactions = require('base.Interactions')
 local Api = require('radar.Api')
 local MoveRadarCursor = require('radar.MoveRadarCursor')
 local MoveRadarAntenna = require('radar.MoveRadarAntenna')
-local PaveSpike = require('other.PaveSpike')
 local Config = require('awacsmart.Config')
 
 local Cue = Class(Behavior)
@@ -85,8 +82,6 @@ function Cue:Constructor()
     self.range_attempts = 0
 
     self.aaplus_checked = false
-    self.has_agplus = (package.loaded['agplus.Suite'] ~= nil)
-        or (pcall(require, 'agplus.Suite') and true or false)
 
     -- 依次尝试：配置里的路径、%USERPROFILE%\Saved Games
     self.dirs = {}
@@ -107,9 +102,7 @@ function Cue:Constructor()
         self.last_seq = tonumber(parts[1]) or 0
     end
 
-    if self.has_agplus then
-        log('检测到 A/G+，地面目标仍由它的轮盘管理')
-    end
+
 end
 
 -- ---- 文件 ----------------------------------------------------------------
@@ -276,19 +269,6 @@ function Cue:DoClear()
     log('cleared')
 end
 
-function Cue:DoPodReady()
-    local task = Task:new()
-    PaveSpike.SetOperatingMode(task, 'ready')
-    GetJester():AddTask(task)
-    log('pod ready requested')
-end
-
-function Cue:DoPodLock()
-    local task = Task:new()
-    PaveSpike.LockAndLaseFor(task, s(2))
-    GetJester():AddTask(task)
-    log('pod lock requested')
-end
 
 -- ---- 分发 ----------------------------------------------------------------
 
@@ -313,10 +293,7 @@ function Cue:Handle(line)
         self:DoLock()
     elseif cmd == 'CLEAR' then
         self:DoClear()
-    elseif cmd == 'POD_READY' then
-        self:DoPodReady()
-    elseif cmd == 'POD_LOCK' then
-        self:DoPodLock()
+
     else
         log('unknown command: ' .. tostring(cmd))
     end

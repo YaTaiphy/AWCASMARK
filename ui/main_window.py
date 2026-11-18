@@ -305,8 +305,6 @@ class MainWindow(QMainWindow, Ui_MA):
         self._jester_panel.cue_requested.connect(self._on_jester_cue)
         self._jester_panel.lock_requested.connect(self._on_jester_lock)
         self._jester_panel.clear_requested.connect(self._on_jester_clear)
-        self._jester_panel.pod_ready_requested.connect(self._on_jester_pod_ready)
-        self._jester_panel.pod_lock_requested.connect(self._on_jester_pod_lock)
 
         # ---- 初始布局 ----
         self._layout_side_controls()
@@ -606,12 +604,6 @@ class MainWindow(QMainWindow, Ui_MA):
         self._jester_panel.set_target("选中：—")
         self._jester_panel.set_has_target(False)
         self._refresh_radar()
-
-    def _on_jester_pod_ready(self):
-        self._send_jester("POD_READY")
-
-    def _on_jester_pod_lock(self):
-        self._send_jester("POD_LOCK")
 
     def _change_opacity(self, value):
         self.setWindowOpacity(value / 100.0)

@@ -39,7 +39,7 @@ Config.SAVED_GAMES = [[F:\C盘转移\Saved Games]]
 --  sanitizeModule('io')
 ```
 
-> 这是 AAPlus / AGplus 同样要求的一步。只注释 `io` 即可，`os` / `lfs` 不用动。
+> 这是 AAPlus 同样要求的一步。只注释 `io` 即可，`os` / `lfs` 不用动。
 > DCS 更新会还原这一行，更新后需要重新注释。**公开多人服可能因此被完整性校验拦截，先实测。**
 
 然后**完全重启 DCS**（不是只重开任务）。
@@ -59,8 +59,6 @@ Config.SAVED_GAMES = [[F:\C盘转移\Saved Games]]
 | `CUE` | `az`（相对机头，±60）、`range`（NM）、`dalt`（相对高度 ft） | 游标方位 + 天线俯仰 |
 | `LOCK` | — | 锁定游标下的目标 |
 | `CLEAR` | — | 游标/天线归中、取消跟踪 |
-| `POD_READY` | — | Pave Spike 上电、开罩、选视频源 |
-| `POD_LOCK` | — | 锁定并照射 2 秒 |
 
 ## 自动行为（P4）
 
@@ -69,13 +67,12 @@ Config.SAVED_GAMES = [[F:\C盘转移\Saved Games]]
   `Config.AUTO_RANGE = false` 可关闭。
 - **A/A+ 互斥**：检测到 A/A+ 时，收到第一条 `CUE` 会自动把它切到 **PILOT**，
   避免两边抢雷达游标；`Config.AA_PLUS_PILOT = false` 可关闭。
-- **A/G+ 共存**：检测到 A/G+ 时只写一条日志；地面目标列表/小牛仍由 A/G+ 的轮盘管理。
 
 ## 注意
 
 - 雷达方位只有 ±60°，目标在侧后方时 AWACSMARK 会提示"超出范围"。
 - 指向时若雷达不在 RDR/OPER，mod 会自动点 `Screen Mode` / `Radar Power` / `Radar Mode`，等 2 秒后再压。
-- 本 mod 只做"指向/锁定/吊舱开关"，**不按投放**；小牛与其它电视制导武器的发射仍由飞行员完成。
+- 本 mod 只做"雷达指向/锁定"，不涉及任何武器投放。
 - 与 A/A+ 同时使用时，请把 A/A+ 切到 **PILOT**，避免它和本 mod 抢雷达游标。
 
 ## 卸载
