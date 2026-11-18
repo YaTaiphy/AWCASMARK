@@ -42,6 +42,10 @@ class RadarWidget(QWidget):
         self._press_global = None     # 简要模式拖动窗口用
         self._drag_origin = None
         self._dragging = False
+        self._resize_edge = None      # 简要模式边缘缩放
+        self._resize_geom = None
+        self._resize_start = None
+        self.setMouseTracking(True)
 
         # 避免透明背景导致看不见
         self.setAutoFillBackground(True)
@@ -88,7 +92,7 @@ class RadarWidget(QWidget):
                 best_key, best_dist = key, dist
         return best_key
 
-    # ---- 鼠标：点击选中 / 简要模式拖动窗口 --------------------------------
+    # ---- 鼠标：点击选中 / 简要模式拖动与边缘缩放 --------------------------
 
     def _drag_enabled(self) -> bool:
         """简要模式（无边框）下拖雷达背景 = 拖窗口。"""
@@ -98,25 +102,73 @@ class RadarWidget(QWidget):
         if event.button() != Qt.MouseButton.LeftButton:
             super().mousePressEvent(event)
             return
+
+        win = self.window()
+        if self._drag_enabled():
+            # 靠近窗口边缘 → 调尺寸，优先于拖动/点击
+            edge = win._detect_resize_edge(event.position().toPoint())
+            if edge:
+                self._resize_edge = edge
+                self._resize_geom = win.geometry()
+                self._resize_start = event.globalPosition().toPoint()
+                self._press_global = None
+                self._dragging = False
+                event.accept()
+                return
+
         self._press_global = event.globalPosition().toPoint()
-        self._drag_origin = self.window().pos()
+        self._drag_origin = win.pos()
         self._dragging = False
         event.accept()
 
     def mouseMoveEvent(self, event):
-        if self._press_global is None or not (event.buttons() & Qt.MouseButton.LeftButton):
+        win = self.window()
+
+        # 正在调尺寸
+        if self._resize_edge and (event.buttons() & Qt.MouseButton.LeftButton):
+            delta = event.globalPosition().toPoint() - self._resize_start
+            win.setGeometry(win._resize_geometry(
+                self._resize_edge, delta, self._resize_geom))
+            event.accept()
+            return
+
+        # 未按键：在边缘显示缩放光标
+        if not (event.buttons() & Qt.MouseButton.LeftButton):
+            if self._drag_enabled():
+                edge = win._detect_resize_edge(event.position().toPoint())
+                self.setCursor(win._resize_cursor(edge) if edge
+                               else Qt.CursorShape.ArrowCursor)
+            else:
+                self.unsetCursor()
             super().mouseMoveEvent(event)
             return
 
-        delta = event.globalPosition().toPoint() - self._press_global
-        if not self._dragging and delta.manhattanLength() > 4:
-            self._dragging = True
-        if self._dragging and self._drag_enabled():
-            self.window().move(self._drag_origin + delta)
-        event.accept()
+        # 拖动窗口
+        if self._press_global is not None:
+            delta = event.globalPosition().toPoint() - self._press_global
+            if not self._dragging and delta.manhattanLength() > 4:
+                self._dragging = True
+            if self._dragging and self._drag_enabled():
+                win.move(self._drag_origin + delta)
+            event.accept()
+            return
+
+        super().mouseMoveEvent(event)
 
     def mouseReleaseEvent(self, event):
-        if event.button() != Qt.MouseButton.LeftButton or self._press_global is None:
+        if event.button() != Qt.MouseButton.LeftButton:
+            super().mouseReleaseEvent(event)
+            return
+
+        # 结束调尺寸
+        if self._resize_edge is not None:
+            self._resize_edge = None
+            self._resize_geom = None
+            self._resize_start = None
+            event.accept()
+            return
+
+        if self._press_global is None:
             super().mouseReleaseEvent(event)
             return
 

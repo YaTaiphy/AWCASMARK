@@ -702,6 +702,32 @@ class MainWindow(QMainWindow, Ui_MA):
         }
         return cursors.get(edge, Qt.CursorShape.ArrowCursor)
 
+    def _resize_geometry(self, edge, delta, geom):
+        """根据拖动的边沿与位移算出新的窗口几何（含最小尺寸限制）。"""
+        g = QRect(geom)
+
+        if "n" in edge:
+            g.setTop(g.top() + delta.y())
+        if "s" in edge:
+            g.setBottom(g.bottom() + delta.y())
+        if "w" in edge:
+            g.setLeft(g.left() + delta.x())
+        if "e" in edge:
+            g.setRight(g.right() + delta.x())
+
+        if g.width() < 200:
+            if "w" in edge:
+                g.setLeft(g.right() - 200)
+            else:
+                g.setRight(g.left() + 200)
+        if g.height() < 150:
+            if "n" in edge:
+                g.setTop(g.bottom() - 150)
+            else:
+                g.setBottom(g.top() + 150)
+
+        return g
+
     def mousePressEvent(self, event):
         if not self._compact_mode:
             super().mousePressEvent(event)
@@ -733,31 +759,8 @@ class MainWindow(QMainWindow, Ui_MA):
         if self._resize_edge and self._resize_geom and self._resize_start:
             # 调尺寸
             delta = event.globalPosition().toPoint() - self._resize_start
-            g = QRect(self._resize_geom)
-            edge = self._resize_edge
-
-            if "n" in edge:
-                g.setTop(g.top() + delta.y())
-            if "s" in edge:
-                g.setBottom(g.bottom() + delta.y())
-            if "w" in edge:
-                g.setLeft(g.left() + delta.x())
-            if "e" in edge:
-                g.setRight(g.right() + delta.x())
-
-            # 最小尺寸限制
-            if g.width() < 200:
-                if "w" in edge:
-                    g.setLeft(g.right() - 200)
-                else:
-                    g.setRight(g.left() + 200)
-            if g.height() < 150:
-                if "n" in edge:
-                    g.setTop(g.bottom() - 150)
-                else:
-                    g.setBottom(g.top() + 150)
-
-            self.setGeometry(g)
+            self.setGeometry(self._resize_geometry(
+                self._resize_edge, delta, self._resize_geom))
             event.accept()
             return
 
