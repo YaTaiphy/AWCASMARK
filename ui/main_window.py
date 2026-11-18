@@ -10,6 +10,7 @@
 - 简要显示模式（全屏雷达，无边框 + 可拖动 + 可调尺寸）
 """
 
+import math
 import time
 from PySide6.QtWidgets import (
     QMainWindow, QMessageBox, QPushButton, QSlider, QLabel, QToolBar,
@@ -477,10 +478,47 @@ class MainWindow(QMainWindow, Ui_MA):
         self._jester_check.move(32, 52)
         self._jester_check.raise_()
 
-        # 杰哥浮层 — 右侧，避开比例尺滑块
-        if getattr(self, "_jester_panel", None) is not None:
-            self._jester_panel.move(max(8, w - 288 - 44), 40)
-            self._jester_panel.raise_()
+        # 杰哥浮层 — 放在机头反方向（机尾一侧），避免挡住正前方目标
+        self._position_jester_panel(force=True)
+
+    def _position_jester_panel(self, force: bool = False):
+        """把「杰哥」浮层放到屏幕上的机尾方向，并限制在窗口内。
+
+        北朝上模式：机头屏幕方向为 (sin h, -cos h)，机尾取反；
+        航向朝上模式：机头恒朝上，机尾朝下。
+        """
+        panel = getattr(self, "_jester_panel", None)
+        if panel is None or not panel.isVisible():
+            return
+
+        w = self.centralwidget.width()
+        h = self.centralwidget.height()
+        heading = float(self.plane_data.get("heading", 0.0) or 0.0)
+        mode = self.comboBox.currentIndex()
+        scale_index = self.scaleComboBox.currentIndex()
+
+        # 每 5° 或窗口/模式变化才重算，避免 30 fps 抖动
+        key = (mode, config.show_metrics, scale_index, int(heading // 5), w, h)
+        if not force and key == getattr(self, "_panel_pos_key", None):
+            return
+        self._panel_pos_key = key
+
+        layout = self.radar_widget.renderer.make_layout(
+            w, h, mode, config.show_metrics, scale_index, heading)
+        if layout.heading_offset:
+            tx, ty = 0.0, 1.0
+        else:
+            rad = math.radians(heading)
+            tx, ty = -math.sin(rad), math.cos(rad)
+
+        dist = 0.55 * layout.max_radius
+        px = layout.center_x + tx * dist - panel.width() / 2
+        py = layout.center_y + ty * dist - panel.height() / 2
+        px = max(8, min(px, w - panel.width() - 8))
+        py = max(8, min(py, h - panel.height() - 8))
+
+        panel.move(int(px), int(py))
+        panel.raise_()
 
     def _refresh_radar(self):
         """推数据到雷达控件并重绘。"""
@@ -494,6 +532,7 @@ class MainWindow(QMainWindow, Ui_MA):
             show_data_panel=self._flight_data_check.isChecked(),
             selected_key=self._selected_contact_key,
         )
+        self._position_jester_panel()
 
     def _schedule_refresh(self):
         """合并短时间内多次刷新请求（resize / UDP 高频更新）。
@@ -519,6 +558,9 @@ class MainWindow(QMainWindow, Ui_MA):
             self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, True)
         else:
             self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, False)
+        if self._compact_mode:
+            # 简要模式必须保持无边框，否则会跳出菜单栏/标题栏
+            self.setWindowFlag(Qt.WindowType.FramelessWindowHint, True)
         self.show()
 
     def _toggle_flight_data(self, state):
@@ -536,6 +578,7 @@ class MainWindow(QMainWindow, Ui_MA):
         show = (state == Qt.CheckState.Checked.value) and config.jester_enabled
         self._jester_panel.setVisible(show)
         if show:
+            self._position_jester_panel(force=True)
             self._jester_panel.raise_()
             self._update_jester_status()
 
@@ -760,10 +803,12 @@ class MainWindow(QMainWindow, Ui_MA):
         self._opacity_slider.hide()
         self._scale_slider.hide()
         self._scale_label.hide()
-        self._topmost_check.hide()
         self._flight_data_check.hide()
-        self._jester_check.hide()
-        self._jester_panel.hide()
+        # 置顶 / 杰哥 复选框在简要模式下保留
+        self._topmost_check.show()
+        self._jester_check.show()
+        if not self._jester_check.isChecked():
+            self._jester_panel.hide()
 
         # 无边框 + 可调尺寸（保留置顶属性）
         self._old_flags = self.windowFlags()
@@ -789,6 +834,12 @@ class MainWindow(QMainWindow, Ui_MA):
         self._compact_scale_slider.raise_()
         self._compact_scale_label.raise_()
         self._compact_size_grip.raise_()
+        self._topmost_check.raise_()
+        self._jester_check.raise_()
+        if self._jester_check.isChecked():
+            self._jester_panel.show()
+            self._position_jester_panel(force=True)
+            self._jester_panel.raise_()
 
         # 同步滑块值
         self._compact_scale_slider.setValue(self._scale_slider.value())
@@ -829,6 +880,7 @@ class MainWindow(QMainWindow, Ui_MA):
         self._scale_slider.raise_()
         self._scale_label.raise_()
         self._topmost_check.raise_()
+        self._position_jester_panel(force=True)
 
         self.compactButton.setText("简要")
         self.show()
@@ -851,6 +903,9 @@ class MainWindow(QMainWindow, Ui_MA):
     def _layout_compact_controls(self):
         w = self.width()
         h = self.height()
+        # 置顶 / 杰哥 复选框 — 左上角
+        self._topmost_check.move(8, 6)
+        self._jester_check.move(8, 32)
         # 恢复按钮 — 右上角
         self._compact_restore_btn.move(w - 60, 6)
         # 比例尺滑块 — 底部居中
@@ -872,6 +927,7 @@ class MainWindow(QMainWindow, Ui_MA):
         else:
             self._layout_radar_widget()
             self._layout_side_controls()
+        self._position_jester_panel(force=True)
         self._schedule_refresh()
 
     def _metrics_changed(self, index):
