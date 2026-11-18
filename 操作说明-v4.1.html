@@ -424,19 +424,22 @@ Jester mod（每 0.25 s 读一次）
 
 <table>
   <tr><th>区域</th><th>控件</th><th>作用</th></tr>
-  <tr><td>顶部</td><td>选中信息</td><td>呼号、相对方位、距离、高度差；点空地会清空</td></tr>
-  <tr><td>AA</td><td>雷达指向</td><td>把雷达游标/天线压到选中目标</td></tr>
-  <tr><td>AA</td><td>锁定</td><td>对当前指向的目标发起锁定（STT）</td></tr>
-  <tr><td>AA</td><td>归中</td><td>游标/天线回中，取消跟踪</td></tr>
-  <tr><td>底部</td><td>状态行</td><td>最近一条指令（含序号）或失败原因</td></tr>
+  <tr><td>顶部</td><td>选中信息</td><td>呼号 · 相对方位 · 距离 · 高度差；点雷达空地会清空</td></tr>
+  <tr><td>按钮</td><td>指向</td><td>把雷达游标/天线压到选中目标</td></tr>
+  <tr><td>按钮</td><td>锁定</td><td>对当前指向的目标发起锁定（STT）</td></tr>
+  <tr><td>按钮</td><td>归中</td><td>游标/天线回中，取消跟踪</td></tr>
+  <tr><td>底部</td><td>状态行</td><td>如「已发送 CUE #17」或失败原因</td></tr>
 </table>
+
+<p>浮层是紧凑尺寸（200×128），并且<b>空白处可点透</b>：被浮层盖住的雷达标记，
+直接在浮层空白位置点击也能选中（按钮区域除外）。</p>
 
 <h3>使用流程</h3>
 <ol>
   <li>进 F-4E 任务，AWACSMARK 点 <span class="key">开始</span>；</li>
   <li>勾选雷达左上角的 <span class="key">杰哥</span>，右侧出现浮层；</li>
   <li>在雷达上单击一个敌机标记 → 浮层显示"选中：…"；</li>
-  <li>点 <span class="key">雷达指向</span> → 看 Jester 是否把游标/天线转过去；</li>
+  <li>点 <span class="key">指向</span> → 看 Jester 是否把游标/天线转过去；</li>
   <li>需要时点 <span class="key">锁定</span>；打完点 <span class="key">归中</span>；</li>
 </ol>
 
@@ -459,7 +462,7 @@ Jester mod（每 0.25 s 读一次）
 <table>
   <tr><th>现象</th><th>处理</th></tr>
   <tr><td>浮层状态显示"未找到 mod 目录"</td><td>mod 没复制到 <code>DCS_F4E\jester\mods\awacsmart</code>，或路径不对。</td></tr>
-  <tr><td>点「雷达指向」没反应</td><td>看 <code>cmd.txt</code> 是否更新；看 Jester 控制台（RCTRL+L）有没有 <code>[awacsmart]</code> 日志。</td></tr>
+  <tr><td>点「指向」没反应</td><td>看 <code>cmd.txt</code> 是否更新；看 Jester 控制台（RCTRL+L）有没有 <code>[awacsmart]</code> 日志。</td></tr>
   <tr><td>Jester 控制台没有加载日志</td><td><code>init\awacsmart\Launch.lua</code> 没放对，或 DCS 没重启。</td></tr>
   <tr><td>有 cmd.txt 但 mod 不读</td><td><code>MissionScripting.lua</code> 的 <code>sanitizeModule('io')</code> 没注释，或 DCS 更新后还原了。</td></tr>
   <tr><td>雷达指向偏一点</td><td>检查磁差/单位；AWACSMARK 用真航向计算，Jester 用相对机头方位。</td></tr>
@@ -504,7 +507,7 @@ Jester mod（每 0.25 s 读一次）
     <td>先在设置里确认「启用杰哥面板」是开的；浮层在雷达右侧，可能被窗口边缘挡住。</td>
   </tr>
   <tr>
-    <td>「雷达指向」点了没动静</td>
+    <td>「指向」点了没动静</td>
     <td>见 <a href="#jester" style="color:var(--blue)">六、杰哥联动 → 排查</a>：先看 cmd.txt 与 Jester 控制台。</td>
   </tr>
 </table>

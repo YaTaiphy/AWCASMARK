@@ -39,9 +39,9 @@ class Cue:
         return ""
 
     def describe(self) -> str:
-        return (f"{self.label or '目标'}  {abs(self.az_deg):.0f}°"
-                f"{'右' if self.az_deg >= 0 else '左'}  "
-                f"{self.range_nm:.1f} NM  高度差 {self.dalt_ft:+.0f} ft")
+        side = "右" if self.az_deg >= 0 else "左"
+        return (f"{self.label or '目标'} · {abs(self.az_deg):.0f}°{side} · "
+                f"{self.range_nm:.1f}NM · {self.dalt_ft:+.0f}ft")
 
 
 def wrap180(degrees: float) -> float:

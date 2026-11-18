@@ -608,8 +608,8 @@ class MainWindow(QMainWindow, Ui_MA):
         if not config.jester_enabled:
             self._jester_panel.set_status("已在配置中关闭")
         elif not self._jester_link.available():
-            self._jester_panel.set_status(
-                f"未找到 mod 目录：{self._jester_link.directory}")
+            self._jester_panel.set_status("未找到 mod 目录")
+            self._jester_panel.setToolTip(str(self._jester_link.directory))
         else:
             self._jester_panel.set_status("就绪")
 
@@ -619,7 +619,7 @@ class MainWindow(QMainWindow, Ui_MA):
             return False
         ok, line = self._jester_link.send(cmd, **params)
         prefix = "已发送 " if ok else "发送失败 "
-        self._jester_panel.set_status(prefix + line)
+        self._jester_panel.set_status(f"{prefix}{cmd} #{self._jester_link.seq}")
         return ok
 
     def _on_jester_cue(self):
