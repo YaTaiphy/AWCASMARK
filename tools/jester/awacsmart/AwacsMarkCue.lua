@@ -83,6 +83,19 @@ function Cue:Constructor()
 
     self.aaplus_checked = false
 
+    -- 调试日志：Saved Games\DCS_F4E\jester\mods\awacsmart\awacsmart.log
+    self.log_path = nil
+    self.last_debug_at = 0
+    if Config.DEBUG_SCAN and Config.SAVED_GAMES and Config.SAVED_GAMES ~= '' then
+        self.log_path = Config.SAVED_GAMES
+            .. '\\DCS_F4E\\jester\\mods\\awacsmart\\awacsmart.log'
+        pcall(function()
+            local f = io.open(self.log_path, 'w')
+            if f then f:close() end
+        end)
+        self:Debug('loaded')
+    end
+
     -- 依次尝试：配置里的路径、%USERPROFILE%\Saved Games
     self.dirs = {}
     if Config.SAVED_GAMES and Config.SAVED_GAMES ~= '' then
@@ -103,6 +116,59 @@ function Cue:Constructor()
     end
 
 
+end
+
+-- ---- 调试日志 ------------------------------------------------------------
+
+function Cue:Debug(fmt, ...)
+    if not self.log_path then
+        return
+    end
+    local text
+    if select('#', ...) > 0 then
+        local ok, formatted = pcall(string.format, fmt, ...)
+        text = ok and formatted or tostring(fmt)
+    else
+        text = tostring(fmt)
+    end
+    pcall(function()
+        local f = io.open(self.log_path, 'a')
+        if f then
+            f:write(text .. '\n')
+            f:close()
+        end
+    end)
+end
+
+function Cue:DebugState(tag)
+    if not self.log_path then
+        return
+    end
+    local parts = { tag }
+    local ok, State = pcall(require, 'radar.State')
+    if ok and type(State) == 'table' then
+        parts[#parts + 1] = 'phase=' .. tostring(State.current_phase)
+        parts[#parts + 1] = 'zone=' .. tostring(
+            State.current_scan_zone and State.current_scan_zone.name)
+        parts[#parts + 1] = 'req=' .. tostring(State.pilot_requested_scan_zone ~= nil)
+        parts[#parts + 1] = 'focus=' .. tostring(State.is_auto_focus_allowed)
+    end
+    local _, antenna = self:GetBehaviors()
+    if antenna then
+        local okd, desired = pcall(function()
+            return antenna.desired_antenna_degrees:ConvertTo(deg).value
+        end)
+        local okc, current = pcall(function()
+            return antenna.current_antenna_degrees:ConvertTo(deg).value
+        end)
+        parts[#parts + 1] = string.format('desired=%.1f current=%.1f',
+            okd and desired or -999, okc and current or -999)
+    end
+    local okt, tracking = pcall(function()
+        return require('radar.Api').IsInTrackState()
+    end)
+    parts[#parts + 1] = 'track=' .. tostring(okt and tracking)
+    self:Debug(table.concat(parts, ' '))
 end
 
 -- ---- 文件 ----------------------------------------------------------------
@@ -256,6 +322,7 @@ function Cue:RequestDirectedScan(az, range, dalt)
         return
     end
 
+    self:DebugState('cue-before')
     pcall(function() State.Reset() end)
 
     State.pilot_requested_scan_zone = {
@@ -274,6 +341,7 @@ function Cue:RequestDirectedScan(az, range, dalt)
     if cursor then pcall(function() cursor:MoveCursorTo(deg(az), NM(range)) end) end
     if antenna then pcall(function() antenna:MoveAntennaTo(NM(range), ft(dalt), true) end) end
 
+    self:DebugState('cue-after')
     log(string.format('directed scan az=%.1f rng=%.1f dalt=%.0f', az, range, dalt))
 end
 
@@ -282,6 +350,7 @@ function Cue:EndDirectedScan()
     if ok and type(State) == 'table' then
         pcall(function() State.Reset() end)
     end
+    self:DebugState('end')
     self.manual_zone = nil
     self.manual_until = nil
     log('directed scan ended, back to normal scan')
@@ -407,6 +476,10 @@ function Cue:TickBody()
                     altitude = self.manual_zone.altitude,
                     is_relative = true,
                 }
+            end
+            if now - (self.last_debug_at or 0) >= 1 then
+                self.last_debug_at = now
+                self:DebugState('tick')
             end
         end
     end

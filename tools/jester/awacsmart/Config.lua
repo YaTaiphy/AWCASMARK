@@ -18,6 +18,9 @@ Config.AA_PLUS_PILOT = true
 -- 点击「指向」后，让 Jester 在该方位/高度自主扫描多少秒（到时间或点「归中」恢复）
 Config.DIRECTED_SCAN_SECONDS = 90
 
+-- 调试：把扫描区/天线角度写进 mods\awacsmart\awacsmart.log（排查用，平时可关）
+Config.DEBUG_SCAN = true
+
 -- 是否把调试信息输出到 Jester 控制台（RCTRL+L）
 Config.LOG = true
 
