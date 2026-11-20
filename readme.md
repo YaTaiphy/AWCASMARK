@@ -205,7 +205,7 @@ R                                        # 日志被截断
 勾选雷达左上角的 **杰哥**，会出现一个浮层：
 
 1. 在雷达上单击一个敌机标记（只选中，不会立刻发送）；
-2. 点「雷达指向」——AWACSMARK 把方位/距离/高度差写进命令文件，Jester 把雷达游标与天线压过去；
+2. 点「指向」——AWACSMARK 把方位/距离/高度差写进命令文件，Jester 把扫描区设到该方位/高度并自主扫描 90 秒（TDC 与天线保持）；
 3. 「锁定」对当前指向的目标发起锁定；「归中」取消；
 目标超出雷达量程时会自动调档（5–200 NM）；装了 A/A+ 时首次指向会自动切到 PILOT 避免抢雷达。
 
@@ -220,6 +220,7 @@ R                                        # 日志被截断
 - **控制台**: INFO 级别
 - **文件**: `logs/app.log` — DEBUG 级别完整记录，自动轮转（1 MB × 3 备份）
 - 排查钩子问题：先看 `%LOCALAPPDATA%\AWACSMARK\messages.log` 是否有内容
+- 排查杰哥指向：看 `<保存的游戏>\DCS_F4E\jester\mods\awacsmart\awacsmart.log` 的 `zone/req/cx/desired/current`
 
 ## 常见问题
 

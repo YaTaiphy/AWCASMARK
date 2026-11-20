@@ -301,7 +301,7 @@ dofile(lfs.writedir() .. 'Scripts/AWCSMARK.lua')</pre>
   </li>
 
   <li class="step"><strong>运行程序并配置</strong><br>
-    双击 <code>AWCASMARKER_v4.1_TEST.exe</code>，点击工具栏 <span class="key">信息查看</span>，
+    运行源码 <code>python main.py</code>（或重新构建的 <code>AWCASMARKER_v4.1_TEST.exe</code>），点击工具栏 <span class="key">信息查看</span>，
     填写代号、靶眼坐标、单位，确认保存。
   </li>
 
@@ -326,6 +326,8 @@ dofile(lfs.writedir() .. 'Scripts/AWCSMARK.lua')</pre>
 这一步会改游戏文件：注释 <code>io</code> 后所有任务脚本都能读写本机文件，只建议在信任的任务/服务器上使用；
 DCS 更新会把它还原。公开多人服是否因此被完整性校验拦截，需要实测。
 </div>
+<p><b>更新 mod：</b>重新复制 <code>awacsmart\</code> 与 <code>init\awacsmart\</code>（保留你自己的
+<code>Config.lua</code>），然后完全重启 DCS。</p>
 
 <h2 id="config">四、设置项说明</h2>
 
@@ -386,6 +388,7 @@ DCS 更新会把它还原。公开多人服是否因此被完整性校验拦截�
   <tr><td>右侧</td><td>垂直滑块 + 标签</td><td>雷达比例尺：25 / 50 / 100 / 200 km（或 12.5 / 25 / 50 / 100 nm）</td></tr>
   <tr><td>左上角</td><td>「置顶」复选框</td><td>窗口始终保持在最前</td></tr>
   <tr><td>左上角</td><td>「数据」复选框</td><td>切换为飞行数据面板（海拔 / 雷达高度 / 俯仰 / 真空速 / 指示空速）</td></tr>
+  <tr><td>左上角</td><td>「杰哥」复选框</td><td>显示 F-4E 的 Jester 控制浮层（简要模式下也保留）</td></tr>
   <tr><td>工具栏</td><td>简要</td><td>无边框全屏雷达：拖雷达背景移动，拖窗口边缘或右下角手柄调整大小，适合叠加在游戏画面上</td></tr>
 </table>
 
@@ -401,8 +404,8 @@ DCS 更新会把它还原。公开多人服是否因此被完整性校验拦截�
 <h2 id="jester">六、杰哥（F-4E）联动</h2>
 
 <p>在 AWACSMARK 的雷达上<b>单击</b>一个敌机标记（只选中，不会立刻发送），
-再点「雷达指向」，程序会把「相对机头的方位 / 距离 / 高度差」写成一条指令，
-Jester 的 mod 读到后把雷达游标与天线压到对应位置。</p>
+再点「指向」，程序会把「相对机头的方位 / 距离 / 高度差」写成一条指令，
+Jester 的 mod 读到后，把「扫描区」设在你点的方位/高度上，让他自主扫描 90 秒。</p>
 
 <p>浮层会自动放到屏幕上的<b>机尾方向</b>（随本机航向旋转），不会挡住正前方的敌机标记；
 窗口尺寸变化、切换显示模式时会重新定位。简要模式下同样保留「置顶」「杰哥」两个勾选框。</p>
@@ -410,14 +413,15 @@ Jester 的 mod 读到后把雷达游标与天线压到对应位置。</p>
 <pre>
 点击标记（选中，画绿圈）
    │
-   ▼  点「雷达指向」
+   ▼  点「指向」
 AWACSMARK 计算 az / range / dalt
    │  写 <保存的游戏>\DCS_F4E\jester\mods\awacsmart\cmd.txt
    ▼
 Jester mod（每 0.25 s 读一次）
    ├─ 量程不够 → 自动拨 Radar Range 到 5/10/25/50/100/200 NM
    ├─ 雷达没开 → 自动切 Screen Mode / Radar Power / Radar Mode
-   └─ MoveCursorTo(方位) + MoveAntennaTo(俯仰)
+   └─ 写 State.pilot_requested_scan_zone + MoveCursorTo(方位)
+        → Jester 自主扫描该区 90 秒，TDC / 天线保持
 </pre>
 
 <h3>「杰哥」浮层</h3>
@@ -439,16 +443,18 @@ Jester mod（每 0.25 s 读一次）
   <li>进 F-4E 任务，AWACSMARK 点 <span class="key">开始</span>；</li>
   <li>勾选雷达左上角的 <span class="key">杰哥</span>，右侧出现浮层；</li>
   <li>在雷达上单击一个敌机标记 → 浮层显示"选中：…"；</li>
-  <li>点 <span class="key">指向</span> → 看 Jester 是否把游标/天线转过去；</li>
+  <li>点 <span class="key">指向</span> → Jester 把扫描区设到该方位/高度并保持 90 秒；</li>
   <li>需要时点 <span class="key">锁定</span>；打完点 <span class="key">归中</span>；</li>
 </ol>
 
 <h3>自动行为</h3>
 <ul>
   <li><b>定向扫描</b>：点「指向」后，mod 通过 Jester 自己的
-    <code>State.pilot_requested_scan_zone</code> 接口，让他把扫描高度固定在你点的值，
-    IFF、目标识别、报点照常；不关闭自动对焦，出现目标时他仍会自己追过去。
-    默认持续 90 秒，点「归中」或到时恢复默认扫描。</li>
+    <code>State.pilot_requested_scan_zone</code> 接口，把他下一轮扫描区设成你点的方位/高度；
+    手动期间每帧重申该请求（避免他一轮扫完后切回默认区），并临时屏蔽
+    <code>MoveRadarCursor:ClearTarget</code>（避免 TDC 每帧被拉回中心）。
+    IFF、目标识别、报点照常，自动对焦保持允许；默认持续 90 秒，
+    点「归中」或到时恢复默认扫描。</li>
   <li><b>量程自动调档</b>：目标超出当前量程时，自动拨 <code>Radar Range</code>，
     0.35 s 后校验，未到位会试一次反向映射，再不行就按原量程指向并写日志。</li>
   <li><b>A/A+ 互斥</b>：检测到 A/A+ 时，首次指向自动把它切到 <b>PILOT</b>，避免抢雷达游标。</li>
@@ -459,6 +465,7 @@ Jester mod（每 0.25 s 读一次）
   <tr><th>限制</th><th>说明</th></tr>
   <tr><td>方位 ±60°</td><td>雷达游标只有 ±60°；侧后方目标会提示"超出"，需要先转向。</td></tr>
   <tr><td>高度角 ±60°</td><td>天线俯仰同样有限，极端高度差会被限幅。</td></tr>
+  <tr><td>自动对焦</td><td>扫描中 Jester 发现目标会自己追过去，TDC/天线可能暂时离开你点的位置；这是预期行为。</td></tr>
   <tr><td>多人服</td><td>需要修改 <code>MissionScripting.lua</code> 开 <code>io</code>；是否被 IC 拦截需实测。</td></tr>
 </table>
 
@@ -469,9 +476,11 @@ Jester mod（每 0.25 s 读一次）
   <tr><td>点「指向」没反应</td><td>看 <code>cmd.txt</code> 是否更新；看 Jester 控制台（RCTRL+L）有没有 <code>[awacsmart]</code> 日志。</td></tr>
   <tr><td>Jester 控制台没有加载日志</td><td><code>init\awacsmart\Launch.lua</code> 没放对，或 DCS 没重启。</td></tr>
   <tr><td>有 cmd.txt 但 mod 不读</td><td><code>MissionScripting.lua</code> 的 <code>sanitizeModule('io')</code> 没注释，或 DCS 更新后还原了。</td></tr>
-  <tr><td>雷达指向偏一点</td><td>检查磁差/单位；AWACSMARK 用真航向计算，Jester 用相对机头方位。</td></tr>
+  <tr><td>指向偏一点</td><td>检查磁差/单位；AWACSMARK 用真航向计算，Jester 用相对机头方位。</td></tr>
   <tr><td>和 A/A+ 抢雷达</td><td>把 A/A+ 切 PILOT，或确认 mod 的自动切换生效。</td></tr>
-  <tr><td>用了杰哥后 Jester 轮盘/键盘没反应</td><td>旧版 mod 在指向时调用了错误的大小写函数（<code>nm</code> 应为 <code>NM</code>），异常冲出 behavior 循环，把 Jester 后续输入一起带停。更新 <code>AwacsMarkCue.lua</code> 并重启 DCS；新版已把异常隔离在 mod 内部，且雷达未就绪时最多重试 3 次。</td></tr>
+  <tr><td>用了杰哥后 Jester 轮盘/键盘没反应</td><td>旧版 mod 的 <code>nm</code>/<code>NM</code> 大小写错误（已在当前版本修复）。更新 <code>AwacsMarkCue.lua</code> 并重启 DCS；新版把异常隔离在 mod 内部，雷达未就绪时最多重试 3 次。</td></tr>
+  <tr><td>指向后 1–2 秒又回原位</td><td>旧版会被 Jester 的 <code>AdjustGain</code> 清掉扫描区、被 <code>UpdateTargetHighlight</code> 清掉 TDC。当前版本每帧重申扫描区，并在手动期间屏蔽 <code>ClearTarget</code>；更新 mod 后重启 DCS。</td></tr>
+  <tr><td>TDC 不跟点击方位</td><td>先看 <code>awacsmart.log</code> 里的 <code>cx=当前/期望</code>：一致＝已到位；不一致且 <code>zone=TARGET_FOCUS</code>，说明 Jester 正在追目标（自动对焦），属预期。</td></tr>
 </table>
 
 <h2 id="faq">七、常见问题</h2>
@@ -509,7 +518,7 @@ Jester mod（每 0.25 s 读一次）
   </tr>
   <tr>
     <td>勾了「杰哥」但没有浮层</td>
-    <td>先在设置里确认「启用杰哥面板」是开的；浮层在雷达右侧，可能被窗口边缘挡住。</td>
+    <td>先在设置里确认「启用杰哥面板」是开的；浮层默认在机尾方向，可能被窗口边缘挡住。</td>
   </tr>
   <tr>
     <td>「指向」点了没动静</td>
@@ -525,6 +534,11 @@ Jester mod（每 0.25 s 读一次）
     <td><code>%LOCALAPPDATA%\AWACSMARK\messages.log</code></td>
     <td>钩子写入的原始文字。里面有 <code>H</code> 开头的行表示心跳（每 5 秒一行）；
       <code>M</code> 开头是消息；文件每局开始会清空，最大 1 MB。</td>
+  </tr>
+  <tr>
+    <td><code>&lt;保存的游戏&gt;\DCS_F4E\jester\mods\awacsmart\awacsmart.log</code></td>
+    <td>杰哥 mod 的调试日志（每次进座舱清空）：<code>phase</code>、<code>zone</code>、<code>req</code>、
+      <code>cx=当前/期望</code>、<code>desired/current</code>、<code>track</code>，每秒一行。排查“指向不生效/回原位”先看它。</td>
   </tr>
   <tr>
     <td><code>&lt;程序目录&gt;\logs\app.log</code></td>
