@@ -212,16 +212,19 @@ DCS 任务脚本 / AI
 
 <h2 id="files">二、文件与脚本位置</h2>
 
+<p>发布包里所有要复制的脚本都在 <code>tools\</code> 下；下表第一列是<strong>源文件</strong>，
+第二列是<strong>目标位置</strong>。</p>
+
 <table>
   <tr><th>文件</th><th>放到哪里</th><th>必需</th><th>作用</th></tr>
   <tr>
-    <td><code>awacs_hook.lua</code></td>
+    <td><code>tools\dcs_hook\awacs_hook.lua</code></td>
     <td><code>&lt;保存的游戏&gt;\DCS\Scripts\Hooks\</code></td>
     <td>必需</td>
     <td>接收游戏内文字并写入日志；DCS 启动时加载</td>
   </tr>
   <tr>
-    <td><code>AWCSMARK.lua</code></td>
+    <td><code>tools\dcs_hook\AWCSMARK.lua</code></td>
     <td><code>&lt;保存的游戏&gt;\DCS\Scripts\</code></td>
     <td>必需</td>
     <td>通过 UDP 12345 发送本机飞行数据（10 Hz）</td>
@@ -239,10 +242,22 @@ DCS 任务脚本 / AI
     <td>主程序</td>
   </tr>
   <tr>
-    <td><code>awacsmart\</code>（Jester mod）</td>
+    <td><code>tools\jester\awacsmart\</code></td>
     <td><code>&lt;保存的游戏&gt;\DCS_F4E\jester\mods\awacsmart\</code></td>
     <td>可选</td>
     <td>杰哥联动：读命令文件、驱动雷达</td>
+  </tr>
+  <tr>
+    <td><code>tools\jester\init\awacsmart\</code></td>
+    <td><code>&lt;保存的游戏&gt;\DCS_F4E\jester\mods\init\awacsmart\</code></td>
+    <td>可选</td>
+    <td>Jester mod 启动器（与 mod 本体配套）</td>
+  </tr>
+  <tr>
+    <td><code>tools\install-jester.ps1</code></td>
+    <td>发布包内直接运行</td>
+    <td>可选</td>
+    <td>一键复制 awacsmart mod，并写入 <code>Config.SAVED_GAMES</code></td>
   </tr>
   <tr>
     <td><code>cmd.txt</code></td>
@@ -278,21 +293,22 @@ DCS 任务脚本 / AI
 
 <h2 id="install">三、安装步骤</h2>
 
+<p>下面用到的脚本都在发布包的 <code>tools\</code> 目录里（详见第二章）。</p>
+
 <ol style="list-style:none; margin-left:0; counter-reset: step-counter;">
   <li class="step"><strong>放置消息钩子</strong><br>
-    把 <code>awacs_hook.lua</code> 复制到 <code>&lt;保存的游戏&gt;\DCS\Scripts\Hooks\</code>。
+    把 <code>tools\dcs_hook\awacs_hook.lua</code> 复制到 <code>&lt;保存的游戏&gt;\DCS\Scripts\Hooks\</code>。
     没有 <code>Hooks</code> 文件夹就自己新建一个。<br>
     <span style="color:var(--text-dim)">该目录下可能已有 Tacview / SRS / LotAtC 的钩子，互不影响。</span>
   </li>
 
   <li class="step"><strong>放置飞行数据脚本</strong><br>
-    把 <code>AWCSMARK.lua</code> 复制到 <code>&lt;保存的游戏&gt;\DCS\Scripts\</code>。
+    把 <code>tools\dcs_hook\AWCSMARK.lua</code> 复制到 <code>&lt;保存的游戏&gt;\DCS\Scripts\</code>。
   </li>
 
   <li class="step"><strong>在 Export.lua 里挂载</strong><br>
-    打开同目录的 <code>Export.lua</code>，在<strong>末尾</strong>加两行：
-<pre>local lfs = require('lfs')
-dofile(lfs.writedir() .. 'Scripts/AWCSMARK.lua')</pre>
+    打开同目录的 <code>Export.lua</code>，在<strong>末尾</strong>加一行：
+<pre>local selfAWCSMARKlfs=require('lfs');dofile(selfAWCSMARKlfs.writedir()..'Scripts/AWCSMARK.lua')</pre>
     <span style="color:var(--text-dim)">如果原来的 AWCSMARK 行是注释状态（以 <code>--</code> 开头），先删掉旧行再加。</span>
   </li>
 
@@ -314,10 +330,11 @@ dofile(lfs.writedir() .. 'Scripts/AWCSMARK.lua')</pre>
 <h3>（可选）F-4E「杰哥」联动</h3>
 <p>只在飞 F-4E 且想让 Jester 帮你指雷达时安装；不装不影响前面的功能。</p>
 <ol>
-  <li>把 <code>awacsmart\</code> 复制到
+  <li>把 <code>tools\jester\awacsmart\</code> 复制到
     <code>&lt;保存的游戏&gt;\DCS_F4E\jester\mods\awacsmart\</code>，
-    把 <code>init\awacsmart\</code> 复制到
-    <code>&lt;保存的游戏&gt;\DCS_F4E\jester\mods\init\awacsmart\</code>。</li>
+    把 <code>tools\jester\init\awacsmart\</code> 复制到
+    <code>&lt;保存的游戏&gt;\DCS_F4E\jester\mods\init\awacsmart\</code>。<br>
+    <span style="color:var(--text-dim)">也可以直接运行 <code>tools\install-jester.ps1</code> 一键完成本步与下一步路径填写。</span></li>
   <li>打开 <code>awacsmart\Config.lua</code>，把 <code>Config.SAVED_GAMES</code> 改成你的保存的游戏目录。</li>
   <li>打开 <code>&lt;DCS 安装目录&gt;\Scripts\MissionScripting.lua</code>，把
     <code>sanitizeModule('io')</code> 注释掉（只改这一行）。</li>
@@ -326,8 +343,9 @@ dofile(lfs.writedir() .. 'Scripts/AWCSMARK.lua')</pre>
 这一步会改游戏文件：注释 <code>io</code> 后所有任务脚本都能读写本机文件，只建议在信任的任务/服务器上使用；
 DCS 更新会把它还原。公开多人服是否因此被完整性校验拦截，需要实测。
 </div>
-<p><b>更新 mod：</b>重新复制 <code>awacsmart\</code> 与 <code>init\awacsmart\</code>（保留你自己的
-<code>Config.lua</code>），然后完全重启 DCS。</p>
+<p><b>更新 mod：</b>重新复制 <code>tools\jester\awacsmart\</code> 与
+<code>tools\jester\init\awacsmart\</code>（保留你自己的 <code>Config.lua</code>），
+然后完全重启 DCS。</p>
 
 <h2 id="config">四、设置项说明</h2>
 

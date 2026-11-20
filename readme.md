@@ -209,7 +209,7 @@ R                                        # 日志被截断
 3. 「锁定」对当前指向的目标发起锁定；「归中」取消；
 目标超出雷达量程时会自动调档（5–200 NM）；装了 A/A+ 时首次指向会自动切到 PILOT 避免抢雷达。
 
-安装（复制 Lua mod、填路径、允许 Jester 读文件）见 [tools/jester/INSTALL.md](tools/jester/INSTALL.md)。
+安装（复制 Lua mod、填路径、允许 Jester 读文件）见 [tools/jester/INSTALL.md](tools/jester/INSTALL.md)；也可运行 [tools/install-jester.ps1](tools/install-jester.ps1) 一键复制。
 
 ## 配置持久化
 
@@ -267,6 +267,8 @@ AWCSMARK/
   ui/                  GUI 组件
   worker/              队友同步线程
   tools/dcs_hook/      DCS 侧 Lua（探针 + 正式钩子）
+  tools/jester/        F-4E 杰哥 mod（awacsmart + 启动器）
+  tools/install-jester.ps1  一键安装杰哥 mod
   tests/               单元测试
 ```
 

@@ -2,6 +2,8 @@
 
 本 mod 让 AWACSMARK 能把"点击的雷达标点"变成 Jester 的雷达指向指令。
 
+本文件位于发布包的 `tools\jester\` 下；下面的 `awacsmart\`、`init\awacsmart\` 都相对这个目录。
+
 ## 安装（3 步）
 
 关闭 DCS。下面的 `Saved Games` 指你的“保存的游戏”目录（可能是 `C:\Users\你\Saved Games`，
@@ -9,7 +11,7 @@
 
 ### 1. 复制 mod
 
-把本目录下的：
+把发布包 `tools\jester\` 下的：
 
 - `awacsmart\`（整个文件夹）→ `Saved Games\DCS_F4E\jester\mods\awacsmart\`
 - `init\awacsmart\`（整个文件夹）→ `Saved Games\DCS_F4E\jester\mods\init\awacsmart\`
