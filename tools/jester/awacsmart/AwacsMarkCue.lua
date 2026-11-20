@@ -144,7 +144,7 @@ function Cue:DebugState(tag)
     if not self.log_path then
         return
     end
-    local parts = { tag }
+    local parts = { string.format('%s t=%.1f', tag, now_seconds()) }
     local ok, State = pcall(require, 'radar.State')
     if ok and type(State) == 'table' then
         parts[#parts + 1] = 'phase=' .. tostring(State.current_phase)
