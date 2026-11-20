@@ -82,6 +82,7 @@ function Cue:Constructor()
     self.range_attempts = 0
 
     self.aaplus_checked = false
+    _G.awacsmart_manual_until = nil
 
     -- 调试日志：Saved Games\DCS_F4E\jester\mods\awacsmart\awacsmart.log
     self.log_path = nil
@@ -153,7 +154,13 @@ function Cue:DebugState(tag)
         parts[#parts + 1] = 'req=' .. tostring(State.pilot_requested_scan_zone ~= nil)
         parts[#parts + 1] = 'focus=' .. tostring(State.is_auto_focus_allowed)
     end
-    local _, antenna = self:GetBehaviors()
+    local cursor, antenna = self:GetBehaviors()
+    if cursor then
+        local okx, current_x = pcall(function() return cursor.current_cursor_x end)
+        local okd, desired_x = pcall(function() return cursor.desired_cursor_x end)
+        parts[#parts + 1] = string.format('cx=%.2f/%.2f',
+            okx and current_x or -9, okd and desired_x or -9)
+    end
     if antenna then
         local okd, desired = pcall(function()
             return antenna.desired_antenna_degrees:ConvertTo(deg).value
@@ -325,19 +332,33 @@ function Cue:RequestDirectedScan(az, range, dalt)
     self:DebugState('cue-before')
     pcall(function() State.Reset() end)
 
-    State.pilot_requested_scan_zone = {
+    self.manual_zone = {
         name = 'CUSTOM',
+        az = deg(az),
         range = NM(range),
         altitude = ft(dalt),
         is_relative = true,
     }
-    self.manual_zone = {
-        range = NM(range),
-        altitude = ft(dalt),
-    }
+    State.pilot_requested_scan_zone = self.manual_zone
     self.manual_until = now_seconds() + (Config.DIRECTED_SCAN_SECONDS or 90)
+    _G.awacsmart_manual_until = self.manual_until
 
     local cursor, antenna = self:GetBehaviors()
+
+    -- 手动期间屏蔽 stock 的“无高亮就把 TDC 拉回中心”，否则 MoveCursorTo 一秒内被清掉。
+    -- 只影响 ClearTarget；Jester 自己发现目标时仍会 FollowTarget 把游标带过去。
+    if cursor and not self.cursor_clear_original then
+        self.cursor_behavior = cursor
+        self.cursor_clear_original = cursor.ClearTarget
+        cursor.ClearTarget = function(instance, ...)
+            local until_t = rawget(_G, 'awacsmart_manual_until')
+            if until_t and now_seconds() < until_t then
+                return
+            end
+            return self.cursor_clear_original(instance, ...)
+        end
+    end
+
     if cursor then pcall(function() cursor:MoveCursorTo(deg(az), NM(range)) end) end
     if antenna then pcall(function() antenna:MoveAntennaTo(NM(range), ft(dalt), true) end) end
 
@@ -346,6 +367,16 @@ function Cue:RequestDirectedScan(az, range, dalt)
 end
 
 function Cue:EndDirectedScan()
+    _G.awacsmart_manual_until = nil
+    -- 先恢复被临时改写的 ClearTarget，再让 Reset 正常清场
+    if self.cursor_behavior and self.cursor_clear_original then
+        pcall(function()
+            self.cursor_behavior.ClearTarget = self.cursor_clear_original
+        end)
+    end
+    self.cursor_behavior = nil
+    self.cursor_clear_original = nil
+
     local ok, State = pcall(require, 'radar.State')
     if ok and type(State) == 'table' then
         pcall(function() State.Reset() end)
@@ -468,14 +499,18 @@ function Cue:TickBody()
             self:EndDirectedScan()
         else
             local ok, State = pcall(require, 'radar.State')
-            if ok and type(State) == 'table' and self.manual_zone
-                and State.pilot_requested_scan_zone == nil then
-                State.pilot_requested_scan_zone = {
-                    name = 'CUSTOM',
-                    range = self.manual_zone.range,
-                    altitude = self.manual_zone.altitude,
-                    is_relative = true,
-                }
+            if ok and type(State) == 'table' and self.manual_zone then
+                -- 每帧重申扫描区，避免 Jester 一轮结束后切回默认区
+                State.pilot_requested_scan_zone = self.manual_zone
+
+                -- 没有高亮目标时，把 TDC 重新压回点击方位（Jester 自己发现目标时让路）
+                local cursor = self:GetBehaviors()
+                if cursor and State.target_to_highlight == nil then
+                    pcall(function()
+                        cursor:MoveCursorTo(self.manual_zone.az,
+                                            self.manual_zone.range)
+                    end)
+                end
             end
             if now - (self.last_debug_at or 0) >= 1 then
                 self.last_debug_at = now
