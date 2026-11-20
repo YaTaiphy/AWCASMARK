@@ -61,7 +61,7 @@ class RadarRenderer:
         heading_up = mode_cfg["heading_up"]
         center_y_factor = mode_cfg["center_y_factor"]
 
-        base = 50 if display_metric == "km" else 25
+        base = 25 if display_metric == "km" else 12.5
         scale = (2 ** scale_index) * base
 
         center_x = width / 2

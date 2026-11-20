@@ -86,7 +86,7 @@ class MainWindow(QMainWindow, Ui_MA):
         self.comboBox.currentIndexChanged.connect(self._refresh_radar)
 
         # scaleComboBox 保留用于数据传递，但 UI 上用浮动滑块替代
-        self.scaleComboBox.addItems(["50km", "100km", "200km"])
+        self.scaleComboBox.addItems(["25km", "50km", "100km", "200km"])
         self.scaleComboBox.currentIndexChanged.connect(self._refresh_radar)
 
         self.showMetricsComboBox.addItems(["km", "nm"])
@@ -142,7 +142,7 @@ class MainWindow(QMainWindow, Ui_MA):
         # ---- 右侧浮动控件：比例尺滑块 ----
         self._scale_slider = QSlider(Qt.Orientation.Vertical, self.centralwidget)
         self._scale_slider.setMinimum(0)
-        self._scale_slider.setMaximum(2)
+        self._scale_slider.setMaximum(3)
         self._scale_slider.setValue(0)
         self._scale_slider.setTickPosition(QSlider.TickPosition.TicksLeft)
         self._scale_slider.setTickInterval(1)
@@ -232,7 +232,7 @@ class MainWindow(QMainWindow, Ui_MA):
         # 简要模式底部比例尺 (水平)
         self._compact_scale_slider = QSlider(Qt.Orientation.Horizontal, self.centralwidget)
         self._compact_scale_slider.setMinimum(0)
-        self._compact_scale_slider.setMaximum(2)
+        self._compact_scale_slider.setMaximum(3)
         self._compact_scale_slider.setValue(0)
         self._compact_scale_slider.setFixedHeight(30)
         self._compact_scale_slider.setStyleSheet("""
@@ -330,6 +330,7 @@ class MainWindow(QMainWindow, Ui_MA):
 
         # ---- 配置迁移 ----
         self._migrate_config()
+        self._sync_metric_controls()
 
     # =========================================================================
     # 配置
@@ -658,9 +659,9 @@ class MainWindow(QMainWindow, Ui_MA):
         self._refresh_radar()
 
     def _update_scale_label(self):
-        labels = {0: "50km", 1: "100km", 2: "200km"}
+        labels = {0: "25km", 1: "50km", 2: "100km", 3: "200km"}
         if config.show_metrics == "nm":
-            labels = {0: "25nm", 1: "50nm", 2: "100nm"}
+            labels = {0: "12.5nm", 1: "25nm", 2: "50nm", 3: "100nm"}
         self._scale_label.setText(labels.get(self._scale_slider.value(), ""))
 
     # =========================================================================
@@ -896,9 +897,9 @@ class MainWindow(QMainWindow, Ui_MA):
         self._refresh_radar()
 
     def _update_compact_scale_label(self):
-        labels = {0: "50km", 1: "100km", 2: "200km"}
+        labels = {0: "25km", 1: "50km", 2: "100km", 3: "200km"}
         if config.show_metrics == "nm":
-            labels = {0: "25nm", 1: "50nm", 2: "100nm"}
+            labels = {0: "12.5nm", 1: "25nm", 2: "50nm", 3: "100nm"}
         self._compact_scale_label.setText(
             labels.get(self._compact_scale_slider.value(), "")
         )
@@ -937,12 +938,22 @@ class MainWindow(QMainWindow, Ui_MA):
         if index == 0:
             config.show_metrics = "km"
             self.scaleComboBox.clear()
-            self.scaleComboBox.addItems(["50km", "100km", "200km"])
+            self.scaleComboBox.addItems(["25km", "50km", "100km", "200km"])
         else:
             config.show_metrics = "nm"
             self.scaleComboBox.clear()
-            self.scaleComboBox.addItems(["25nm", "50nm", "100nm"])
+            self.scaleComboBox.addItems(["12.5nm", "25nm", "50nm", "100nm"])
         self._refresh_radar()
+
+    def _sync_metric_controls(self):
+        """按已加载的配置同步单位下拉、比例尺条目与标签（启动时用）。"""
+        index = 1 if config.show_metrics == "nm" else 0
+        if self.showMetricsComboBox.currentIndex() != index:
+            self.showMetricsComboBox.setCurrentIndex(index)
+        else:
+            self._metrics_changed(index)
+        self._update_scale_label()
+        self._update_compact_scale_label()
 
     # =========================================================================
     # 设置对话框
