@@ -131,6 +131,20 @@ public static class FontCache
 /// </summary>
 internal static class RadarText
 {
+    /// <summary>
+    /// 缓存一个 GenericTypographic 的 StringFormat。
+    /// 注意：<c>StringFormat.GenericTypographic</c> 每次访问都会 new 一个 GDI+ 原生对象，
+    /// 写成 <c>new StringFormat(StringFormat.GenericTypographic)</c> 会把它悄悄漏掉
+    /// （雷达每帧画几十条文字，久跑就是持续的原生内存增长）。
+    /// </summary>
+    private static readonly StringFormat Typographic = CreateTypographic();
+
+    private static StringFormat CreateTypographic()
+    {
+        // 这个实例与进程同生命周期，不 Dispose；后续需要改对齐时从它复制
+        return StringFormat.GenericTypographic;
+    }
+
     /// <summary>像素字号字体中，行框顶部到基线的距离。</summary>
     internal static float Ascent(Font font)
     {
@@ -146,8 +160,7 @@ internal static class RadarText
     {
         if (string.IsNullOrEmpty(text)) return;
         using var brush = new SolidBrush(color);
-        using var format = new StringFormat(StringFormat.GenericTypographic);
-        g.DrawString(text, font, brush, x, baselineY - Ascent(font), format);
+        g.DrawString(text, font, brush, x, baselineY - Ascent(font), Typographic);
     }
 
     /// <summary>在矩形内对齐绘制文本（等价 QPainter.drawText(rect, flags, text)）。</summary>
@@ -157,7 +170,7 @@ internal static class RadarText
     {
         if (string.IsNullOrEmpty(text)) return;
         using var brush = new SolidBrush(color);
-        using var format = new StringFormat(StringFormat.GenericTypographic)
+        using var format = new StringFormat(Typographic)
         {
             Alignment = horizontal,
             LineAlignment = vertical,

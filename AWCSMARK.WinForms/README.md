@@ -1,4 +1,4 @@
-﻿# AWCSMARK.WinForms
+# AWCSMARK.WinForms
 
 AWCSMARK 的 **C# / .NET 9 WinForms** 版本，与仓库根目录的 Python 版功能对齐：
 读取 DCS 钩子日志里预警机通报 → 解析成敌机标记 → 画雷达 → 点击目标让 F-4E 的 Jester 把雷达指过去。
@@ -95,7 +95,7 @@ dotnet build .verify\LeadSmoke\LeadSmoke.csproj -c Release
 ## 打包成安装程序
 
 ```powershell
-# 一次产出：dist\AWCSMARK_Setup_v4.3.0.exe + dist\安装说明\（lua + 使用说明）
+# 一次产出：dist\AWCSMARK_Setup_v4.3.1.exe + dist\安装说明\（lua + 使用说明）
 powershell -ExecutionPolicy Bypass -File ..\tools\build-winforms-setup.ps1
 ```
 
@@ -110,7 +110,7 @@ powershell -ExecutionPolicy Bypass -File ..\tools\build-winforms-setup.ps1
 静默安装（自测，不动真实存档）：
 
 ```powershell
-dist\AWCSMARK_Setup_v4.3.0.exe --silent --dir="%TEMP%\awc" --saved-games="%TEMP%\sg" --dcs="%TEMP%\dcs" --no-shortcut --jester
+dist\AWCSMARK_Setup_v4.3.1.exe --silent --dir="%TEMP%\awc" --saved-games="%TEMP%\sg" --dcs="%TEMP%\dcs" --no-shortcut --jester
 ```
 
 ## CCIP 辅助投弹（4.3 新增）
@@ -129,3 +129,12 @@ local selfMILSIGHTlfs=require('lfs');pcall(function() dofile(selfMILSIGHTlfs.wri
 ```
 
 移植的数值一致性用 `.verify/CcipParity` 对拍（1543 个用例，落点/mil/tof 误差 0）。
+
+## 内存（4.3.1）
+
+- 运行中：开始后内存会从 ~16 MB 涨到 **约 34 MB 专用内存 / 88 MB 工作集** 后稳定（雷达 + 数百目标 + 10 Hz 刷新）。
+- 停止后：会做一次压缩 GC，专用内存回落到 ~16 MB（4.3.1 起）。
+- 体检日志：运行中每 5 分钟往 `logs\app.log` 写一行
+  `[mem] priv=33.7MB ws=88.1MB heap=0.7MB dict=47/0 gdi=88 hnd=442 thr=7`，
+  长时间挂机后看这几项就能区分托管堆 / 原生 / 字典 / 句柄哪一类在涨。
+- 已修：雷达每条文字都 `new StringFormat(StringFormat.GenericTypographic)` 导致每帧漏一个 GDI+ 原生对象。

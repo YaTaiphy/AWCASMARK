@@ -71,6 +71,7 @@ public sealed class MainForm : Form
     private readonly System.Windows.Forms.Timer _refreshTimer;
     private readonly System.Windows.Forms.Timer _teamTimer;
     private readonly System.Windows.Forms.Timer _houseTimer;
+    private readonly System.Windows.Forms.Timer _memTimer;
 
     // ---- 数据状态（对应 plane_data / message_dic / bullseye_dic / team_members） ----
     private readonly Dictionary<int, EnemyContact> _messageDic = new();
@@ -316,6 +317,10 @@ public sealed class MainForm : Form
 
         _houseTimer = new System.Windows.Forms.Timer { Interval = 1000 };
         _houseTimer.Tick += (_, _) => TickHouse();
+
+        // 内存体检：每 5 分钟往日志写一行（任务运行时），便于长时间挂机后判断到底涨在哪
+        _memTimer = new System.Windows.Forms.Timer { Interval = 300000 };
+        _memTimer.Tick += (_, _) => TickMemory();
 
         // =====================================================================
         // 配置 / 布局
@@ -1047,6 +1052,7 @@ public sealed class MainForm : Form
         // ---- 定时器 ----
         if (_config.ShowFriend) _teamTimer.Start();
         _houseTimer.Start();
+        _memTimer.Start();
 
         // ---- 服务器地址 ----
         if (_config.IsDefaultServer)
@@ -1073,6 +1079,7 @@ public sealed class MainForm : Form
             // 停止定时器
             _teamTimer.Stop();
             _houseTimer.Stop();
+            _memTimer.Stop();
 
             // 停止钩子消息源（只是停一个 WinForms 定时器，不阻塞）
             if (_hookSource != null) _hookSource.Stop();
@@ -1091,6 +1098,19 @@ public sealed class MainForm : Form
             // 按钮状态：停止 → 开始
             _missionButton.Text = "开始";
             _settingsButton.Enabled = true;
+
+            // 停止后主动做一次完整回收：把运行期间雷达/消息留下的短命对象与已提交堆一次清掉，
+            // 避免“停止后内存还挂在高位”。只在停止时做，不影响飞行时的流畅度。
+            try
+            {
+                GC.Collect(2, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+                GC.WaitForPendingFinalizers();
+                GC.Collect(2, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+            }
+            catch (Exception)
+            {
+                // 回收失败不影响停止流程
+            }
         }
         finally
         {
@@ -1161,6 +1181,36 @@ public sealed class MainForm : Form
     // =========================================================================
     // 定时器回调（对应 _tick_team / _tick_house）
     // =========================================================================
+
+    /// <summary>
+    /// 内存体检（每 5 分钟写一行到 logs\app.log）：
+    /// 长时间挂机后如果内存还在涨，看这几项就能判断是托管堆、消息字典、GDI 还是句柄。
+    /// </summary>
+    private void TickMemory()
+    {
+        if (!_missionRunning) return;
+        try
+        {
+            Process p = Process.GetCurrentProcess();
+            p.Refresh();
+            Log.Info(string.Format(CultureInfo.InvariantCulture,
+                "[mem] priv={0:F1}MB ws={1:F1}MB heap={2:F1}MB dict={3}/{4} gdi={5} hnd={6} thr={7}",
+                p.PrivateMemorySize64 / 1048576.0,
+                p.WorkingSet64 / 1048576.0,
+                GC.GetTotalMemory(false) / 1048576.0,
+                _messageDic.Count, _bullseyeDic.Count,
+                GetGuiResources(p.Handle, 0),
+                p.HandleCount,
+                p.Threads.Count));
+        }
+        catch (Exception ex)
+        {
+            Log.Debug("内存体检失败: " + ex.Message);
+        }
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern int GetGuiResources(IntPtr hProcess, int uiFlags);
 
     private void TickTeam()
     {
@@ -1462,9 +1512,11 @@ public sealed class MainForm : Form
         _refreshTimer.Stop();
         _teamTimer.Stop();
         _houseTimer.Stop();
+        _memTimer.Stop();
         _refreshTimer.Dispose();
         _teamTimer.Dispose();
         _houseTimer.Dispose();
+        _memTimer.Dispose();
 
         try { _ccipPage?.Shutdown(); } catch (Exception ex) { Log.Warn("关闭投弹页失败: " + ex.Message); }
 
@@ -1486,4 +1538,5 @@ public sealed class MainForm : Form
         base.OnFormClosed(e);
     }
 }
+
 
