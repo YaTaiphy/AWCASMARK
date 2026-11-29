@@ -194,3 +194,19 @@ logs/
 # 构建产物打包
 /AWCSMARK*.zip
 
+
+# ---- .NET / WinForms 版 ----
+AWCSMARK.WinForms/bin/
+AWCSMARK.WinForms/obj/
+AWCSMARK.WinForms/publish/
+AWCSMARK.WinForms/.verify/**/bin/
+AWCSMARK.WinForms/.verify/**/obj/
+AWCSMARK.WinForms/.verify/**/*.png
+build-proto/
+
+# ---- 安装包 / 打包产物 ----
+dist/
+installer/.build/
+installer/AWCASMARK.Setup/bin/
+installer/AWCASMARK.Setup/obj/
+installer/AWCASMARK.Setup/Resources/payload.zip

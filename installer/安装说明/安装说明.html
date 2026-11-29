@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>AWCSMARK 安装说明</title>
+<style>
+  body { background:#141414; color:#d8d8d8; font-family:"Microsoft YaHei UI","Microsoft YaHei",sans-serif;
+         margin:0; padding:32px 40px 60px; line-height:1.75; font-size:14px; }
+  h1 { color:#7ef0b0; font-size:24px; margin:0 0 4px; }
+  h2 { color:#7ef0b0; font-size:17px; margin:28px 0 10px; border-left:3px solid #2f8f63; padding-left:10px; }
+  h3 { color:#b9d8c4; font-size:14px; margin:18px 0 6px; }
+  p, li { color:#cfcfcf; }
+  code { background:#1e1e1e; color:#9fe8bd; padding:1px 5px; border-radius:3px; font-family:Consolas,monospace; }
+  pre { background:#1a1a1a; border:1px solid #2c2c2c; border-radius:4px; padding:10px 12px;
+        color:#a8e6c0; font-family:Consolas,monospace; font-size:13px; overflow-x:auto; }
+  table { border-collapse:collapse; margin:10px 0; width:100%; }
+  th, td { border:1px solid #333; padding:6px 10px; text-align:left; font-size:13px; }
+  th { background:#1e1e1e; color:#9fe8bd; font-weight:normal; }
+  .warn { border-left:3px solid #d08a2c; background:#201a10; padding:8px 12px; margin:12px 0; color:#e5c48a; }
+  .ok { border-left:3px solid #2f8f63; background:#12201a; padding:8px 12px; margin:12px 0; color:#a8e6c0; }
+  a { color:#7ec8f0; }
+  .muted { color:#8a8a8a; font-size:12px; }
+</style>
+</head>
+<body>
+
+<h1>AWCSMARK 安装说明</h1>
+<p class="muted">版本 4.2.0 · .NET WinForms 版 · 2026-11</p>
+
+<div class="ok">
+  这个文件夹里有两样东西：<code>AWCSMARK_Setup_v4.2.0.exe</code>（一键安装程序）和
+  <code>安装说明</code>（本文档 + 需要手工复制的 Lua 脚本）。
+</div>
+
+<h2>一、系统要求</h2>
+<table>
+  <tr><th>项目</th><th>要求</th></tr>
+  <tr><td>系统</td><td>Windows 10 / 11 64 位</td></tr>
+  <tr><td>运行时</td><td>.NET 9 桌面运行时（Desktop Runtime）<a href="https://dotnet.microsoft.com/zh-cn/download/dotnet/9.0">下载地址</a></td></tr>
+  <tr><td>游戏</td><td>DCS World（正式版或 OpenBeta 均可）</td></tr>
+  <tr><td>磁盘</td><td>程序本体约 3 MB（另需运行时约 150 MB）</td></tr>
+</table>
+<p>安装程序会在启动时自动检测 .NET 9 桌面运行时；没装的话会给出下载按钮，装好后点“重新检测”即可继续。</p>
+
+<h2>二、一键安装（推荐）</h2>
+<ol>
+  <li>双击 <code>AWCSMARK_Setup_v4.2.0.exe</code>。</li>
+  <li>看到 <b>✓ 已检测到 .NET 9 桌面运行时</b> 才能继续；否则先点“下载 .NET 9 桌面运行时”。</li>
+  <li>确认安装位置（默认 <code>%LOCALAPPDATA%\Programs\AWCSMARK</code>，不需要管理员权限）。</li>
+  <li>按需勾选：
+    <ul>
+      <li><b>写入 DCS 钩子脚本</b>：把 <code>awacs_hook.lua</code>、<code>AWCSMARK.lua</code> 写进“保存的游戏”，并在 <code>Export.lua</code> 末尾补挂载行。旧文件会先备份成 <code>.bak</code> 再覆盖。</li>
+      <li><b>安装 F-4E 杰哥 mod</b>：复制 <code>awacsmart</code> 到 <code>DCS_F4E\jester\mods</code>。会自动注释 <code>MissionScripting.lua</code> 的 <code>sanitizeModule('io')</code>（备份 <code>.awcsmk.bak</code>）。</li>
+      <li><b>创建桌面快捷方式</b>。</li>
+    </ul>
+  </li>
+  <li>点“安装”，完成后可直接启动。</li>
+  <li><b>完全重启 DCS</b>（不是只重开任务），钩子脚本才会加载。</li>
+</ol>
+
+<div class="warn">
+  杰哥 mod 需要修改游戏的 <code>MissionScripting.lua</code> 才允许 Jester 读命令文件。
+  这属于修改游戏文件，联机服务器如果校验脚本可能不接受；纯单机使用没问题。
+  不想改游戏文件就不要勾选杰哥 mod。
+</div>
+
+<h2>三、手动安装</h2>
+<p>不想用安装程序时，按下面的对应关系自己复制即可，效果一样。</p>
+
+<h3>1. 程序本体</h3>
+<p>把 <code>AWCSMARK.exe</code> 放到任意目录（例如 <code>D:\Tools\AWCSMARK</code>），双击运行。</p>
+
+<h3>2. DCS 钩子脚本</h3>
+<table>
+  <tr><th>文件（本文件夹内）</th><th>复制到</th></tr>
+  <tr><td><code>lua\awacs_hook.lua</code></td><td><code>&lt;保存的游戏&gt;\DCS\Scripts\Hooks\</code></td></tr>
+  <tr><td><code>lua\AWCSMARK.lua</code></td><td><code>&lt;保存的游戏&gt;\DCS\Scripts\</code></td></tr>
+</table>
+<p>然后在同目录的 <code>Export.lua</code> <b>末尾</b>加一行：</p>
+<pre>local selfAWCSMARKlfs=require('lfs');dofile(selfAWCSMARKlfs.writedir()..'Scripts/AWCSMARK.lua')</pre>
+<p class="muted">“保存的游戏”通常是 <code>C:\Users\你的用户名\Saved Games</code>；改过盘符的话以实际为准。</p>
+
+<h3>3. F-4E 杰哥 mod（可选）</h3>
+<table>
+  <tr><th>文件（本文件夹内）</th><th>复制到</th></tr>
+  <tr><td><code>lua\jester\awacsmart\*.lua</code></td><td><code>&lt;保存的游戏&gt;\DCS_F4E\jester\mods\awacsmart\</code></td></tr>
+  <tr><td><code>lua\jester\init\awacsmart\Launch.lua</code></td><td><code>&lt;保存的游戏&gt;\DCS_F4E\jester\mods\init\awacsmart\</code></td></tr>
+</table>
+<p>再改两处：</p>
+<ol>
+  <li><code>awacsmart\Config.lua</code> 里的 <code>Config.SAVED_GAMES</code> 改成你的“保存的游戏”实际路径；</li>
+  <li><code>&lt;DCS 安装目录&gt;\Scripts\MissionScripting.lua</code> 里，把 <code>sanitizeModule('io')</code> 这一行注释掉（前面加 <code>--</code>）。</li>
+</ol>
+
+<h2>四、运行与验证</h2>
+<ol>
+  <li>重启 DCS，进入任务。</li>
+  <li>启动 AWCSMARK，点“信息查看”确认呼号 / 单位等参数，再点“开始”。</li>
+  <li>游戏里预警机播报后，雷达上应该出现敌机标记；状态栏显示“钩子已连接”。</li>
+  <li>日志在程序目录的 <code>logs\app.log</code>；DCS 侧日志在
+      <code>%LOCALAPPDATA%\AWACSMARK\messages.log</code>。</li>
+</ol>
+
+<h2>五、卸载</h2>
+<ul>
+  <li>开始菜单 → <b>AWCSMARK</b> → “卸载 AWCSMARK”，或运行安装目录下的 <code>卸载.ps1</code>。</li>
+  <li>卸载会删除程序本体和快捷方式；<b>DCS 里的 Lua 脚本不会自动删除</b>，需要的话按上面表格手动清理。</li>
+</ul>
+
+<h2>六、常见问题</h2>
+<h3>程序打不开 / 一闪而过</h3>
+<p>多半是没装 .NET 9 桌面运行时。到 <a href="https://dotnet.microsoft.com/zh-cn/download/dotnet/9.0">这里</a>
+下载 “.NET Desktop Runtime 9.x x64” 安装后重试。</p>
+
+<h3>游戏里播报了，但雷达上没有标记</h3>
+<ul>
+  <li>钩子脚本改完必须<b>完全重启 DCS</b>；</li>
+  <li>检查 <code>&lt;保存的游戏&gt;\DCS\Scripts\Hooks\awacs_hook.lua</code> 是否存在；</li>
+  <li>看 <code>%LOCALAPPDATA%\AWACSMARK\messages.log</code> 有没有新内容；</li>
+  <li>AWCSMARK 里点“开始”后才开始读消息。</li>
+</ul>
+
+<h3>Windows 提示“未知发布者”</h3>
+<p>安装程序没有代码签名，SmartScreen 里选“更多信息 → 仍要运行”即可。</p>
+
+<h3>杰哥面板点了没反应</h3>
+<ul>
+  <li>确认装的是 F-4E 且 <code>DCS_F4E\jester\mods\awacsmart</code> 存在；</li>
+  <li>确认 <code>MissionScripting.lua</code> 的 <code>sanitizeModule('io')</code> 已注释；</li>
+  <li>装完后要重启 DCS。</li>
+</ul>
+
+</body>
+</html>
