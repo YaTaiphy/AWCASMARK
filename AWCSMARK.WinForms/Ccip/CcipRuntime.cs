@@ -39,6 +39,7 @@ public sealed class CcipRuntime : IDisposable
     private CcipOverlay _overlay;
 
     private AircraftState _state;
+    private Atmosphere _atmosphere = Atmosphere.Standard;
     private TerrainField _terrain = new();
     private string _aircraft = "";
     private Weapon _weapon;
@@ -187,6 +188,9 @@ public sealed class CcipRuntime : IDisposable
                     case TerrainStrip strip:
                         _terrain.UpdateStrip(strip.Samples, strip.Seq);
                         break;
+                    case CcipProtocol.AtmosphereFrame air:
+                        _atmosphere = air.Build();
+                        break;
                     case CcipProtocol.AircraftChange change:
                         _aircraft = change.Name;
                         break;
@@ -275,7 +279,7 @@ public sealed class CcipRuntime : IDisposable
             return;
         }
 
-        CcipSolution solution = CcipSolver.Solve(solveState, _weapon, terrain);
+        CcipSolution solution = CcipSolver.Solve(solveState, _weapon, terrain, atmosphere: _atmosphere);
         _warning = solution != null && !solution.Valid;
 
         if (solution == null || !solution.Valid)

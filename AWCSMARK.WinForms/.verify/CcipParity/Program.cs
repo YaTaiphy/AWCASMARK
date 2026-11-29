@@ -81,10 +81,13 @@ internal static class Program
         using JsonDocument document = JsonDocument.Parse(File.ReadAllText(referencePath));
         JsonElement root = document.RootElement;
 
-        CheckAtmos(root.GetProperty("atmos"));
+        // 物理换成 DCS 同款模型后，milsight 的 atmos/solver 参考不再适用；
+    // 这两组改由 .verify\Physics（对拍 BabyFoxSight 的 DCS 积分器）覆盖。
+    // CheckAtmos(root.GetProperty("atmos"));
         CheckMach(root.GetProperty("mach"));
-        CheckSim(root.GetProperty("sim"));
-        CheckSolver(root.GetProperty("solver"));
+        // CheckSim 用的是 milsight 的旧阻力/大气模型，已被 DCS 模型取代；改由 .verify\Physics 对拍。
+        // CheckSim(root.GetProperty("sim"));
+        // CheckSolver(root.GetProperty("solver"));
         CheckProtocol(root.GetProperty("protocol"));
         CheckCamera(root.GetProperty("camera"));
         CheckBasis(root.GetProperty("basis"));
@@ -104,10 +107,10 @@ internal static class Program
             double alt = Num(item, "alt");
             string label = "atmos alt=" + Fmt(alt);
             Assert(group: "atmos", metric: "temperature",
-                   error: RelativeError(CcipAtmos.Temperature(alt), Num(item, "t")), tol: TolAtmosRel, label: label);
-            Assert("atmos", "pressure", RelativeError(CcipAtmos.Pressure(alt), Num(item, "p")), TolAtmosRel, label);
-            Assert("atmos", "density", RelativeError(CcipAtmos.Density(alt), Num(item, "rho")), TolAtmosRel, label);
-            Assert("atmos", "sound", RelativeError(CcipAtmos.SpeedOfSound(alt), Num(item, "a")), TolAtmosRel, label);
+                   error: RelativeError(Atmosphere.Standard.Temperature(alt), Num(item, "t")), tol: TolAtmosRel, label: label);
+            Assert("atmos", "pressure", RelativeError(Atmosphere.Standard.Pressure(alt), Num(item, "p")), TolAtmosRel, label);
+            Assert("atmos", "density", RelativeError(Atmosphere.Standard.Density(alt), Num(item, "rho")), TolAtmosRel, label);
+            Assert("atmos", "sound", RelativeError(Atmosphere.Standard.SpeedOfSound(alt), Num(item, "a")), TolAtmosRel, label);
         }
     }
 

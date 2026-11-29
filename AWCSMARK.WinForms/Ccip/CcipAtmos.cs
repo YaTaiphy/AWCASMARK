@@ -3,51 +3,91 @@ using System;
 namespace AWCSMARK.Ccip;
 
 /// <summary>
-/// 轨迹积分用的国际标准大气（ISA）。常数与 DCS 自身弹道一致：
-/// R = 287.05、gamma = 1.4、递减率 0.0065 K/m、g = 9.80665。
-/// 逐行对应 <c>F:\milsight\milsight\atmos.py</c>。
+/// DCS 同款大气模型：密度 ρ = p·0.034/(9.8·T)，气压随高度带地球半径修正，
+/// 重力 g = 9.81·(R/(R+h))²。
+/// <para>
+/// <see cref="Standard"/> 是 ISA 兜底；任务里能拿到 QNH/温度时用
+/// <see cref="FromMission"/> 建实例（DCS 的 Weather + LoGetBasicAtmospherePressure）。
+/// </para>
 /// </summary>
-public static class CcipAtmos
+public sealed class Atmosphere
 {
-    /// <summary>海平面温度，K。</summary>
-    public const double T0 = 288.15;
-    /// <summary>海平面气压，Pa。</summary>
-    public const double P0 = 101325.0;
-    /// <summary>温度递减率，K/m。</summary>
+    public const double EarthRadiusM = 6370000.0;
     public const double Lapse = 0.0065;
-    /// <summary>空气气体常数，J/(kg*K)。</summary>
-    public const double RAir = 287.05;
-    /// <summary>重力加速度，m/s^2。</summary>
-    public const double G0 = 9.80665;
-    /// <summary>比热比。</summary>
+    public const double TropopauseK = 216.65;
     public const double Gamma = 1.4;
-    /// <summary>对流层顶，m。</summary>
-    public const double Tropopause = 11000.0;
-    /// <summary>对流层顶温度，K。</summary>
-    public const double TTropopause = T0 - Lapse * Tropopause;
+    public const double RAir = 287.0;
+    /// <summary>DCS 的密度系数：ρ = p·0.034/(9.8·T)。</summary>
+    public const double DensityPressureCoeff = 0.034;
+    public const double DensityGravity = 9.8;
+    public const double PressureGravity = 9.81;
 
-    public static double Temperature(double altM)
+    /// <summary>海平面温度 K（任务地表温度；ISA = 288.15）。</summary>
+    public double SeaLevelTemperatureK = 288.15;
+    /// <summary>海平面气压 Pa（QNH；ISA = 101325）。</summary>
+    public double SeaLevelPressurePa = 101325.0;
+    /// <summary>数据来源，仅诊断用：isa / mission_qnh / weather。</summary>
+    public string Source = "isa";
+
+    public static Atmosphere Standard { get; } = new Atmosphere();
+
+    public static Atmosphere FromMission(double qnhPa, double seaLevelTemperatureK, string source)
     {
-        if (altM < Tropopause) return T0 - Lapse * altM;
-        return TTropopause;
+        if (!(qnhPa > 20000.0 && qnhPa < 130000.0))
+            return new Atmosphere { SeaLevelTemperatureK = SanitizeTemp(seaLevelTemperatureK), Source = source };
+        return new Atmosphere
+        {
+            SeaLevelPressurePa = qnhPa,
+            SeaLevelTemperatureK = SanitizeTemp(seaLevelTemperatureK),
+            Source = source,
+        };
     }
 
-    public static double Pressure(double altM)
+    private static double SanitizeTemp(double kelvin) =>
+        kelvin > 180.0 && kelvin < 340.0 ? kelvin : 288.15;
+
+    public double Temperature(double heightM)
     {
-        if (altM < Tropopause)
-            return P0 * Math.Pow(Temperature(altM) / T0, G0 / (RAir * Lapse));
-        double pTrop = P0 * Math.Pow(TTropopause / T0, G0 / (RAir * Lapse));
-        return pTrop * Math.Exp(-G0 * (altM - Tropopause) / (RAir * TTropopause));
+        if (heightM > 11000.0) return TropopauseK;
+        double t = SeaLevelTemperatureK - Lapse * heightM;
+        return t < TropopauseK ? TropopauseK : t;
     }
 
-    /// <summary>空气密度 kg/m^3；在 30 km / -1000 m 处截断以保护积分器。</summary>
-    public static double Density(double altM)
+    /// <summary>DCS 的气压：指数里用随高度衰减的重力。</summary>
+    public double Pressure(double heightM)
     {
-        if (altM > 30000.0) altM = 30000.0;
-        if (altM < -1000.0) altM = -1000.0;
-        return Pressure(altM) / (RAir * Temperature(altM));
+        double h = heightM;
+        if (h > 30000.0) h = 30000.0;
+        if (h < -1000.0) h = -1000.0;
+
+        if (h <= 11000.0)
+        {
+            double ratio = EarthRadiusM / (EarthRadiusM + h);
+            double g = PressureGravity * ratio * ratio;
+            double exponent = g / (RAir * Lapse);
+            return SeaLevelPressurePa * Math.Pow(Temperature(h) / SeaLevelTemperatureK, exponent);
+        }
+
+        double pTrop = SeaLevelPressurePa *
+                       Math.Pow(TropopauseK / SeaLevelTemperatureK,
+                                PressureGravity / (RAir * Lapse));
+        return pTrop * Math.Exp(-PressureGravity * (h - 11000.0) / (RAir * TropopauseK));
     }
 
-    public static double SpeedOfSound(double altM) =>
-        Math.Sqrt(Gamma * RAir * Temperature(altM));
+    /// <summary>DCS 的密度公式。</summary>
+    public double Density(double heightM)
+    {
+        double p = Pressure(heightM);
+        double t = Temperature(heightM);
+        if (t < 150.0) t = 150.0;
+        return p * DensityPressureCoeff / (DensityGravity * t);
+    }
+
+    public double SpeedOfSound(double heightM) => Math.Sqrt(Gamma * RAir * Temperature(heightM));
+
+    public double Gravity(double heightM)
+    {
+        double ratio = EarthRadiusM / (EarthRadiusM + heightM);
+        return PressureGravity * ratio * ratio;
+    }
 }

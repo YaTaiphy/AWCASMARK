@@ -43,14 +43,37 @@ public sealed class Weapon
     /// <summary>炮口相对机参考点的前向偏移 m。</summary>
     public double BoreOffsetM;
 
-    /// <summary>弹体横截面积 π/4·caliber²。</summary>
-    public double Area => Math.PI / 4.0 * Caliber * Caliber;
+    /// <summary>DCS 基础阻力系数 cd（与 area 一起：CdA = cd·area·cx(M)）。</summary>
+    public double Cd;
+    /// <summary>DCS 的参考面积 m²（0 = 用 π/4·caliber²）。</summary>
+    public double AreaOverride;
+    /// <summary>减速伞/增阻解除时间 s；&lt;0 = 不解除。</summary>
+    public double ChuteCutTime = -1.0;
+    /// <summary>火箭燃料质量 kg / 总冲 / 燃烧时间 s。</summary>
+    public double RocketFuelMass;
+    public double RocketImpulse;
+    public double RocketWorkTime;
+    /// <summary>集束弹子弹药（按质心近似，无散布）。</summary>
+    public ClusterSpec Cluster;
+
+    /// <summary>弹体横截面积：优先 DCS 的 area，否则 π/4·caliber²。</summary>
+    public double Area => AreaOverride > 0.0 ? AreaOverride : Math.PI / 4.0 * Caliber * Caliber;
 
     public bool IsRocket => Kind == "rocket";
 
     public bool IsBomb => Kind == "bomb";
 
     public override string ToString() => Key;
+}
+
+/// <summary>集束弹子弹药参数（DCS ballistics_db 的 bomblet_* 字段）。</summary>
+public sealed class ClusterSpec
+{
+    public int Count;
+    public double OpenDelay;
+    public double Mass;
+    public double Caliber;
+    public double[] Cx = { 1.0, 0.29, 0.71, 0.14, 1.28 };
 }
 
 /// <summary>
@@ -212,6 +235,12 @@ public static class WeaponDb
             ChuteOpenDelay = GetDoubleOrNull(item, "chute_open_delay"),
             ChuteCxFactor = GetDouble(item, "chute_cx_factor", 1.0),
             ChuteDragArea = GetDouble(item, "chute_drag_area", 0.0),
+            ChuteCutTime = GetDouble(item, "chute_cut_time", -1.0),
+            Cd = GetDouble(item, "cd", 0.0),
+            AreaOverride = GetDouble(item, "area", 0.0),
+            RocketFuelMass = GetDouble(item, "rocket_fuel_mass", 0.0),
+            RocketImpulse = GetDouble(item, "rocket_impulse", 0.0),
+            RocketWorkTime = GetDouble(item, "rocket_work_time", 0.0),
             BurnTime = GetDouble(item, "burn_time", 0.0),
             BurnDv = GetDouble(item, "burn_dv", 0.0),
             MuzzleVelocity = GetDouble(item, "muzzle_velocity", 0.0),
@@ -219,22 +248,42 @@ public static class WeaponDb
             Notes = GetString(item, "notes", ""),
         };
 
-        // Python 直接把 cx_coeff 元组解包成 5 个；这里固定 5 个槽位，
-        // 少给则保留默认曲线值、多给则忽略多余项（weapons.json 全都是 5 个）。
-        if (item.TryGetProperty("cx_coeff", out JsonElement cx) && cx.ValueKind == JsonValueKind.Array)
+        weapon.Cx = ReadCx(item, weapon.Cx);
+
+        if (TryGet(item, "cluster", out JsonElement cluster) &&
+            cluster.ValueKind == JsonValueKind.Object)
         {
-            double[] curve = { 1.0, 0.29, 0.71, 0.14, 1.28 };
-            int index = 0;
-            foreach (JsonElement value in cx.EnumerateArray())
+            weapon.Cluster = new ClusterSpec
             {
-                if (index >= 5) break;
-                curve[index] = ToDouble(value, curve[index]);
-                index++;
-            }
-            weapon.Cx = curve;
+                Count = (int)GetDouble(cluster, "count", 0.0),
+                OpenDelay = GetDouble(cluster, "open_delay", 0.0),
+                Mass = GetDouble(cluster, "mass", 0.0),
+                Caliber = GetDouble(cluster, "caliber", 0.0),
+                Cx = ReadCx(cluster, weapon.Cx),
+            };
         }
 
         return weapon;
+    }
+
+    /// <summary>解析 5 系数阻力数组；接受 "cx" 与旧名 "cx_coeff"。</summary>
+    private static double[] ReadCx(JsonElement item, double[] fallback)
+    {
+        double[] curve = { fallback[0], fallback[1], fallback[2], fallback[3], fallback[4] };
+        if (!TryGet(item, "cx", out JsonElement cx) &&
+            !TryGet(item, "cx_coeff", out cx))
+        {
+            return curve;
+        }
+        if (cx.ValueKind != JsonValueKind.Array) return curve;
+        int index = 0;
+        foreach (JsonElement value in cx.EnumerateArray())
+        {
+            if (index >= 5) break;
+            curve[index] = ToDouble(value, curve[index]);
+            index++;
+        }
+        return curve;
     }
 
     private static bool TryGet(JsonElement item, string name, out JsonElement value)

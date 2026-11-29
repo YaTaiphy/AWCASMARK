@@ -195,6 +195,9 @@ public static class CcipProtocol
             case "MST":
                 return ParseStrip(parts);
 
+            case "ATM":
+                return ParseAtmosphere(parts);
+
             default:
                 return null;
         }
@@ -296,6 +299,46 @@ public static class CcipProtocol
 
         if (samples.Count == 0) return null;
         return new TerrainStrip { Seq = (int)(seq ?? 0.0), Samples = samples.ToArray() };
+    }
+
+    /// <summary>空字段 → null；无法解析或非有限值 → null。</summary>
+    /// <summary>ATM 帧：任务大气（QNH / 地表温度 / 气压）。</summary>
+    public sealed class AtmosphereFrame
+    {
+        public int Seq;
+        public double? QnhPa;
+        public double? TemperatureK;
+        public double? PressurePa;
+        public double? HeightM;
+        public string Source = "";
+
+        public Atmosphere Build()
+        {
+            double qnh = QnhPa ?? 101325.0;
+            double temp = TemperatureK ?? 288.15;
+            if (TemperatureK.HasValue && HeightM.HasValue)
+            {
+                temp = TemperatureK.Value + Atmosphere.Lapse * HeightM.Value;
+            }
+            return Atmosphere.FromMission(qnh, temp,
+                string.IsNullOrEmpty(Source) ? "mission" : Source);
+        }
+    }
+
+    private static AtmosphereFrame ParseAtmosphere(string[] parts)
+    {
+        if (parts == null || parts.Length < 3) return null;
+        var frame = new AtmosphereFrame
+        {
+            Seq = (int)(Num(parts[1]) ?? 0.0),
+            QnhPa = parts.Length > 2 ? Num(parts[2]) : null,
+            TemperatureK = parts.Length > 3 ? Num(parts[3]) : null,
+            PressurePa = parts.Length > 4 ? Num(parts[4]) : null,
+            HeightM = parts.Length > 5 ? Num(parts[5]) : null,
+            Source = parts.Length > 6 ? parts[6].Trim() : "",
+        };
+        if (frame.QnhPa == null && frame.TemperatureK == null) return null;
+        return frame;
     }
 
     /// <summary>空字段 → null；无法解析或非有限值 → null。</summary>

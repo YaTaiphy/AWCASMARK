@@ -420,6 +420,62 @@ local function send_state()
     end
 end
 
+local ATM_HZ = 1
+local atm_seq = 0
+local last_atm = -1e9
+
+-- 任务大气：QNH（海平面气压）+ 温度（Weather 模块，或 Mach/TAS 反推）+ 当前气压。
+-- 拿不到就少发/不发，接收端自动退回 ISA。
+local function send_atmosphere()
+    local qnh_pa = nil
+    local pok, mmhg = pcall(LoGetBasicAtmospherePressure)
+    if pok and type(mmhg) == "number" and mmhg > 100 and mmhg < 900 then
+        qnh_pa = mmhg * 133.322387415
+    end
+
+    local height_m = nil
+    local sok, sd = pcall(LoGetSelfData)
+    if sok and type(sd) == "table" and type(sd.Position) == "table" then
+        height_m = sd.Position.y
+    end
+
+    local temperature_k, pressure_pa, source = nil, nil, ""
+    local okw, weather = pcall(require, "Weather")
+    if okw and type(weather) == "table" and
+            type(weather.getTemperatureAndPressureAtPoint) == "function" and height_m then
+        local wok, t_c, p_pa = pcall(weather.getTemperatureAndPressureAtPoint,
+            {position = {x = sd.Position.x, y = sd.Position.y, z = sd.Position.z}})
+        if wok and type(t_c) == "number" and t_c > -80 and t_c < 60 then
+            temperature_k = t_c + 273.15
+            if type(p_pa) == "number" and p_pa > 1000 then pressure_pa = p_pa end
+            source = "weather"
+        end
+    end
+
+    if not temperature_k then
+        local mok, mach = pcall(LoGetMachNumber)
+        local tok, tas = pcall(LoGetTrueAirSpeed)
+        if mok and tok and type(mach) == "number" and type(tas) == "number"
+                and mach > 1e-4 and tas > 20 then
+            local a = tas / mach
+            if a > 100 and a < 500 then
+                temperature_k = a * a / (1.4 * 287.058)
+                source = "mach_tas"
+            end
+        end
+    end
+
+    if not qnh_pa and not temperature_k then return end
+
+    atm_seq = atm_seq + 1
+    send(string.format("ATM,%d,%s,%s,%s,%s,%s", atm_seq,
+        qnh_pa and string.format("%.1f", qnh_pa) or "",
+        temperature_k and string.format("%.2f", temperature_k) or "",
+        pressure_pa and string.format("%.1f", pressure_pa) or "",
+        height_m and string.format("%.1f", height_m) or "",
+        source))
+end
+
 local function send_strip()
     local ok, sd, pos = read_self()
     if not ok then return end
@@ -488,6 +544,10 @@ function LuaExportAfterNextFrame()
     if t - last_strip >= 1.0 / STRIP_HZ then
         last_strip = t
         pcall(send_strip)
+    end
+    if t - last_atm >= 1.0 / ATM_HZ then
+        last_atm = t
+        pcall(send_atmosphere)
     end
     if t - last_rate_log >= RATE_LOG_INTERVAL then
         last_rate_log = t

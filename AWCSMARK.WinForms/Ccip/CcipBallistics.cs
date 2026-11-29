@@ -25,6 +25,9 @@ public static class CcipBallistics
     /// <summary>积分器使用的重力加速度（Python <c>GRAVITY</c>）。</summary>
     public const double Gravity = 9.81;
 
+    /// <summary>DCS 弹道积分器用的固定重力（ballistics_dcs 里写死 9.8）。</summary>
+    public const double DcsGravity = 9.8;
+
     /// <summary>单次积分的最大步数（Python <c>MAX_STEPS</c>）。</summary>
     public const int MaxSteps = 20000;
 
@@ -58,44 +61,76 @@ public static class CcipBallistics
     /// <paramref name="ground"/> 返回地面高度（MSL, m），采样不可用时返回 null；
     /// <paramref name="flatGround"/> 是那种情况下的兜底高度。
     /// </summary>
+    /// <summary>
+    /// DCS 的 cx5 曲线（ballistics_dcs.cx_interp）：
+    /// M ≤ c2 → c3；M &gt; c4 → c1/√(M²−1)；中间用 Hermite 从 (c2,c3) 过渡到 (c4, c1/√(c4²−1))。
+    /// 注意语义和 <see cref="MachDragFactor"/> 完全不同：这里是绝对 Cx，不是倍率。
+    /// </summary>
+    public static double CxInterp(double mach, double[] cx)
+    {
+        if (cx == null || cx.Length < 5) return 0.25;
+        double c0 = cx[0], c1 = cx[1], c2 = cx[2], c3 = cx[3], c4 = cx[4];
+
+        if (mach <= c2) return c3;
+        if (mach > c4)
+        {
+            double d = mach * mach - 1.0;
+            return d > 1e-12 ? c1 / Math.Sqrt(d) : c1;
+        }
+
+        double f0 = c3;
+        double f1 = c1 / Math.Sqrt(Math.Max(1e-12, c4 * c4 - 1.0));
+        double d0 = 0.0;
+        double d1 = -c0 * c1 * c4 / Math.Pow(Math.Max(1e-12, c4 * c4 - 1.0), 1.5);
+        double h = c4 - c2;
+        if (h <= 1e-12) return f0;
+
+        double t = (mach - c2) / h;
+        double t2 = t * t, t3 = t2 * t;
+        double h00 = 2.0 * t3 - 3.0 * t2 + 1.0;
+        double h10 = t3 - 2.0 * t2 + t;
+        double h01 = -2.0 * t3 + 3.0 * t2;
+        double h11 = t3 - t2;
+        return h00 * f0 + h10 * h * d0 + h01 * f1 + h11 * h * d1;
+    }
+
+    /// <summary>
+    /// 一直积分到弹丸穿过地面（DCS 同款物理）。
+    /// 阻力 = 0.5·ρ(h)·v²·(cd·area·cx(M))/m，ρ 用任务大气（缺失时 ISA），
+    /// g = 9.81·(R/(R+h))²；支持减速伞（chute）、火箭推力、集束弹子弹药（质心近似）。
+    /// </summary>
     public static Impact Simulate(Vec3 pos, Vec3 vel, Weapon weapon,
                                   Func<double, double, double?> ground = null,
                                   double? flatGround = null,
                                   Vec3? thrustDir = null,
                                   double dt = 0.01,
                                   double maxTime = 120.0,
-                                  Vec3? wind = null)
+                                  Vec3? wind = null,
+                                  Atmosphere atmosphere = null)
     {
         if (weapon == null) throw new ArgumentNullException(nameof(weapon));
         if (dt <= 0.0) throw new ArgumentOutOfRangeException(nameof(dt), "dt must be positive");
 
+        Atmosphere atmos = atmosphere ?? Atmosphere.Standard;
+
         double mass0 = weapon.Mass;
-        double area = weapon.Area;
-        double[] coeff = weapon.Cx;
-        double dragScale = weapon.DragScale;
-        double? chuteDelay = weapon.ChuteOpenDelay;
-        double chuteFactor = weapon.ChuteCxFactor;
+        double cd = weapon.Cd;
+        // DCS 用 area 作为参考面积；area=0（火箭）就没有阻力项
+        double area = weapon.AreaOverride;
+        double[] coeff = weapon.Cx ?? new[] { 1.0, 0.29, 0.71, 0.14, 1.28 };
+        double chuteDelay = weapon.ChuteOpenDelay ?? double.PositiveInfinity;
+        double chuteFactor = weapon.ChuteCxFactor > 1.0 ? weapon.ChuteCxFactor : 1.0;
+        double chuteCut = weapon.ChuteCutTime > 0.0 ? weapon.ChuteCutTime : double.PositiveInfinity;
         double chuteCda = weapon.ChuteDragArea;
-        double burnTime = weapon.IsRocket ? weapon.BurnTime : 0.0;
 
-        // 恒定推力：burn_time 内累计 burn_dv，质量线性下降
-        double thrust0;
-        double mdot;
-        if (burnTime > 0.0 && weapon.BurnDv != 0.0)
-        {
-            // a = dv/T 在 t=0 按初始质量缩放，保证积分结果正好是 burn_dv
-            thrust0 = mass0 * weapon.BurnDv / burnTime;
-            mdot = mass0 * 0.9 / burnTime;   // 燃尽时留一点质量
-        }
-        else
-        {
-            thrust0 = 0.0;
-            mdot = 0.0;
-        }
+        double fuelMass = weapon.RocketFuelMass > 0.0 ? weapon.RocketFuelMass : 0.0;
+        double workTime = weapon.RocketWorkTime > 0.0 ? weapon.RocketWorkTime : 0.0;
+        double thrust = (weapon.IsRocket && workTime > 0.0 && fuelMass > 0.0)
+            ? weapon.RocketImpulse * fuelMass / workTime * DcsGravity
+            : 0.0;
 
+        ClusterSpec cluster = weapon.Cluster;
         Vec3 windVec = wind ?? Vec3.Zero;
-        Vec3 thrustVec = Vec3.Zero;
-        if (thrust0 > 0.0 && thrustDir.HasValue) thrustVec = thrustDir.Value * thrust0;
 
         if (weapon.Kind == "gun" && weapon.BoreOffsetM > 0.0 && thrustDir.HasValue)
         {
@@ -104,37 +139,82 @@ public static class CcipBallistics
 
         var result = new Impact { Hit = false, Pos = pos, T = 0.0, Speed = 0.0, Steps = 0, MaxMach = 0.0 };
 
+        double BodyMass(double t)
+        {
+            if (fuelMass <= 0.0 || workTime <= 0.0) return mass0;
+            if (t >= workTime) return mass0 - fuelMass;
+            return mass0 - fuelMass * (t / workTime);
+        }
+
         Vec3 Accel(Vec3 p, Vec3 v, double t)
         {
-            double m = mass0 - mdot * t;
-            if (m < 1.0) m = 1.0;
+            double m = BodyMass(t);
+            if (m < 0.05) m = 0.05;
+
+            double bodyMass = m;
+            double bodyCd = cd;
+            double bodyArea = area;
+            double bodyCaliber = weapon.Caliber;
+            double[] bodyCx = coeff;
+
+            // 集束弹：开箱后按子弹药质心继续飞（无散布）
+            if (cluster != null && cluster.Mass > 0.0 && t >= cluster.OpenDelay)
+            {
+                bodyMass = cluster.Mass;
+                bodyCx = cluster.Cx ?? coeff;
+                bodyCaliber = cluster.Caliber;
+                bodyArea = Math.PI / 4.0 * cluster.Caliber * cluster.Caliber;
+                bodyCd = 0.108;
+            }
+
             Vec3 vrel = v - windVec;
             double spd = vrel.Length;
-            double ax = 0.0, ay = 0.0, az = 0.0;
+            double ax = 0.0;
+            double ay = -DcsGravity;
+            double az = 0.0;
+
             if (spd > 1e-6)
             {
-                double rho = CcipAtmos.Density(p.Y);
-                double mach = spd / CcipAtmos.SpeedOfSound(p.Y);
-                double cx = MachDragFactor(mach, coeff) * dragScale;
-                double extraCda = 0.0;
-                if (chuteDelay.HasValue && t >= chuteDelay.Value)
+                double rho = atmos.Density(p.Y);
+                double mach = spd / atmos.SpeedOfSound(p.Y);
+
+                double cda;
+                if (bodyArea > 0.0 && bodyCx != null)
                 {
-                    if (chuteCda > 0.0) extraCda = chuteCda;
-                    else cx *= chuteFactor;
+                    // DCS：参考面积就是 area（口径折算而来）；area=0 的火箭没有阻力项
+                    cda = bodyArea * CxInterp(mach, bodyCx);
                 }
-                double k = 0.5 * rho * spd * (cx * area + extraCda) / m;
-                ax = -k * vrel.X;
-                ay = -k * vrel.Y;
-                az = -k * vrel.Z;
+                else if (bodyCd > 0.0 && bodyArea > 0.0)
+                {
+                    cda = bodyCd * bodyArea;
+                }
+                else
+                {
+                    cda = 0.0;
+                }
+
+                if (t >= chuteDelay && t < chuteCut)
+                {
+                    if (chuteCda > 0.0) cda += chuteCda;
+                    else cda *= chuteFactor;
+                }
+
+                double k = 0.5 * rho * spd * cda / bodyMass;
+                ax -= k * vrel.X;
+                ay -= k * vrel.Y;
+                az -= k * vrel.Z;
                 if (mach > result.MaxMach) result.MaxMach = mach;
             }
-            if (t < burnTime && thrust0 > 0.0)
+
+            if (thrust > 0.0 && t < workTime)
             {
-                ax += thrustVec.X / m;
-                ay += thrustVec.Y / m;
-                az += thrustVec.Z / m;
+                Vec3 dir = vrel.Length > 1e-6 ? vrel * (1.0 / vrel.Length) : new Vec3(0.0, 1.0, 0.0);
+                ax += dir.X * thrust / m;
+                ay += dir.Y * thrust / m;
+                az += dir.Z * thrust / m;
             }
-            return new Vec3(ax, ay - Gravity, az);
+
+            return new Vec3(ax, ay, az);
         }
 
         double time = 0.0;
@@ -143,34 +223,14 @@ public static class CcipBallistics
         {
             steps++;
             Vec3 p = pos, v = vel;
-            double half = dt / 2.0;
-            double sixth = dt / 6.0;
-
-            Vec3 k1v = Accel(p, v, time);
-            Vec3 k1p = v;
-
-            Vec3 k2v = Accel(p + k1p * half, v + k1v * half, time + half);
-            Vec3 k2p = v + k1v * half;
-
-            Vec3 k3v = Accel(p + k2p * half, v + k2v * half, time + half);
-            Vec3 k3p = v + k2v * half;
-
-            Vec3 k4v = Accel(p + k3p * dt, v + k3v * dt, time + dt);
-            Vec3 k4p = v + k3v * dt;
-
-            Vec3 nv = new Vec3(
-                v.X + sixth * (k1v.X + 2.0 * k2v.X + 2.0 * k3v.X + k4v.X),
-                v.Y + sixth * (k1v.Y + 2.0 * k2v.Y + 2.0 * k3v.Y + k4v.Y),
-                v.Z + sixth * (k1v.Z + 2.0 * k2v.Z + 2.0 * k3v.Z + k4v.Z));
-            Vec3 np = new Vec3(
-                p.X + sixth * (k1p.X + 2.0 * k2p.X + 2.0 * k3p.X + k4p.X),
-                p.Y + sixth * (k1p.Y + 2.0 * k2p.Y + 2.0 * k3p.Y + k4p.Y),
-                p.Z + sixth * (k1p.Z + 2.0 * k2p.Z + 2.0 * k3p.Z + k4p.Z));
+            // DCS 的积分器是半隐式欧拉（x += v·dt; v += a·dt），不是 RK4
+            Vec3 acc = Accel(p, v, time);
+            Vec3 nv = new Vec3(v.X + acc.X * dt, v.Y + acc.Y * dt, v.Z + acc.Z * dt);
+            Vec3 np = new Vec3(p.X + v.X * dt, p.Y + v.Y * dt, p.Z + v.Z * dt);
 
             double? gh = GroundAt(ground, np.X, np.Z, flatGround);
             if (gh.HasValue && np.Y <= gh.Value)
             {
-                // 穿越瞬间做线性细化
                 double? prevH = GroundAt(ground, p.X, p.Z, flatGround);
                 double frac = 1.0;
                 if (prevH.HasValue && p.Y > prevH.Value)
@@ -208,6 +268,30 @@ public static class CcipBallistics
         result.Speed = vel.Length;
         result.Steps = steps;
         return result;
+    }
+
+    /// <summary>
+    /// DCS 的 cd 曲线：&lt;0.8 用 cd_sub；0.8~1.0 升到峰值；1.0~1.5 降到超音速值；
+    /// 指数用 1/k（对应 DCS 的 cx 表语义）。
+    /// </summary>
+    public static double DcsMachFactor(double mach, double[] cx)
+    {
+        if (cx == null || cx.Length < 5) return 1.0;
+        double cdSub = cx[0], cdPeak = cx[1], kFront = cx[2], cdSup = cx[3], kRear = cx[4];
+        if (mach < 0.8) return cdSub;
+        if (mach < 1.0)
+        {
+            double t = (mach - 0.8) / 0.2;
+            double shaped = Math.Pow(t, Math.Max(0.1, 1.0 / Math.Max(kFront, 0.1)));
+            return cdSub + (cdPeak - cdSub) * shaped;
+        }
+        if (mach < 1.5)
+        {
+            double t = (mach - 1.0) / 0.5;
+            double shaped = Math.Pow(t, Math.Max(0.1, 1.0 / Math.Max(kRear, 0.1)));
+            return cdPeak + (cdSup - cdPeak) * shaped;
+        }
+        return cdSup;
     }
 
     /// <summary>
