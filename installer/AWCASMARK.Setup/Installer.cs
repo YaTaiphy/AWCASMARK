@@ -23,7 +23,7 @@ public static class Installer
 {
     public const string AppExeName = "AWCSMARK.exe";
     public const string DisplayName = "AWCSMARK";
-    public const string DisplayVersion = "4.3.5";
+    public const string DisplayVersion = "4.3.6";
     public const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\AWCSMARK";
     public const string StartMenuFolder = "AWCSMARK";
 

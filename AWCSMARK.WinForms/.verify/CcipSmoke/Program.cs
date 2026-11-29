@@ -75,9 +75,14 @@ internal static class Program
         var weapons = WeaponDb.Load();
         Weapon mk82 = weapons.First(w => w.Key == "Mk-82");
 
+        _fake.Activate();
+        Application.DoEvents();
+        Diag.AppendLine("fg_before_overlay=" + (GetForegroundWindow() == _fake.Handle));
         _runtime = new CcipRuntime(config);
         _runtime.StatusChanged += (_, status) => _lastStatus = status;
         _runtime.Start(mk82, 60.0);
+        Application.DoEvents();
+        Diag.AppendLine("fg_after_start=" + (GetForegroundWindow() == _fake.Handle));
 
         var sender = new System.Windows.Forms.Timer { Interval = 33 };
         sender.Tick += (_, _) => SendFrame(BuildFrame());
@@ -101,6 +106,7 @@ internal static class Program
             shot.Stop();
             sender.Stop();
             _fovFallbackStatus = _lastStatus;
+            MeasureOverlay();
             Capture();
             _runtime.Stop();
             _fake.Close();
@@ -110,7 +116,33 @@ internal static class Program
         Application.Run(_fake);
     }
 
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+
+    private static void MeasureOverlay()
+    {
+        var overlay = _runtime?.Overlay;
+        if (overlay == null)
+        {
+            Diag.AppendLine("overlay_update_ms=null");
+            return;
+        }
+        Diag.AppendLine("foreground_is_fake=" + (GetForegroundWindow() == _fake.Handle));
+        Diag.AppendLine("overlay_window=" + overlay.Width + "x" + overlay.Height);
+        Diag.AppendLine("screen_view=" + overlay.ViewWidth + "x" + overlay.ViewHeight);
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        for (int i = 0; i < 100; i++)
+        {
+            overlay.UpdatePipper(400 + (i % 60), 300 + (i % 40), "10 mil  3000 m  2.0s");
+        }
+        sw.Stop();
+        Diag.AppendLine("overlay_update_avg_ms=" +
+            (sw.Elapsed.TotalMilliseconds / 100.0).ToString("F2", CultureInfo.InvariantCulture));
+    }
+
     private static string BuildFrame()
+
     {
         // 本机：1500 m 高度、200 m/s 平飞（朝北）；相机在机上、朝落点方向俯视 26.6°、FOV 60
         // 落点约 (3000, 0, 0)（Mk-82 参考值），相机正好对准它 → 准星落在画面中心。
@@ -161,6 +193,7 @@ internal static class Program
         Diag.AppendLine("frames_sent=" + _frames);
         Diag.AppendLine("overlay_attached=" + (overlay?.Attached ?? false));
         Diag.AppendLine("overlay_bounds=" + (overlay == null ? "null" : overlay.Bounds.ToString()));
+        Diag.AppendLine("overlay_view=" + (overlay == null ? "null" : overlay.ViewWidth + "x" + overlay.ViewHeight));
         Diag.AppendLine("fake_client=" + _fake.ClientSize);
         Diag.AppendLine("status.running=" + (_lastStatus?.Running));
         Diag.AppendLine("status.line1=" + (_lastStatus?.Line1));

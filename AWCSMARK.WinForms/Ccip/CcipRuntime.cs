@@ -78,7 +78,14 @@ public sealed class CcipRuntime : IDisposable
         _warning = false;
 
         _overlay = new CcipOverlay();
-        try { _overlay.FollowDcs(force: true); }
+        try
+        {
+            _overlay.FollowDcs(force: true);
+            // 点「开始」会让焦点落回本程序；DCS 在后台会把帧率压到 30 fps，
+            // 所以这里立刻把前台还给游戏，并记一条诊断。
+            _overlay.FocusDcs();
+            Log.Info("CCIP 叠加层已就绪：前台是 DCS = " + _overlay.IsForegroundDcs);
+        }
         catch (Exception ex) { Log.Warn("CCIP 叠加层跟随失败: " + ex.Message); }
 
         _listener = new UdpListener(Port);
@@ -224,7 +231,6 @@ public sealed class CcipRuntime : IDisposable
         }
 
         bool attached = _overlay != null && _overlay.FollowDcs();
-        _overlay?.UpdatePipper(null, null, "");
 
         // 相机 + 当前 FOV：每帧都算一次，页面上的「当前 FOV」才能实时跟着视角变
         CcipCamera camera = state != null ? CcipCamera.FromState(state, _fovDeg) : null;
@@ -245,6 +251,7 @@ public sealed class CcipRuntime : IDisposable
         {
             _reason = "等待 DCS 数据（UDP 42700）…";
             _overlayNote = attached ? "叠加层已贴住 DCS" : "未找到 DCS 窗口";
+            _overlay?.UpdatePipper(null, null, "");
             return;
         }
 
@@ -252,6 +259,7 @@ public sealed class CcipRuntime : IDisposable
         {
             _reason = $"DCS 数据中断（{state.AgeSeconds:F1} s 未更新）";
             _overlayNote = "叠加层待命";
+            _overlay?.UpdatePipper(null, null, "");
             return;
         }
 
@@ -262,6 +270,7 @@ public sealed class CcipRuntime : IDisposable
         {
             _reason = "无解：" + (solution?.Reason ?? "未知原因");
             _overlayNote = attached ? "叠加层待命" : "未找到 DCS 窗口";
+            _overlay?.UpdatePipper(null, null, "");
             return;
         }
 
@@ -284,24 +293,28 @@ public sealed class CcipRuntime : IDisposable
         if (camera == null || !camera.Usable || _overlay == null)
         {
             _overlayNote = "无相机位姿，无法投影到屏幕（页面仍显示 mil）";
+            _overlay?.UpdatePipper(null, null, "");
             return;
         }
-        if (_overlay.Width <= 0 || _overlay.Height <= 0)
+        if (_overlay.ViewWidth <= 0 || _overlay.ViewHeight <= 0)
         {
             _overlayNote = "叠加层未就绪";
+            _overlay.UpdatePipper(null, null, "");
             return;
         }
 
-        var point = camera.Project(solution.Impact.Pos, _overlay.Width, _overlay.Height);
+        var point = camera.Project(solution.Impact.Pos, _overlay.ViewWidth, _overlay.ViewHeight);
         if (point == null)
         {
             _overlayNote = "落点在视线后方";
+            _overlay.UpdatePipper(null, null, "");
             return;
         }
 
-        if (!camera.InView(point.Value.X, point.Value.Y, _overlay.Width, _overlay.Height))
+        if (!camera.InView(point.Value.X, point.Value.Y, _overlay.ViewWidth, _overlay.ViewHeight))
         {
             _overlayNote = "落点在视野外";
+            _overlay.UpdatePipper(null, null, "");
             return;
         }
 

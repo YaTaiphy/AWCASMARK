@@ -226,7 +226,74 @@ local function camera_diag(reason)
     dcs_log(log and log.WARNING or 2, "camera unavailable: " .. reason)
 end
 
+-- 一次性把 LoCreateCameraRequest() 的返回结构打进 dcs.log：
+-- 官方函数表里有这个函数，但公开版是否带 fov、fov 在哪一层要看实际返回。
+local _request_probe_logged = false
+
+local function dump_table(t, depth)
+    if type(t) ~= "table" or depth > 2 then return "..." end
+    local parts = {}
+    local count = 0
+    for k, v in pairs(t) do
+        count = count + 1
+        if count > 24 then
+            parts[#parts + 1] = "..."
+            break
+        end
+        local tv = type(v)
+        if tv == "number" then
+            parts[#parts + 1] = tostring(k) .. "=" .. string.format("%.4f", v)
+        elseif tv == "table" then
+            parts[#parts + 1] = tostring(k) .. "={" .. dump_table(v, depth + 1) .. "}"
+        else
+            parts[#parts + 1] = tostring(k) .. "=" .. tostring(v)
+        end
+    end
+    return table.concat(parts, ",")
+end
+
+local function describe_call(label, fn)
+    local ok, res = pcall(fn)
+    local fov = "nil"
+    if ok and res ~= nil then
+        local fok, fval = pcall(function() return res.fov end)
+        if fok and fval ~= nil then fov = tostring(fval) end
+    end
+    local body
+    if ok and type(res) == "table" then
+        body = dump_table(res, 0)
+    else
+        body = tostring(res)
+    end
+    dcs_log(log and log.INFO or 1, string.format(
+        "camera probe %s: ok=%s type=%s fov=%s dump={%s}",
+        label, tostring(ok), type(res), fov, body))
+end
+
+-- 一次任务只打一次：把几个相机相关 API 的返回结构、参数形态、错误信息都写进 dcs.log。
+-- 目的：确认公开版到底有没有「读当前 FOV」的入口（LoCreateCameraRequest 等）。
+local _probe_count = 0
+local function probe_camera_api()
+    -- 任务开始时相机还没建好，允许在第一帧再打一次
+    if _probe_count >= 2 then return end
+    _probe_count = _probe_count + 1
+
+    if type(LoCreateCameraRequest) == "function" then
+        describe_call("LoCreateCameraRequest()", function() return LoCreateCameraRequest() end)
+        describe_call("LoCreateCameraRequest(\"CameraCockpit\")",
+            function() return LoCreateCameraRequest("CameraCockpit") end)
+    end
+    if type(LoGetUserBookmarks) == "function" then
+        describe_call("LoGetUserBookmarks()", function() return LoGetUserBookmarks() end)
+    end
+    if type(LoGetCameraPosition) == "function" then
+        describe_call("LoGetCameraPosition(\"CameraCockpit\")",
+            function() return LoGetCameraPosition("CameraCockpit") end)
+    end
+end
+
 local function read_camera()
+    probe_camera_api()
     if type(LoGetCameraPosition) ~= "function" then
         camera_diag("LoGetCameraPosition is " .. type(LoGetCameraPosition))
         return EMPTY_CAMERA
@@ -271,8 +338,9 @@ local function read_camera()
     -- 返回表里有 fov（度）。公开版可能没有这个函数，pcall 兜住。
     if not fov and type(LoCreateCameraRequest) == "function" then
         local rok, req = pcall(LoCreateCameraRequest)
-        if rok and type(req) == "table" then
-            fov = normalize_fov(req.fov)
+        if rok then
+            local fok, fval = pcall(function() return req.fov end)
+            if fok then fov = normalize_fov(fval) end
             if fov then _fov_source = "LoCreateCameraRequest" end
         end
     end
@@ -391,6 +459,7 @@ end
 function LuaExportStart()
     start_socket()
     detect_apis()
+    probe_camera_api()
     local dcs = "unknown"
     pcall(function()
         local v = LoGetVersionInfo()
