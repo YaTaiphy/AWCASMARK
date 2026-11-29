@@ -23,7 +23,7 @@ public static class Installer
 {
     public const string AppExeName = "AWCSMARK.exe";
     public const string DisplayName = "AWCSMARK";
-    public const string DisplayVersion = "4.3.2";
+    public const string DisplayVersion = "4.3.3";
     public const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\AWCSMARK";
     public const string StartMenuFolder = "AWCSMARK";
 
@@ -226,7 +226,29 @@ public static class Installer
         }
 
         File.Copy(source, target, overwrite: true);
+        StripUtf8Bom(target);
         report(67, "已写入：" + target);
+    }
+
+    /// <summary>
+    /// DCS 的 Lua 加载器不认 UTF-8 BOM，带 BOM 的脚本会整份不执行。
+    /// 拷进来的 .lua 统一去掉 BOM，避免“源文件被记事本保存成带 BOM”这种共性问题。
+    /// </summary>
+    private static void StripUtf8Bom(string path)
+    {
+        if (!path.EndsWith(".lua", StringComparison.OrdinalIgnoreCase)) return;
+        try
+        {
+            byte[] data = File.ReadAllBytes(path);
+            if (data.Length < 3 || data[0] != 0xEF || data[1] != 0xBB || data[2] != 0xBF) return;
+            byte[] stripped = new byte[data.Length - 3];
+            Array.Copy(data, 3, stripped, 0, stripped.Length);
+            File.WriteAllBytes(path, stripped);
+        }
+        catch (Exception)
+        {
+            // 去 BOM 失败不阻塞安装
+        }
     }
 
     private static void EnsureExportLine(string exportPath, string marker, string line,
@@ -236,12 +258,31 @@ public static class Installer
             ? File.ReadAllText(exportPath, Encoding.UTF8)
             : "";
 
+        // DCS 的 Lua 加载器不认 UTF-8 BOM：文件以 BOM 开头会直接
+        // "unexpected symbol near '�'"，整份 Export.lua 都不执行（Tacview/预警/投弹全断）。
+        bool hasBom = false;
+        if (File.Exists(exportPath))
+        {
+            try
+            {
+                using var probe = new FileStream(exportPath, FileMode.Open, FileAccess.Read,
+                                                 FileShare.ReadWrite);
+                var head = new byte[3];
+                int read = probe.Read(head, 0, 3);
+                hasBom = read == 3 && head[0] == 0xEF && head[1] == 0xBB && head[2] == 0xBF;
+            }
+            catch (Exception)
+            {
+                // 读不到就按无 BOM 处理
+            }
+        }
+
         string[] lines = content.Replace("\r\n", "\n").Split('\n');
         int count = 0;
         foreach (string existing in lines)
             if (existing.Contains(marker)) count++;
 
-        if (count == 1)
+        if (count == 1 && !hasBom)
         {
             report(68, "Export.lua 已挂载 " + marker + "，跳过");
             return;
@@ -251,6 +292,14 @@ public static class Installer
         {
             try { File.Copy(exportPath, exportPath + ".bak", overwrite: true); }
             catch (Exception) { }
+        }
+
+        if (count == 1)
+        {
+            // 只去掉 BOM，内容不动
+            File.WriteAllText(exportPath, content, new UTF8Encoding(false));
+            report(68, "Export.lua 去掉 UTF-8 BOM（DCS 不认 BOM，会导致整份脚本不执行）");
+            return;
         }
 
         if (count > 1)

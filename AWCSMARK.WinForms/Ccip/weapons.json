@@ -1,0 +1,197 @@
+{
+  "_comment": "Weapon data. Bombs use DCS cx_coeff from common_bombs.lua; drag_scale SAMP-400 LD = 0.9223 reproduces the 294.09 fitted k_scale of the earlier project (see README). Gun and rocket entries are estimated and flagged uncalibrated.",
+  "weapons": {
+    "Mk-82": {
+      "kind": "bomb",
+      "display": "Mk-82 (500 lb LD)",
+      "mass": 228.0,
+      "caliber": 0.273,
+      "cx_coeff": [1.0, 0.29, 0.71, 0.14, 1.28],
+      "drag_scale": 1.0,
+      "status": "ok",
+      "notes": "DCS common_bombs.lua"
+    },
+    "Mk-83": {
+      "kind": "bomb",
+      "display": "Mk-83 (1000 lb LD)",
+      "mass": 454.0,
+      "caliber": 0.356,
+      "cx_coeff": [1.0, 0.29, 0.71, 0.13, 1.28],
+      "drag_scale": 1.0,
+      "status": "ok",
+      "notes": "DCS common_bombs.lua"
+    },
+    "Mk-84": {
+      "kind": "bomb",
+      "display": "Mk-84 (2000 lb LD)",
+      "mass": 908.0,
+      "caliber": 0.457,
+      "cx_coeff": [1.0, 0.39, 0.6, 0.168, 1.31],
+      "drag_scale": 1.0,
+      "status": "ok",
+      "notes": "DCS common_bombs.lua"
+    },
+    "M117": {
+      "kind": "bomb",
+      "display": "M117 (750 lb GP, F-100D)",
+      "mass": 340.0,
+      "caliber": 0.411,
+      "cx_coeff": [1.0, 0.29, 0.71, 0.13, 1.28],
+      "drag_scale": 1.0,
+      "status": "estimated",
+      "notes": "F-100D 常用挂载；阻力曲线按 DCS 通用 GP 炸弹取，未对照实测弹道"
+    },
+    "Mk-82 Snakeye": {
+      "kind": "bomb",
+      "display": "Mk-82 Snakeye (HD)",
+      "mass": 249.5,
+      "caliber": 0.273,
+      "cx_coeff": [1.0, 0.29, 0.71, 0.14, 1.28],
+      "chute_open_delay": 0.2,
+      "chute_cx_factor": 15.0,
+      "chute_drag_area": 0.88,
+      "status": "estimated",
+      "notes": "CdA 0.88 m^2 calibrated in level flight against the F/A-18C CCIP (equivalent to cx_factor 15); the legacy multiplier 100 was 6x too draggy"
+    },
+    "Mk-82 AIR": {
+      "kind": "bomb",
+      "display": "Mk-82 AIR (ballute HD)",
+      "mass": 242.0,
+      "caliber": 0.273,
+      "cx_coeff": [1.0, 0.29, 0.71, 0.14, 1.28],
+      "chute_open_delay": 0.2,
+      "chute_cx_factor": 15.0,
+      "chute_drag_area": 0.88,
+      "status": "estimated",
+      "notes": "same CdA as the Snakeye until the ballute is measured separately"
+    },
+    "SAMP-400 LD": {
+      "kind": "bomb",
+      "display": "SAMP-400 LD",
+      "mass": 360.0,
+      "caliber": 0.403,
+      "cx_coeff": [1.0, 0.29, 0.71, 0.13, 1.28],
+      "drag_scale": 0.9223,
+      "status": "validated",
+      "notes": "drag_scale reproduces the 8 m mean impact error fit (24 DCS-Export trajectories)"
+    },
+    "SAMP-250 LD": {
+      "kind": "bomb",
+      "display": "SAMP-250 LD",
+      "mass": 245.0,
+      "caliber": 0.324,
+      "cx_coeff": [1.0, 0.29, 0.71, 0.14, 1.28],
+      "drag_scale": 0.9223,
+      "status": "estimated",
+      "notes": "same drag_scale as SAMP-400 LD until validated"
+    },
+    "SAMP-125 LD": {
+      "kind": "bomb",
+      "display": "SAMP-125 LD",
+      "mass": 120.0,
+      "caliber": 0.198,
+      "cx_coeff": [1.0, 0.32, 0.71, 0.15, 1.28],
+      "drag_scale": 0.9223,
+      "status": "estimated",
+      "notes": "same drag_scale as SAMP-400 LD until validated"
+    },
+    "SAMP-400 HD": {
+      "kind": "bomb",
+      "display": "SAMP-400 HD (chute)",
+      "mass": 395.0,
+      "caliber": 0.403,
+      "cx_coeff": [1.0, 0.29, 0.71, 0.14, 1.28],
+      "chute_open_delay": 0.3,
+      "chute_cx_factor": 300.0,
+      "chute_drag_area": 5.0,
+      "status": "calibrated",
+      "notes": "CdA 5.0 m^2 measured 2026-11-29 with active pause at 540 kt / 10 deg dive / 450 ft (predicted 383 m / 5.24 s); the legacy multiplier 300 gave 84 m / 24.7 s and was far too draggy"
+    },
+    "SAMP-250 HD": {
+      "kind": "bomb",
+      "display": "SAMP-250 HD (chute)",
+      "mass": 269.0,
+      "caliber": 0.324,
+      "cx_coeff": [1.0, 0.29, 0.71, 0.14, 1.28],
+      "chute_open_delay": 0.3,
+      "chute_cx_factor": 300.0,
+      "chute_drag_area": 5.0,
+      "status": "estimated",
+      "notes": "same canopy as the SAMP-400 HD (5.0 m^2) assumed, not measured"
+    },
+    "M39A2 20mm": {
+      "kind": "gun",
+      "display": "M39A2 20 mm (F-5E, F-100D)",
+      "mass": 0.1,
+      "caliber": 0.020,
+      "cx_coeff": [0.30, 0.42, 1.0, 0.30, 1.0],
+      "muzzle_velocity": 1030.0,
+      "bore_offset_m": 2.0,
+      "status": "uncalibrated",
+      "notes": "projectile mass / Cd estimated"
+    },
+    "M61A1 20mm": {
+      "kind": "gun",
+      "display": "M61A1 20 mm (F-4E)",
+      "mass": 0.1,
+      "caliber": 0.020,
+      "cx_coeff": [0.30, 0.42, 1.0, 0.30, 1.0],
+      "muzzle_velocity": 1030.0,
+      "bore_offset_m": 2.0,
+      "status": "uncalibrated",
+      "notes": "projectile mass / Cd estimated"
+    },
+    "DEFA 552 30mm": {
+      "kind": "gun",
+      "display": "DEFA 552 30 mm (Mirage F1)",
+      "mass": 0.275,
+      "caliber": 0.030,
+      "cx_coeff": [0.30, 0.42, 1.0, 0.30, 1.0],
+      "muzzle_velocity": 815.0,
+      "bore_offset_m": 2.5,
+      "status": "uncalibrated",
+      "notes": "projectile mass / Cd estimated"
+    },
+    "Hydra 70 M151": {
+      "kind": "rocket",
+      "display": "Hydra 70 M151 (2.75 in)",
+      "mass": 10.4,
+      "caliber": 0.070,
+      "cx_coeff": [1.0, 1.5, 0.68, 0.7, 1.75],
+      "burn_time": 1.1,
+      "burn_dv": 250.0,
+      "status": "uncalibrated",
+      "notes": "burn_dv must be calibrated against the DCS manual"
+    },
+    "Mk 4 FFAR": {
+      "kind": "rocket",
+      "display": "Mk 4 FFAR (2.75 in)",
+      "mass": 8.0,
+      "caliber": 0.070,
+      "cx_coeff": [0.4, 0.89, 0.78, 0.22, 1.83],
+      "burn_time": 1.6,
+      "burn_dv": 220.0,
+      "status": "uncalibrated"
+    },
+    "SNEB-68": {
+      "kind": "rocket",
+      "display": "SNEB type 251 (68 mm)",
+      "mass": 4.31,
+      "caliber": 0.068,
+      "cx_coeff": [0.4, 0.89, 0.78, 0.22, 1.83],
+      "burn_time": 0.8,
+      "burn_dv": 200.0,
+      "status": "uncalibrated"
+    },
+    "S-5KO": {
+      "kind": "rocket",
+      "display": "S-5KO (57 mm)",
+      "mass": 4.46,
+      "caliber": 0.057,
+      "cx_coeff": [1.0, 1.27, 0.67, 0.45, 2.08],
+      "burn_time": 0.78,
+      "burn_dv": 180.0,
+      "status": "uncalibrated"
+    }
+  }
+}

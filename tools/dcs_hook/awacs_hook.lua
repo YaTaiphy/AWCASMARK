@@ -60,9 +60,11 @@ local function openFile(mode)
     if ok and f then
         file = f
         if mode == 'a' then
-            -- 追加模式下先量一下已有体积，保证 1 MB 上限仍然有效
-            local pos = file:seek('end')
-            bytesWritten = pos or 0
+            -- 追加模式下先量一下已有体积，保证 1 MB 上限仍然有效。
+            -- 注意：DCS 的 hook 环境里 io 是被裁剪过的，file:seek 不一定存在，
+            -- 这里必须 pcall 包住（否则整个钩子在这一行就断了，预警数据全无）。
+            local okSeek, pos = pcall(function() return file:seek('end') end)
+            bytesWritten = (okSeek and pos) or 0
         end
     else
         file = nil

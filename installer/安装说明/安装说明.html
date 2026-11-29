@@ -25,10 +25,10 @@
 <body>
 
 <h1>AWCSMARK 安装说明</h1>
-<p class="muted">版本 4.3.2 · .NET WinForms 版 · 2026-11</p>
+<p class="muted">版本 4.3.3 · .NET WinForms 版 · 2026-11</p>
 
 <div class="ok">
-  这个文件夹里有两样东西：<code>AWCSMARK_Setup_v4.3.2.exe</code>（一键安装程序）和
+  这个文件夹里有两样东西：<code>AWCSMARK_Setup_v4.3.3.exe</code>（一键安装程序）和
   <code>安装说明</code>（本文档 + 需要手工复制的 Lua 脚本）。
 </div>
 
@@ -44,7 +44,7 @@
 
 <h2>二、一键安装（推荐）</h2>
 <ol>
-  <li>双击 <code>AWCSMARK_Setup_v4.3.2.exe</code>。</li>
+  <li>双击 <code>AWCSMARK_Setup_v4.3.3.exe</code>。</li>
   <li>看到 <b>✓ 已检测到 .NET 9 桌面运行时</b> 才能继续；否则先点“下载 .NET 9 桌面运行时”。</li>
   <li>确认安装位置（默认 <code>%LOCALAPPDATA%\Programs\AWCSMARK</code>，不需要管理员权限）。</li>
   <li>按需勾选：
@@ -106,7 +106,7 @@ local selfMILSIGHTlfs=require('lfs');pcall(function() dofile(selfMILSIGHTlfs.wri
 <h2>五、CCIP 辅助投弹（投弹页）</h2>
 <p>主界面左上角勾选 <b>投弹</b>，雷达区会整块换成 CCIP 页（雷达仍在后台收报文，取消勾选就切回来）。</p>
 <ol>
-  <li>在「武器」里选炸弹（下拉里标了状态：已验证 / 已标定 / 估算 / 未标定）。</li>
+  <li>在「武器」里选炸弹（下拉里标了状态：已验证 / 已标定 / 估算 / 未标定）；F-100D 的 M117 也在列表里（估算）。</li>
   <li>填 <b>FOV</b>（水平视角，单位度，常用 60）。</li>
   <li>点 <b>开始</b>：程序开始监听 <code>UDP 42700</code>，在 DCS 画面上叠加落点准星；按钮变成 <b>停止</b>。</li>
   <li>点 <b>停止</b>：关闭监听和叠加层，准星消失。</li>
@@ -121,10 +121,10 @@ local selfMILSIGHTlfs=require('lfs');pcall(function() dofile(selfMILSIGHTlfs.wri
 
 <h3>装了投弹脚本后，Tacview 不录了 / 预警机标点没数据</h3>
 <p>原因是 DCS 的 <code>Export.lua</code> 里所有脚本共用一套 <code>LuaExportStart</code> / <code>LuaExportAfterNextFrame</code> /
-<code>LuaExportStop</code> 回调，后加载的脚本会覆盖前面的。4.3.2 起 <code>MilSightExport.lua</code> 会**串联**已有回调，
+<code>LuaExportStop</code> 回调，后加载的脚本会覆盖前面的。4.3.3 起 <code>MilSightExport.lua</code> 会**串联**已有回调，
 安装器也会把 <code>Export.lua</code> 里重复的挂载行去重。</p>
 <ul>
-  <li>升级到 4.3.2 后重新运行安装程序（勾「写入 DCS 钩子脚本」），它会自动修好并备份 <code>.bak</code>；</li>
+  <li>升级到 4.3.3 后重新运行安装程序（勾「写入 DCS 钩子脚本」），它会自动修好并备份 <code>.bak</code>；</li>
   <li>然后<b>完全重启 DCS</b>；</li>
   <li>如果你手工改过 <code>Export.lua</code>，确保 MilSight 那一行只出现一次。</li>
 </ul>
