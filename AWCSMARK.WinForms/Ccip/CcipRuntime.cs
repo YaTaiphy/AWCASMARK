@@ -28,6 +28,9 @@ public sealed class CcipRuntime : IDisposable
     /// <summary>MilSightExport.lua 的固定端口。</summary>
     public const int Port = 42700;
 
+    /// <summary>帧龄外推上限：超过这个值只按这个值推，避免旧帧被推飞。</summary>
+    private const double MaxExtrapolationSeconds = 0.25;
+
     private readonly AppConfig _config;
     private readonly object _sync = new();
 
@@ -63,7 +66,7 @@ public sealed class CcipRuntime : IDisposable
     /// <summary>叠加层（测试/诊断用；正常由 Start/Stop 管理）。</summary>
     public CcipOverlay Overlay => _overlay;
 
-    /// <summary>开始：开 42700 监听、建叠加层、起 30 Hz 定时器。</summary>
+    /// <summary>开始：开 42700 监听、建叠加层、起 60 Hz 定时器。</summary>
     public void Start(Weapon weapon, double fovDeg)
     {
         if (_disposed) throw new ObjectDisposedException(nameof(CcipRuntime));
@@ -101,7 +104,7 @@ public sealed class CcipRuntime : IDisposable
             _warning = true;
         }
 
-        _timer = new System.Windows.Forms.Timer { Interval = 33 };
+        _timer = new System.Windows.Forms.Timer { Interval = 16 };
         _timer.Tick += (_, _) => Tick();
         _timer.Start();
 
@@ -232,8 +235,17 @@ public sealed class CcipRuntime : IDisposable
 
         bool attached = _overlay != null && _overlay.FollowDcs();
 
-        // 相机 + 当前 FOV：每帧都算一次，页面上的「当前 FOV」才能实时跟着视角变
-        CcipCamera camera = state != null ? CcipCamera.FromState(state, _fovDeg) : null;
+        // 帧龄外推：导出 + 定时器合起来有 10~30 ms 延迟，用速度把位置和机载相机往前推。
+        // 只推位置，不改姿态/速度；超过 250 ms 的旧帧只按 250 ms 推，避免过度外推。
+        AircraftState solveState = state;
+        if (state != null)
+        {
+            double age = Math.Min(state.AgeSeconds, MaxExtrapolationSeconds);
+            if (age > 0.001) solveState = state.Extrapolate(age);
+        }
+
+        // 相机 + 当前 FOV：用外推后的状态，页面上的「当前 FOV」实时跟着视角变
+        CcipCamera camera = solveState != null ? CcipCamera.FromState(solveState, _fovDeg) : null;
         if (camera != null && (camera.Source == "export" || camera.Source == "manual"))
         {
             _liveFov = camera.FovDeg;
@@ -263,7 +275,7 @@ public sealed class CcipRuntime : IDisposable
             return;
         }
 
-        CcipSolution solution = CcipSolver.Solve(state, _weapon, terrain);
+        CcipSolution solution = CcipSolver.Solve(solveState, _weapon, terrain);
         _warning = solution != null && !solution.Valid;
 
         if (solution == null || !solution.Valid)

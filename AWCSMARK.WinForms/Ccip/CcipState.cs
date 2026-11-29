@@ -39,6 +39,21 @@ public sealed class AircraftState
     public double AgeSeconds => (DateTime.UtcNow - ReceivedAt).TotalSeconds;
 
     /// <summary>
+    /// 按速度外推 <paramref name="seconds"/> 秒：只平移位置和机载相机，姿态/速度不变。
+    /// 用于补偿「导出帧率 + 定时器」带来的帧龄（10~30 ms）。
+    /// </summary>
+    public AircraftState Extrapolate(double seconds)
+    {
+        if (!(seconds > 0.0)) return this;
+
+        var copy = (AircraftState)MemberwiseClone();
+        Vec3 delta = Vel * seconds;
+        copy.Pos = Pos + delta;
+        if (CamPos.HasValue) copy.CamPos = CamPos.Value + delta;
+        return copy;
+    }
+
+    /// <summary>
     /// 机体系 + 来源。默认 Euler（pitch/bank/heading 有文档、有单测），
     /// 只有矩阵通过单位长度 / 正交 / 航迹角校验才用矩阵。
     /// </summary>

@@ -137,6 +137,10 @@ internal static class Program
             overlay.UpdatePipper(400 + (i % 60), 300 + (i % 40), "10 mil  3000 m  2.0s");
         }
         sw.Stop();
+        var st = new AircraftState { Pos = new Vec3(0.0, 0.0, 0.0), Vel = new Vec3(100.0, 0.0, 0.0),
+            ReceivedAt = DateTime.UtcNow.AddSeconds(-0.05) };
+        var ex = st.Extrapolate(0.05);
+        Diag.AppendLine("extrapolate_dx=" + (ex.Pos.X - st.Pos.X).ToString("F2", CultureInfo.InvariantCulture));
         Diag.AppendLine("overlay_update_avg_ms=" +
             (sw.Elapsed.TotalMilliseconds / 100.0).ToString("F2", CultureInfo.InvariantCulture));
     }

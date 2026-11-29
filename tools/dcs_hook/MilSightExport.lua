@@ -10,7 +10,7 @@
 --   MSA,<type name>                                when the aircraft changes / every 5 s
 --   MS,<seq>,<t>,<x>,<y>,<z>,<vx>,<vy>,<vz>,
 --      <pitch>,<bank>,<heading>,<msl>,<agl>,<ground>,
---      <fx>,<fy>,<fz>,<ux>,<uy>,<uz>,<rx>,<ry>,<rz> 30 Hz
+--      <fx>,<fy>,<fz>,<ux>,<uy>,<uz>,<rx>,<ry>,<rz> 60 Hz
 --   MST,<seq>,<x1>,<z1>,<h1>,...                   4 Hz terrain strip
 --
 -- Empty field = the value could not be read this frame. Never filled in with a guess.
@@ -34,7 +34,7 @@ local prevLuaExportStop = LuaExportStop
 local SCRIPT_VERSION = "0.1.1"
 local UDP_HOST = "127.0.0.1"
 local UDP_PORT = 42700
-local STATE_HZ = 30
+local STATE_HZ = 60
 local STRIP_HZ = 4
 local STRIP_POINTS = 8
 local STRIP_STEP = 250
