@@ -6,8 +6,8 @@ namespace AWCSMARK.Ccip;
 /// 相机模型与世界→屏幕投影（对应 <c>milsight.camera.Camera</c>）。
 /// <para>
 /// 位姿来自 DCS 的 <c>LoGetCameraPosition</c>（p = 位置, x = 前, y = 上, z = 右，米）。
-/// 本产品不使用游戏给出的 FOV：一律用界面手填的水平 FOV，位姿缺失就不可用，
-/// 绝不凭空编一个相机。
+/// FOV 优先用游戏导出的值（<see cref="AircraftState.CamFov"/>，Lua 侧已把弧度归一成度），
+/// 缺失或超出合理范围时退回界面手填值；位姿缺失就不可用，绝不凭空编一个相机。
 /// </para>
 /// </summary>
 public sealed class CcipCamera
@@ -17,9 +17,9 @@ public sealed class CcipCamera
     public Vec3 Up = new Vec3(0.0, 1.0, 0.0);
     public Vec3 Right = new Vec3(0.0, 0.0, 1.0);
     public double FovDeg;
-    /// <summary>FovDeg 按水平视角解释（手填值总是水平）。</summary>
+    /// <summary>FovDeg 按水平视角解释。</summary>
     public bool FovIsHorizontal = true;
-    /// <summary>manual = 位姿来自游戏 + 手填 FOV；none = 没有位姿。</summary>
+    /// <summary>export = 用游戏导出的 FOV；manual = 用界面手填；none = 没有位姿。</summary>
     public string Source = "none";
 
     /// <summary>
@@ -40,8 +40,9 @@ public sealed class CcipCamera
     }
 
     /// <summary>
-    /// 从导出的相机字段建相机：位姿（CamPos/CamFwd/CamUp/CamRight）必须有，
-    /// FOV 只用 <paramref name="manualFovDeg"/>。位姿缺失 → <see cref="Source"/> = "none"。
+    /// 从导出的相机字段建相机：位姿（CamPos/CamFwd/CamUp/CamRight）必须有。
+    /// FOV 优先取导出的 <see cref="AircraftState.CamFov"/>（10°~170° 才认），
+    /// 否则用 <paramref name="manualFovDeg"/> 兜底。位姿缺失 → <see cref="Source"/> = "none"。
     /// </summary>
     public static CcipCamera FromState(AircraftState state, double manualFovDeg)
     {
@@ -64,6 +65,14 @@ public sealed class CcipCamera
         camera.Up = state.CamUp.Value.Normalized();
         camera.Right = state.CamRight.Value.Normalized();
         camera.Source = "manual";
+
+        // 游戏导出的 FOV 优先（Lua 侧已按水平视角、度为单位归一化）
+        double? exported = state.CamFov;
+        if (exported.HasValue && exported.Value >= 10.0 && exported.Value <= 170.0)
+        {
+            camera.FovDeg = exported.Value;
+            camera.Source = "export";
+        }
         return camera;
     }
 

@@ -430,12 +430,22 @@ for pose_name, pose in POSES.items():
                 None if pose["cam_up"] is None else tuple(pose["cam_up"]),
                 None if pose["cam_right"] is None else tuple(pose["cam_right"]),
                 None if pose["cam_pos"] is None else tuple(pose["cam_pos"]),
-                None, manual_fov)
+                pose["cam_fov"], manual_fov)
             projections = []
             for point in PROJECT_POINTS:
                 result = cam.project(tuple(point), width, height)
                 projections.append(None if result is None
                                    else [float(result[0]), float(result[1])])
+            pose_ok = (pose["cam_pos"] is not None and pose["cam_fwd"] is not None
+                       and pose["cam_up"] is not None and pose["cam_right"] is not None)
+            export_ok = pose["cam_fov"] is not None and 10.0 <= pose["cam_fov"] <= 170.0
+            if pose_ok:
+                expected_source = "export" if export_ok else "manual"
+                expected_fov = pose["cam_fov"] if export_ok else manual_fov
+            else:
+                expected_source = "none"
+                expected_fov = manual_fov
+
             out["camera"].append({
                 "id": cam_id,
                 "pose": pose,
@@ -444,10 +454,10 @@ for pose_name, pose in POSES.items():
                 "height": height,
                 # C# 的 Source 只有 manual / none；Python 的 export-no-fov 等价于
                 # 「有位姿但 FOV 不可用」，在 C# 侧是 Source=manual 且 Usable=false。
-                "source": "none" if cam.source == "none" else "manual",
+                "source": expected_source,
                 "python_source": cam.source,
                 "usable": bool(cam.usable),
-                "fov": float(cam.fov_deg),
+                "fov": float(expected_fov),
                 "points": [list(p) for p in PROJECT_POINTS],
                 "projections": projections,
             })

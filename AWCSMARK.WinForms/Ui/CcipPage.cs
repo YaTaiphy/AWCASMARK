@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using AWCSMARK.Ccip;
 using AWCSMARK.Core;
 
@@ -58,7 +58,8 @@ public sealed class CcipPage : Control
         _fovBox = Theme.MakeTextBox();
         _fovBox.Text = "60";
         _fovBox.TextAlign = HorizontalAlignment.Center;
-        _fovUnit = Theme.MakeLabel("度（水平视角）", Theme.CaptionColor, 8.25f);
+        _fovUnit = Theme.MakeLabel("度（水平视角，手填兜底）", Theme.CaptionColor, 8.25f);
+        _fovBox.PlaceholderText = "兜底 FOV";
         _cameraGroup.Controls.Add(_fovLabel);
         _cameraGroup.Controls.Add(_fovBox);
         _cameraGroup.Controls.Add(_fovUnit);
@@ -138,7 +139,8 @@ public sealed class CcipPage : Control
     {
         get
         {
-            if (double.TryParse(_fovBox.Text.Trim(), NumberStyles.Float,
+            // 手填值只是兜底：开始后优先用游戏导出的 FOV（页面会显示「当前 xx°（导出）」）
+        if (double.TryParse(_fovBox.Text.Trim(), NumberStyles.Float,
                                 CultureInfo.InvariantCulture, out double value) &&
                 value >= 10.0 && value <= 170.0)
             {
@@ -216,6 +218,8 @@ public sealed class CcipPage : Control
         _startButton.Text = "开始";
         _fovBox.Enabled = true;
         _weaponCombo.Enabled = true;
+        _fovUnit.Text = "度（水平视角，手填兜底）";
+        _fovUnit.ForeColor = Theme.CaptionColor;
         _line1.Text = "已停止";
         _line1.ForeColor = Theme.TextColor;
         _line2.Text = "";
@@ -247,6 +251,23 @@ public sealed class CcipPage : Control
             : Theme.AccentGreen;
         _line2.Text = status.Line2 ?? "";
         _line2.ForeColor = Theme.CaptionColor;
+
+        // 相机分组里的「当前 FOV」实时刷新：导出值绿色，手填兜底灰色
+        if (status.Running)
+        {
+            if (status.FovDeg.HasValue)
+            {
+                bool exported = status.FovSource == "export";
+                _fovUnit.Text = string.Format(CultureInfo.InvariantCulture,
+                    "当前 {0:F1}°（{1}）", status.FovDeg.Value, exported ? "导出" : "手填");
+                _fovUnit.ForeColor = exported ? Theme.AccentGreen : Theme.CaptionColor;
+            }
+            else
+            {
+                _fovUnit.Text = "当前 FOV —（等待数据）";
+                _fovUnit.ForeColor = Theme.CaptionColor;
+            }
+        }
     }
 
     // =========================================================================
@@ -318,6 +339,8 @@ public sealed class CcipPage : Control
         }
     }
 }
+
+
 
 
 

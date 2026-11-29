@@ -13,6 +13,10 @@ public sealed class CcipStatus
     public string Line1 = "";
     public string Line2 = "";
     public bool Warning;
+    /// <summary>当前实际用于投影的 FOV（导出值优先，缺失时是手填值）。</summary>
+    public double? FovDeg;
+    /// <summary>export = 游戏导出值；manual = 手填兜底。</summary>
+    public string FovSource = "";
 }
 
 /// <summary>
@@ -42,6 +46,9 @@ public sealed class CcipRuntime : IDisposable
     private string _reason = "等待 DCS 数据（UDP 42700）…";
     private string _overlayNote = "";
     private bool _warning;
+    private double _liveFov;
+    private string _liveFovSource = "manual";
+    private bool _liveFovKnown;
 
     public CcipRuntime(AppConfig config)
     {
@@ -219,6 +226,21 @@ public sealed class CcipRuntime : IDisposable
         bool attached = _overlay != null && _overlay.FollowDcs();
         _overlay?.UpdatePipper(null, null, "");
 
+        // 相机 + 当前 FOV：每帧都算一次，页面上的「当前 FOV」才能实时跟着视角变
+        CcipCamera camera = state != null ? CcipCamera.FromState(state, _fovDeg) : null;
+        if (camera != null && (camera.Source == "export" || camera.Source == "manual"))
+        {
+            _liveFov = camera.FovDeg;
+            _liveFovSource = camera.Source;
+            _liveFovKnown = true;
+        }
+        else
+        {
+            _liveFov = _fovDeg;
+            _liveFovSource = "manual";
+            _liveFovKnown = false;
+        }
+
         if (state == null)
         {
             _reason = "等待 DCS 数据（UDP 42700）…";
@@ -259,13 +281,11 @@ public sealed class CcipRuntime : IDisposable
         _overlayNote = TerrainText(terrain);
         if (warns.Count > 0) _overlayNote += " · " + string.Join("；", warns);
 
-        CcipCamera camera = CcipCamera.FromState(state, _fovDeg);
-        if (!camera.Usable || _overlay == null)
+        if (camera == null || !camera.Usable || _overlay == null)
         {
             _overlayNote = "无相机位姿，无法投影到屏幕（页面仍显示 mil）";
             return;
         }
-
         if (_overlay.Width <= 0 || _overlay.Height <= 0)
         {
             _overlayNote = "叠加层未就绪";
@@ -322,6 +342,8 @@ public sealed class CcipRuntime : IDisposable
             Line1 = _running ? _reason : "未开始",
             Line2 = _running ? _overlayNote : "",
             Warning = _running && _warning,
+            FovDeg = _running && _liveFovKnown ? _liveFov : null,
+            FovSource = _running ? _liveFovSource : "",
         };
         try { StatusChanged?.Invoke(this, status); }
         catch (Exception ex) { Log.Error("CCIP 状态回调异常", ex); }

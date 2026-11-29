@@ -22,6 +22,9 @@ internal static class Program
     private static CcipRuntime _runtime;
     private static CcipStatus _lastStatus;
     private static int _frames;
+    private static double? _sendFov = 75;
+    private static CcipStatus _fovExportStatus;
+    private static CcipStatus _fovFallbackStatus;
 
     [STAThread]
     private static void Main(string[] args)
@@ -76,10 +79,19 @@ internal static class Program
         _runtime.StatusChanged += (_, status) => _lastStatus = status;
         _runtime.Start(mk82, 60.0);
 
-        string frame = BuildFrame();
         var sender = new System.Windows.Forms.Timer { Interval = 33 };
-        sender.Tick += (_, _) => SendFrame(frame);
+        sender.Tick += (_, _) => SendFrame(BuildFrame());
         sender.Start();
+
+        // 前 1.8 秒发带 FOV 的帧，之后发不带 FOV 的帧，验证「导出优先、手填兜底」
+        var phase = new System.Windows.Forms.Timer { Interval = 1800 };
+        phase.Tick += (_, _) =>
+        {
+            _fovExportStatus = _lastStatus;
+            _sendFov = null;
+            phase.Stop();
+        };
+        phase.Start();
 
         var shot = new System.Windows.Forms.Timer { Interval = 100 };
         int ticks = 0;
@@ -88,6 +100,7 @@ internal static class Program
             if (++ticks < 25) return;
             shot.Stop();
             sender.Stop();
+            _fovFallbackStatus = _lastStatus;
             Capture();
             _runtime.Stop();
             _fake.Close();
@@ -120,7 +133,7 @@ internal static class Program
             F(fx), F(fy), F(fz),
             F(ux), F(uy), F(uz),
             F(rx), F(ry), F(rz),
-            "60",
+            _sendFov.HasValue ? _sendFov.Value.ToString("F0", CultureInfo.InvariantCulture) : "",
         };
         return string.Join(",", parts);
     }
@@ -153,6 +166,8 @@ internal static class Program
         Diag.AppendLine("status.line1=" + (_lastStatus?.Line1));
         Diag.AppendLine("status.line2=" + (_lastStatus?.Line2));
         Diag.AppendLine("status.warning=" + (_lastStatus?.Warning));
+        Diag.AppendLine("fov_export=" + DescribeFov(_fovExportStatus));
+        Diag.AppendLine("fov_fallback=" + DescribeFov(_fovFallbackStatus));
 
         SaveWindow(_fake.Handle, "fake_dcs.png");
         if (overlay != null && overlay.Handle != IntPtr.Zero) SaveWindow(overlay.Handle, "overlay.png");
@@ -223,6 +238,7 @@ internal static class Program
         Diag.AppendLine("overlay_attached=" + attached);
         Diag.AppendLine("status1=" + GetProp(GetField(page, "_line1"), "Text"));
         Diag.AppendLine("status2=" + GetProp(GetField(page, "_line2"), "Text"));
+        Diag.AppendLine("fov_label=" + GetProp(GetField(page, "_fovUnit"), "Text"));
         Diag.AppendLine("button=" + GetProp(GetField(page, "_startButton"), "Text"));
         Diag.AppendLine("line2_bounds=" + GetProp(GetField(page, "_line2"), "Bounds"));
         Diag.AppendLine("button_bounds=" + GetProp(GetField(page, "_startButton"), "Bounds"));
@@ -235,6 +251,10 @@ internal static class Program
         Diag.AppendLine("after_close_running=" + GetProp(page, "Running"));
         _fake.Close();
     }
+
+    private static string DescribeFov(CcipStatus status) =>
+        status == null ? "null" : string.Format(CultureInfo.InvariantCulture,
+            "{0} / {1}", status.FovDeg?.ToString("F1", CultureInfo.InvariantCulture) ?? "-", status.FovSource);
 
     // =========================================================================
     // 工具

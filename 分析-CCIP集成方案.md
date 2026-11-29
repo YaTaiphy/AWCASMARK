@@ -1,4 +1,4 @@
-﻿# 分析：把 CCIP 辅助投弹集成进 AWCSMARK（.NET WinForms）
+# 分析：把 CCIP 辅助投弹集成进 AWCSMARK（.NET WinForms）
 
 > 结论：**可以集成，而且适合按“旁挂一个 DCS 导出脚本 + C# 重写运行时 + 独立「投弹」页 + 屏幕叠加层”的方式做**。
 > 不需要 vJoy、不需要改游戏文件、不需要逐机型标定；FOV 由用户填或从游戏读，炸弹类型由用户选。
@@ -310,3 +310,10 @@ milsight 用 Tk 的 `-transparentcolor` + `WS_EX_TRANSPARENT`（`overlay.py:1-19
 - `dotnet build -c Release` 0 error；对拍 1543 用例 0 失败（`AWCSMARK.WinForms/.verify/CcipParity`）。
 - 冒烟（`.verify/CcipSmoke`）：假 DCS 窗口 + 50 帧 MS 数据 → 叠加层贴住客户区、准星绘制、状态 `mil 464.3 | 斜距 3350 m | 飞行 18.9 s`，与 Python 参考值一致。
 - 未做：实机（真 DCS）验证；机炮/火箭标定。
+
+### 补充（4.3.4）：FOV 改为「导出优先」
+
+- 相机 FOV 不再只用界面手填：优先用 `MilSightExport.lua` 发来的第 37 字段（`LoGetCameraPosition` 的 fov 字段，或 `LoGetCameraFOV` / `LoGetFOV` / `LoGetViewAngle`，Lua 侧已归一化成度），
+  只有在缺失或超出 10°~170° 时才退回手填值。
+- 投弹页在运行中实时显示「当前 75.0°（导出）」/「当前 60.0°（手填）」，旁边就是兜底输入框。
+- 对拍已同步：`CcipParity` 的 72 条相机用例改为「导出优先」语义，1543 条全过。

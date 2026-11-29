@@ -95,7 +95,7 @@ dotnet build .verify\LeadSmoke\LeadSmoke.csproj -c Release
 ## 打包成安装程序
 
 ```powershell
-# 一次产出：dist\AWCSMARK_Setup_v4.3.3.exe + dist\安装说明\（lua + 使用说明）
+# 一次产出：dist\AWCSMARK_Setup_v4.3.4.exe + dist\安装说明\（lua + 使用说明）
 powershell -ExecutionPolicy Bypass -File ..\tools\build-winforms-setup.ps1
 ```
 
@@ -110,14 +110,14 @@ powershell -ExecutionPolicy Bypass -File ..\tools\build-winforms-setup.ps1
 静默安装（自测，不动真实存档）：
 
 ```powershell
-dist\AWCSMARK_Setup_v4.3.3.exe --silent --dir="%TEMP%\awc" --saved-games="%TEMP%\sg" --dcs="%TEMP%\dcs" --no-shortcut --jester
+dist\AWCSMARK_Setup_v4.3.4.exe --silent --dir="%TEMP%\awc" --saved-games="%TEMP%\sg" --dcs="%TEMP%\dcs" --no-shortcut --jester
 ```
 
 ## CCIP 辅助投弹（4.3 新增）
 
 左上角多一个「投弹」复选框，勾上后雷达区整块换成 CCIP 页（雷达仍在后台收报文）：
 
-- 选炸弹（`Ccip/weapons.json`，带 validated/calibrated/estimated/uncalibrated 状态）、填 **FOV**（水平视角，只用手填值）、点 **开始**。
+- 选炸弹（`Ccip/weapons.json`，带 validated/calibrated/estimated/uncalibrated 状态）、点 **开始**（FOV 优先用游戏导出值，页面填的是缺失时的兜底；运行中会实时显示「当前 xx°（导出/手填）」）。
 - 运行时监听 `UDP 42700`（`MilSightExport.lua`），解算落点并在 DCS 画面上画准星（透明、置顶、点击穿透）；点 **停止** 立即关闭监听和叠加层。
 - **DCS 必须窗口化 / 无边框全屏**，独占全屏看不到叠加层。
 - 弹道模型与参数来自 MilSight（SAMP-400 LD 经 24 条真实弹道验证，落点平均误差 8 m）；机炮/火箭保留在列表里但标「未标定」。
@@ -130,17 +130,17 @@ local selfMILSIGHTlfs=require('lfs');pcall(function() dofile(selfMILSIGHTlfs.wri
 
 移植的数值一致性用 `.verify/CcipParity` 对拍（1543 个用例，落点/mil/tof 误差 0）。
 
-## 内存（4.3.3）
+## 内存（4.3.4）
 
 - 运行中：开始后内存会从 ~16 MB 涨到 **约 34 MB 专用内存 / 88 MB 工作集** 后稳定（雷达 + 数百目标 + 10 Hz 刷新）。
-- 停止后：会做一次压缩 GC，专用内存回落到 ~16 MB（4.3.3 起）。
+- 停止后：会做一次压缩 GC，专用内存回落到 ~16 MB（4.3.4 起）。
 - 体检日志：运行中每 5 分钟往 `logs\app.log` 写一行
   `[mem] priv=33.7MB ws=88.1MB heap=0.7MB dict=47/0 gdi=88 hnd=442 thr=7`，
   长时间挂机后看这几项就能区分托管堆 / 原生 / 字典 / 句柄哪一类在涨。
 - 已修：雷达每条文字都 `new StringFormat(StringFormat.GenericTypographic)` 导致每帧漏一个 GDI+ 原生对象。
 ### CCIP 导出脚本与 Tacview/预警共存
 
-`MilSightExport.lua` 在 4.3.3 起会**串联**已有的 `LuaExportStart/AfterNextFrame/Stop`（Tacview、AWCSMARK 都在这个链上），
+`MilSightExport.lua` 在 4.3.4 起会**串联**已有的 `LuaExportStart/AfterNextFrame/Stop`（Tacview、AWCSMARK 都在这个链上），
 并且带重复加载守卫；安装器还会把 `Export.lua` 里重复的挂载行去重。所以：
 - 不再需要关心它放在 `Export.lua` 的哪一行；
 - 手工装脚本时也**必须**做同样的串联，否则放最后的脚本会顶掉前面所有导出。
