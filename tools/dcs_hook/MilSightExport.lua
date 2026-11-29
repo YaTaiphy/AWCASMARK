@@ -142,6 +142,10 @@ local function detect_apis()
         "LoGetAltitudeAboveSeaLevel", "LoGetAltitudeAboveGroundLevel",
         "LoGetADIPitchBankYaw", "LoGetModelTime",
         "LoGetCameraPosition", "LoGetCameraFOV", "LoGetFOV", "LoGetViewAngle",
+        -- DCS 的 Export.lua 示例里提到过这几个（"SFL test build"）：
+        -- LoCreateCameraRequest() 会返回当前相机的 request 表，里面带 fov。
+        -- 公开版不一定有，所以只探测、不依赖。
+        "LoCreateCameraRequest", "LoForceCamera", "LoGetUserBookmarks",
     }
     local have = {}
     for _, name in ipairs(names) do
@@ -260,6 +264,16 @@ local function read_camera()
         if fn then
             local vok, value = pcall(fn)
             if vok then fov = normalize_fov(value) end
+        end
+    end
+
+    -- 最后的候选：DCS 自带的 LoCreateCameraRequest()（示例里用于“从当前相机建请求”），
+    -- 返回表里有 fov（度）。公开版可能没有这个函数，pcall 兜住。
+    if not fov and type(LoCreateCameraRequest) == "function" then
+        local rok, req = pcall(LoCreateCameraRequest)
+        if rok and type(req) == "table" then
+            fov = normalize_fov(req.fov)
+            if fov then _fov_source = "LoCreateCameraRequest" end
         end
     end
 
