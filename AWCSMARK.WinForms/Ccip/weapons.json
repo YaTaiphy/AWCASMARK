@@ -410,6 +410,188 @@
       },
       "status": "estimated",
       "notes": "DCS ballistics_db + 子弹药按质心近似（无散布）"
+    },
+    "BLG-66 AC": {
+      "kind": "bomb",
+      "display": "BLG-66 Belouga AC (151 x HEAT)",
+      "mass": 300.0,
+      "caliber": 0.36,
+      "cd": 0.168,
+      "area": 0.10178760197630929,
+      "cx": [
+        1.0,
+        0.39,
+        0.6,
+        0.168,
+        1.31
+      ],
+      "chute_open_delay": 0.1,
+      "chute_cut_time": 1.0,
+      "chute_diam": 1.4,
+      "chute_cx": 3.0,
+      "cluster": {
+        "open_delay": 1.16,
+        "count": 151,
+        "first_count": 8,
+        "interval": 0.08,
+        "batches": 19,
+        "mass": 1.2,
+        "caliber": 0.066,
+        "cx": [
+          1.0,
+          0.39,
+          0.6,
+          0.168,
+          1.31
+        ],
+        "chute_open_delay": 0.05,
+        "chute_cut_time": 9999.0,
+        "chute_diam": 0.4,
+        "chute_cx": 1.0
+      },
+      "status": "ok",
+      "notes": "DCS cluster_bombs.lua BLG66_AC_CLUSTER；首颗子弹药近似"
+    },
+    "BLG-66 EG": {
+      "kind": "bomb",
+      "display": "BLG-66 Belouga EG (151 x HE/Frag)",
+      "mass": 300.0,
+      "caliber": 0.36,
+      "cd": 0.168,
+      "area": 0.10178760197630929,
+      "cx": [
+        1.0,
+        0.39,
+        0.6,
+        0.168,
+        1.31
+      ],
+      "chute_open_delay": 0.1,
+      "chute_cut_time": 1.0,
+      "chute_diam": 1.4,
+      "chute_cx": 3.0,
+      "cluster": {
+        "open_delay": 1.16,
+        "count": 151,
+        "first_count": 8,
+        "interval": 0.08,
+        "batches": 19,
+        "mass": 1.2,
+        "caliber": 0.066,
+        "cx": [
+          1.0,
+          0.39,
+          0.6,
+          0.168,
+          1.31
+        ],
+        "chute_open_delay": 0.05,
+        "chute_cut_time": 9999.0,
+        "chute_diam": 0.4,
+        "chute_cx": 1.0
+      },
+      "status": "ok",
+      "notes": "DCS cluster_bombs.lua BLG66_AC_CLUSTER；首颗子弹药近似"
+    },
+    "BAT-120": {
+      "kind": "bomb",
+      "display": "BAT-120 ABL (34 kg, chute retarded)",
+      "mass": 34.0,
+      "caliber": 0.12,
+      "cd": 0.108,
+      "area": 0.00869,
+      "cx": [
+        1.0,
+        0.82,
+        0.65,
+        0.142,
+        2.11
+      ],
+      "chute_open_delay": 0.5,
+      "chute_cx_factor": 800.0,
+      "status": "ok",
+      "notes": "DCS common_bombs.lua BAT_120（减速伞，不切伞）"
+    },
+    "BAP-100": {
+      "kind": "bomb",
+      "display": "BAP-100 (anti-runway, chute + booster)",
+      "mass": 32.5,
+      "caliber": 0.1,
+      "cd": 0.3,
+      "area": 0.02,
+      "cx": [
+        1.0,
+        0.82,
+        0.65,
+        0.142,
+        2.11
+      ],
+      "chute_open_delay": 0.5,
+      "chute_cx_factor": 1200.0,
+      "chute_cut_time": 3.75,
+      "rocket_fuel_mass": 8.0,
+      "rocket_impulse": 130.0,
+      "rocket_work_time": 0.3,
+      "booster_delay": 3.75,
+      "status": "estimated",
+      "notes": "DCS common_bombs.lua BAP_100；助推按切伞后启动（当前按 t=0 起算，近似）"
+    },
+    "SNEB-68 Type 251": {
+      "kind": "rocket",
+      "mass": 4.31,
+      "caliber": 0.07,
+      "rocket_fuel_mass": 1.485,
+      "rocket_impulse": 230.0,
+      "rocket_work_time": 0.8,
+      "cx": [
+        0.4,
+        0.89,
+        0.78,
+        0.22,
+        1.83
+      ],
+      "launcher_key": "MATRA F1",
+      "status": "estimated",
+      "notes": "DCS rockets.lua SNEB-68（MATRA F1 吊舱）；点质量火箭，无阻力项",
+      "display": "SNEB-68 Type 251 F1B HE"
+    },
+    "SNEB-68 Type 253": {
+      "kind": "rocket",
+      "mass": 4.31,
+      "caliber": 0.07,
+      "rocket_fuel_mass": 1.485,
+      "rocket_impulse": 230.0,
+      "rocket_work_time": 0.8,
+      "cx": [
+        0.4,
+        0.89,
+        0.78,
+        0.22,
+        1.83
+      ],
+      "launcher_key": "MATRA F1",
+      "status": "estimated",
+      "notes": "DCS rockets.lua SNEB-68（MATRA F1 吊舱）；点质量火箭，无阻力项",
+      "display": "SNEB-68 Type 253 F1B HEAT"
+    },
+    "SNEB-68 Type 256": {
+      "kind": "rocket",
+      "mass": 4.31,
+      "caliber": 0.07,
+      "rocket_fuel_mass": 1.485,
+      "rocket_impulse": 230.0,
+      "rocket_work_time": 0.8,
+      "cx": [
+        0.4,
+        0.89,
+        0.78,
+        0.22,
+        1.83
+      ],
+      "launcher_key": "MATRA F1",
+      "status": "estimated",
+      "notes": "DCS rockets.lua SNEB-68（MATRA F1 吊舱）；点质量火箭，无阻力项",
+      "display": "SNEB-68 Type 256 F1B HE/Frag"
     }
   }
 }

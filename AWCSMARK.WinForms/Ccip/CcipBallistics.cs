@@ -122,6 +122,11 @@ public static class CcipBallistics
         double chuteFactor = weapon.ChuteCxFactor > 1.0 ? weapon.ChuteCxFactor : 1.0;
         double chuteCut = weapon.ChuteCutTime > 0.0 ? weapon.ChuteCutTime : double.PositiveInfinity;
         double chuteCda = weapon.ChuteDragArea;
+        if (chuteCda <= 0.0 && weapon.ChuteCx > 0.0 && weapon.ChuteDiam > 0.0)
+        {
+            chuteCda = weapon.ChuteCx * Math.PI / 4.0 * weapon.ChuteDiam * weapon.ChuteDiam;
+        }
+        double boosterDelay = weapon.BoosterDelay > 0.0 ? weapon.BoosterDelay : 0.0;
 
         double fuelMass = weapon.RocketFuelMass > 0.0 ? weapon.RocketFuelMass : 0.0;
         double workTime = weapon.RocketWorkTime > 0.0 ? weapon.RocketWorkTime : 0.0;
@@ -142,8 +147,10 @@ public static class CcipBallistics
         double BodyMass(double t)
         {
             if (fuelMass <= 0.0 || workTime <= 0.0) return mass0;
-            if (t >= workTime) return mass0 - fuelMass;
-            return mass0 - fuelMass * (t / workTime);
+            double burn = t - boosterDelay;
+            if (burn <= 0.0) return mass0;
+            if (burn >= workTime) return mass0 - fuelMass;
+            return mass0 - fuelMass * (burn / workTime);
         }
 
         Vec3 Accel(Vec3 p, Vec3 v, double t)
@@ -198,6 +205,16 @@ public static class CcipBallistics
                     if (chuteCda > 0.0) cda += chuteCda;
                     else cda *= chuteFactor;
                 }
+                // 集束弹：子弹药自己的伞（BLG-66 的 0.4 m 伞，永不切）
+                if (cluster != null && cluster.Mass > 0.0 && cluster.ChuteDiam > 0.0 &&
+                    t >= cluster.OpenDelay + cluster.ChuteOpenDelay)
+                {
+                    double childAge = t - (cluster.OpenDelay + cluster.ChuteOpenDelay);
+                    if (cluster.ChuteCutTime <= 0.0 || childAge < cluster.ChuteCutTime)
+                    {
+                        cda += cluster.ChuteCx * Math.PI / 4.0 * cluster.ChuteDiam * cluster.ChuteDiam;
+                    }
+                }
 
                 double k = 0.5 * rho * spd * cda / bodyMass;
                 ax -= k * vrel.X;
@@ -206,7 +223,7 @@ public static class CcipBallistics
                 if (mach > result.MaxMach) result.MaxMach = mach;
             }
 
-            if (thrust > 0.0 && t < workTime)
+            if (thrust > 0.0 && t >= boosterDelay && t < boosterDelay + workTime)
             {
                 Vec3 dir = vrel.Length > 1e-6 ? vrel * (1.0 / vrel.Length) : new Vec3(0.0, 1.0, 0.0);
                 ax += dir.X * thrust / m;

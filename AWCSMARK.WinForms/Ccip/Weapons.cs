@@ -53,6 +53,13 @@ public sealed class Weapon
     public double RocketFuelMass;
     public double RocketImpulse;
     public double RocketWorkTime;
+    /// <summary>发射架键（对应 launcher_profiles.json 的 launcher_key / 挂载 CLSID 片段）。</summary>
+    public string LauncherKey = "";
+    /// <summary>减速伞直径 m / 伞的 Cx（CdA = Cx·π/4·diam²）。</summary>
+    public double ChuteDiam;
+    public double ChuteCx;
+    /// <summary>助推启动相对投放的延时 s（BAP-100 这类切伞后点火）。</summary>
+    public double BoosterDelay;
     /// <summary>集束弹子弹药（按质心近似，无散布）。</summary>
     public ClusterSpec Cluster;
 
@@ -70,10 +77,17 @@ public sealed class Weapon
 public sealed class ClusterSpec
 {
     public int Count;
+    public int FirstCount;
+    public int Batches;
+    public double Interval;
     public double OpenDelay;
     public double Mass;
     public double Caliber;
     public double[] Cx = { 1.0, 0.29, 0.71, 0.14, 1.28 };
+    public double ChuteOpenDelay;
+    public double ChuteCutTime = -1.0;
+    public double ChuteDiam;
+    public double ChuteCx;
 }
 
 /// <summary>
@@ -236,6 +250,10 @@ public static class WeaponDb
             ChuteCxFactor = GetDouble(item, "chute_cx_factor", 1.0),
             ChuteDragArea = GetDouble(item, "chute_drag_area", 0.0),
             ChuteCutTime = GetDouble(item, "chute_cut_time", -1.0),
+            ChuteDiam = GetDouble(item, "chute_diam", 0.0),
+            ChuteCx = GetDouble(item, "chute_cx", 0.0),
+            BoosterDelay = GetDouble(item, "booster_delay", 0.0),
+            LauncherKey = GetString(item, "launcher_key", ""),
             Cd = GetDouble(item, "cd", 0.0),
             AreaOverride = GetDouble(item, "area", 0.0),
             RocketFuelMass = GetDouble(item, "rocket_fuel_mass", 0.0),
@@ -256,10 +274,17 @@ public static class WeaponDb
             weapon.Cluster = new ClusterSpec
             {
                 Count = (int)GetDouble(cluster, "count", 0.0),
+                FirstCount = (int)GetDouble(cluster, "first_count", 0.0),
+                Batches = (int)GetDouble(cluster, "batches", 0.0),
+                Interval = GetDouble(cluster, "interval", 0.0),
                 OpenDelay = GetDouble(cluster, "open_delay", 0.0),
                 Mass = GetDouble(cluster, "mass", 0.0),
                 Caliber = GetDouble(cluster, "caliber", 0.0),
                 Cx = ReadCx(cluster, weapon.Cx),
+                ChuteOpenDelay = GetDouble(cluster, "chute_open_delay", 0.0),
+                ChuteCutTime = GetDouble(cluster, "chute_cut_time", -1.0),
+                ChuteDiam = GetDouble(cluster, "chute_diam", 0.0),
+                ChuteCx = GetDouble(cluster, "chute_cx", 0.0),
             };
         }
 

@@ -1,0 +1,1022 @@
+{
+ "profiles": {
+  "GENERIC_CENTERLINE_PROFILE": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": 0.0,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "generic",
+   "angle_source": "unmeasured",
+   "rail_source": "estimated"
+  },
+  "B8V20A_PROFILE": {
+   "tube_origin_body": [
+    -0.919745689631,
+    -0.601999092847,
+    0.058273637295
+   ],
+   "tube_pitch_deg": 1.0,
+   "tube_release_s": 1.8856565952301025,
+   "rail_exit": null,
+   "launcher_key": "B-8V20A",
+   "angle_source": "launcher_probe",
+   "rail_source": "launcher_probe"
+  },
+  "B8M1_PROFILE": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": 0.0,
+   "tube_release_s": 2.127188205718994,
+   "rail_exit": null,
+   "launcher_key": "B-8M1",
+   "angle_source": "unmeasured",
+   "rail_source": "launcher_probe"
+  },
+  "SU33_B8M1_PROFILE": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -1.49815,
+   "tube_release_s": 2.127188205718994,
+   "rail_exit": null,
+   "launcher_key": "B-8M1",
+   "angle_source": "launcher_probe",
+   "rail_source": "launcher_probe"
+  },
+  "SU25T_B8M1_PROFILE": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -3.0,
+   "tube_release_s": 2.127188205718994,
+   "rail_exit": null,
+   "launcher_key": "B-8M1",
+   "angle_source": "aircraft_definition",
+   "rail_source": "launcher_probe"
+  },
+  "SU25T_B13L_PROFILE": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -3.0,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "B-13L",
+   "angle_source": "aircraft_definition",
+   "rail_source": "estimated"
+  },
+  "SU25T_APU68_PROFILE": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -3.0,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "APU-68",
+   "angle_source": "aircraft_definition",
+   "rail_source": "estimated"
+  },
+  "MI24_APU68_PROFILE": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -2.500014,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "APU-68",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "F4E_LAU3_PROFILE": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": 0.0,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "LAU-3",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "B8V20A_SHARED_PROFILE": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": 0.0,
+   "tube_release_s": 1.8856565952301025,
+   "rail_exit": null,
+   "launcher_key": "B-8V20A",
+   "angle_source": "unmeasured",
+   "rail_source": "launcher_probe"
+  },
+  "MI8MT_B8_PROFILE": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": 1.0,
+   "tube_release_s": 1.8856565952301025,
+   "rail_exit": null,
+   "launcher_key": "B-8V20A",
+   "angle_source": "pylon_model",
+   "rail_source": "launcher_probe"
+  },
+  "MI24_B8_PROFILE": {
+   "tube_origin_body": [
+    -0.919745689631,
+    -0.601999092847,
+    0.058273637295
+   ],
+   "tube_pitch_deg": 1.0,
+   "tube_release_s": 1.8856565952301025,
+   "rail_exit": null,
+   "launcher_key": "B-8V20A",
+   "angle_source": "launcher_probe",
+   "rail_source": "launcher_probe"
+  }
+ },
+ "airframe": {
+  "SU33|B-13L": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -1.6,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "B-13L",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "SU33|B-13L@su-27-twinpylon": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -1.49815,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "B-13L@su-27-twinpylon",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "F4E45MC|LAU-10@MER@HB_ORD_MER": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": 0.0,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "LAU-10@MER@HB_ORD_MER",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "AV8BNA|LAU-3": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -2.0,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "LAU-3",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "AV8BNA|LAU-10": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -2.0,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "LAU-10",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "AV8BNA|LAU-68": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -2.0,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "LAU-68",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "A10A|LAU-68": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -4.0,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "LAU-68",
+   "angle_source": "aircraft_definition",
+   "rail_source": "estimated"
+  },
+  "A10A|LAU-131": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -4.0,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "LAU-131",
+   "angle_source": "aircraft_definition",
+   "rail_source": "estimated"
+  },
+  "F16C50|LAU-3": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -2.366009,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "LAU-3",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "F16C50|LAU-68@TER-9/A@TER-9A": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -2.366011,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "LAU-68@TER-9/A@TER-9A",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "F16C50|LAU-131@TER-9/A@TER-9A": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -2.366011,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "LAU-131@TER-9/A@TER-9A",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "F14A135GR|LAU-10@HB_F14_EXT_SHOULDER_PHX_L": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -0.5,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "LAU-10@HB_F14_EXT_SHOULDER_PHX_L",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "F14A135GREARLY|LAU-10@HB_F14_EXT_SHOULDER_PHX_L": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -0.5,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "LAU-10@HB_F14_EXT_SHOULDER_PHX_L",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "F14A95GR|LAU-10@HB_F14_EXT_SHOULDER_PHX_L": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -0.5,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "LAU-10@HB_F14_EXT_SHOULDER_PHX_L",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "F14B|LAU-10@HB_F14_EXT_SHOULDER_PHX_L": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -0.5,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "LAU-10@HB_F14_EXT_SHOULDER_PHX_L",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "F14BU|LAU-10@HB_F14_EXT_SHOULDER_PHX_L": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -0.5,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "LAU-10@HB_F14_EXT_SHOULDER_PHX_L",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "F4E45MC|LAU-68": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -1.333958,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "LAU-68",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "MIG21BIS|UB-16UM@S-5M": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": 0.0,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "UB-16UM@S-5M",
+   "angle_source": "aircraft_definition",
+   "rail_source": "estimated"
+  },
+  "MIG21BIS|UB-32M@S-5M": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": 0.0,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "UB-32M@S-5M",
+   "angle_source": "aircraft_definition",
+   "rail_source": "estimated"
+  },
+  "MIG29A|B-8M1": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -2.0,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "B-8M1",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "MIG29A|APU-68": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -2.0,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "APU-68",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "MIG29G|B-8M1": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -2.0,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "B-8M1",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "MIG29G|APU-68": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -2.0,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "APU-68",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "MIG29S|B-8M1": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -2.0,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "B-8M1",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "MIG29S|APU-68": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -2.0,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "APU-68",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "MIRAGEF1CE|MATRA F1": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": 0.0,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "MATRA F1",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "MIRAGEF1CE|MATRA F4@M-2000C_LRF4": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": 0.0,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "MATRA F4@M-2000C_LRF4",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "MIRAGEF1EE|MATRA F1": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": 0.0,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "MATRA F1",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "MIRAGEF1EE|MATRA F4@M-2000C_LRF4": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": 0.0,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "MATRA F4@M-2000C_LRF4",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "MIRAGEF1BE|MATRA F1": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": 0.0,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "MATRA F1",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "MIRAGEF1BE|MATRA F4@M-2000C_LRF4": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": 0.0,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "MATRA F4@M-2000C_LRF4",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "SU25|B-8M1": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -3.0,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "B-8M1",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "SU25|B-13L": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -3.0,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "B-13L",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "SU25|APU-68": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -3.0,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "APU-68",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "SU25|UB-32A": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -3.0,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "UB-32A",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "SU25|O-25": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -3.0,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "O-25",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "SU27|B-13L": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -1.6,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "B-13L",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "SU27|B-13L@su-27-twinpylon": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -1.49815,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "B-13L@su-27-twinpylon",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "SU27|O-25": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -1.6,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "O-25",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "SU27|O-25@su-27-twinpylon": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -1.49815,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "O-25@su-27-twinpylon",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "MI24P|UB-32A-24": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": 1.0,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "UB-32A-24",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "F5E3|LAU-3": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -2.0,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "LAU-3",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "F5E3|LAU-68": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -2.0,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "LAU-68",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "J11A|B-13L": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -1.6,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "B-13L",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "J11A|B-13L@J-11A_twinpylon_l": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -1.6,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "B-13L@J-11A_twinpylon_l",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "J11A|B-13L@J-11A_twinpylon_r": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -1.6,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "B-13L@J-11A_twinpylon_r",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "J11A|B-8M1": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -1.6,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "B-8M1",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "J11A|O-25": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -1.6,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "O-25",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "J11A|S-25@J-11A_twinpylon_l": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -1.6,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "S-25@J-11A_twinpylon_l",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "J11A|S-25@J-11A_twinpylon_r": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -1.6,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "S-25@J-11A_twinpylon_r",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "JF17|HF20": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -1.5,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "HF20",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "JF17|GDJ-II19@JF-17_GDJ-II19L": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -1.5,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "GDJ-II19@JF-17_GDJ-II19L",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "JF17|GDJ-II19@JF-17_GDJ-II19R": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -1.5,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "GDJ-II19@JF-17_GDJ-II19R",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "F14A135GR|LAU-10@HB_F14_EXT_BRU34": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -1.5,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "LAU-10@HB_F14_EXT_BRU34",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "F14A135GREARLY|LAU-10@HB_F14_EXT_BRU34": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -1.5,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "LAU-10@HB_F14_EXT_BRU34",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "F14A95GR|LAU-10@HB_F14_EXT_BRU34": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -1.5,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "LAU-10@HB_F14_EXT_BRU34",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "F14B|LAU-10@HB_F14_EXT_BRU34": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -1.5,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "LAU-10@HB_F14_EXT_BRU34",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "F14BU|LAU-10@HB_F14_EXT_BRU34": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -1.5,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "LAU-10@HB_F14_EXT_BRU34",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "MIG29FULCRUM|B-8M1": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -2.0,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "B-8M1",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "MIG29FULCRUM|APU-68@bdz_umk2b": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -2.0,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "APU-68@bdz_umk2b",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  }
+ },
+ "f18": {
+  "LAU-10": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -3.0,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "LAU-10",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "LAU-10@BRU-33@BRU_33A": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -3.0,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "LAU-10@BRU-33@BRU_33A",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "LAU-61": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -3.0,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "LAU-61",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "LAU-61@BRU-33@BRU_33A": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -3.0,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "LAU-61@BRU-33@BRU_33A",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "LAU-68": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -3.0,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "LAU-68",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  },
+  "LAU-68@BRU-33@BRU_33A": {
+   "tube_origin_body": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tube_pitch_deg": -3.0,
+   "tube_release_s": 0.0,
+   "rail_exit": null,
+   "launcher_key": "LAU-68@BRU-33@BRU_33A",
+   "angle_source": "pylon_model",
+   "rail_source": "estimated"
+  }
+ }
+}

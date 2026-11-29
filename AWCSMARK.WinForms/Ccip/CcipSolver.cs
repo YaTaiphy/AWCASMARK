@@ -147,13 +147,26 @@ public static class CcipSolver
     /// <summary>投放瞬间的 (位置, 速度, 推力方向)。</summary>
     private static (Vec3 Pos, Vec3 Vel, Vec3 ThrustDir) Release(Weapon weapon, AircraftState state)
     {
-        Vec3 fwd = state.ValidatedBasis().Fwd;
+        (Vec3 fwd, Vec3 up, Vec3 right, string _) = state.ValidatedBasis();
         Vec3 pos = state.Pos;
         Vec3 vel = state.Vel;
         if (weapon.Kind == "gun")
         {
             // 炮弹沿炮膛方向离开，已经带着飞机速度
             vel = vel + fwd * weapon.MuzzleVelocity;
+            return (pos, vel, fwd);
+        }
+        if (weapon.IsRocket)
+        {
+            LauncherProfile launcher = LauncherDb.Select(state.Aircraft, weapon.LauncherKey);
+            if (launcher != null)
+            {
+                double pitch = launcher.PitchDeg * (Math.PI / 180.0);
+                Vec3 dir = (fwd * Math.Cos(pitch) + up * Math.Sin(pitch)).Normalized();
+                pos = pos + fwd * launcher.OriginX + up * launcher.OriginY + right * launcher.OriginZ;
+                if (launcher.ReleaseS > 0.0) pos = pos + vel * launcher.ReleaseS;
+                return (pos, vel, dir);
+            }
         }
         return (pos, vel, fwd);
     }

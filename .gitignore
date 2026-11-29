@@ -213,3 +213,6 @@ installer/AWCASMARK.Setup/Resources/payload.zip
 
 # ---- 项目内必须入库的 json（全局 *.json 规则会误伤）----
 !AWCSMARK.WinForms/Ccip/weapons.json
+
+# 发射架几何表（Ccip 资源，必须入库）
+!AWCSMARK.WinForms/Ccip/launcher_profiles.json
