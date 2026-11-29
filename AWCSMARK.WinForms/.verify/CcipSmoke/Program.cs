@@ -37,6 +37,10 @@ internal static class Program
             {
                 RunPageCheck();
             }
+            else if (mode == "pagestart")
+            {
+                RunPageStartCheck();
+            }
             else
             {
                 RunRuntimeCheck();
@@ -184,6 +188,54 @@ internal static class Program
         Application.DoEvents();
     }
 
+    /// <summary>页面接线检查：假 DCS + 主界面勾「投弹」+ StartRun，验证运行/停止/关窗清理。</summary>
+    private static void RunPageStartCheck()
+    {
+        _fake = new FakeDcsForm { Text = "Digital Combat Simulator" };
+        _fake.Show();
+        _fake.Bounds = new Rectangle(140, 140, 1000, 620);
+
+        AppConfig config = AppConfig.Instance;
+        config.LoadFromDisk();
+
+        var form = new MainForm(config);
+        form.Show();
+
+        object check = GetField(form, "_ccipCheck");
+        check.GetType().GetProperty("Checked")?.SetValue(check, true);
+        Pump(6);
+
+        object page = GetField(form, "_ccipPage");
+        page.GetType().GetMethod("StartRun")?.Invoke(page, null);
+        Pump(4);
+
+        string frame = BuildFrame();
+        var sender = new System.Windows.Forms.Timer { Interval = 33 };
+        sender.Tick += (_, _) => SendFrame(frame);
+        sender.Start();
+        Pump(30);
+        sender.Stop();
+
+        object runtime = GetField(page, "_runtime");
+        object overlay = GetProp(runtime, "Overlay");
+        bool attached = overlay != null && overlay.GetType().GetProperty("Attached")?.GetValue(overlay) is bool flag && flag;
+        Diag.AppendLine("page_running=" + GetProp(page, "Running"));
+        Diag.AppendLine("overlay_attached=" + attached);
+        Diag.AppendLine("status1=" + GetProp(GetField(page, "_line1"), "Text"));
+        Diag.AppendLine("status2=" + GetProp(GetField(page, "_line2"), "Text"));
+        Diag.AppendLine("button=" + GetProp(GetField(page, "_startButton"), "Text"));
+        Diag.AppendLine("line2_bounds=" + GetProp(GetField(page, "_line2"), "Bounds"));
+        Diag.AppendLine("button_bounds=" + GetProp(GetField(page, "_startButton"), "Bounds"));
+        Diag.AppendLine("page_size=" + GetProp(page, "Size"));
+        SaveWindow(form.Handle, "page_running.png");
+        if (overlay is Form overlayForm && overlayForm.Handle != IntPtr.Zero) SaveWindow(overlayForm.Handle, "overlay_running.png");
+
+        form.Close();
+        Application.DoEvents();
+        Diag.AppendLine("after_close_running=" + GetProp(page, "Running"));
+        _fake.Close();
+    }
+
     // =========================================================================
     // 工具
     // =========================================================================
@@ -239,5 +291,8 @@ internal sealed class FakeDcsForm : Form
         StartPosition = FormStartPosition.Manual;
     }
 }
+
+
+
 
 

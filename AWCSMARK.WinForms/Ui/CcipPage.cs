@@ -221,9 +221,17 @@ public sealed class CcipPage : Control
         _line2.Text = "";
     }
 
-    /// <summary>主窗口关闭时调用。</summary>
+    /// <summary>主窗口关闭时调用：先停运行（关叠加层/端口），再释放运行时。</summary>
     public void Shutdown()
     {
+        try
+        {
+            if (_running) StopRun();
+        }
+        catch (Exception ex)
+        {
+            Log.Warn("关闭投弹页时停止 CCIP 失败: " + ex.Message);
+        }
         _runtime.Dispose();
     }
 
@@ -273,28 +281,28 @@ public sealed class CcipPage : Control
 
         _title.Location = new Point(pad, y);
         _title.AutoSize = true;
-        y += S(22);
+        y += S(20);
         _subtitle.Location = new Point(pad, y);
         _subtitle.AutoSize = true;
-        y += S(20);
+        y += S(18);
 
-        _weaponGroup.SetBounds(pad, y, width, S(72));
-        _weaponCombo.SetBounds(S(12), S(20), Math.Min(S(280), width - S(24)), S(24));
-        _weaponStatus.SetBounds(S(12), S(48), width - S(24), S(20));
-        y += S(76);
+        _weaponGroup.SetBounds(pad, y, width, S(68));
+        _weaponCombo.SetBounds(S(12), S(18), Math.Min(S(280), width - S(24)), S(24));
+        _weaponStatus.SetBounds(S(12), S(44), width - S(24), S(20));
+        y += S(72);
 
-        _cameraGroup.SetBounds(pad, y, width, S(58));
-        _fovLabel.SetBounds(S(12), S(22), S(32), S(20));
-        _fovBox.SetBounds(S(46), S(18), S(72), S(24));
-        _fovUnit.SetBounds(S(126), S(22), S(200), S(20));
-        y += S(62);
+        _cameraGroup.SetBounds(pad, y, width, S(54));
+        _fovLabel.SetBounds(S(12), S(20), S(32), S(20));
+        _fovBox.SetBounds(S(46), S(16), S(72), S(24));
+        _fovUnit.SetBounds(S(126), S(20), S(200), S(20));
+        y += S(58);
 
-        _startButton.SetBounds(pad, y, S(132), S(28));
-        y += S(32);
+        _startButton.SetBounds(pad, y, S(132), S(26));
+        y += S(24);
 
         _line1.SetBounds(pad, y, width, S(20));
-        y += S(22);
-        _line2.SetBounds(pad, y, width, S(18));
+        y += S(20);
+        _line2.SetBounds(pad, y, width, S(24));
     }
 
     /// <summary>下拉项：显示「键名 + 中文状态」，保存用 Key。</summary>
