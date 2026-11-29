@@ -1,0 +1,284 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Text;
+using System.Text.Json;
+
+namespace AWCSMARK.Ccip;
+
+/// <summary>
+/// 一种武器（炸弹 / 机炮 / 火箭）。字段与 <c>F:\milsight\milsight\ballistics.py</c> 的
+/// <c>Weapon</c> dataclass 一一对应；默认值也照抄 Python（便于直接 new 出来做单测）。
+/// </summary>
+public sealed class Weapon
+{
+    /// <summary>键名，例如 "Mk-82"。</summary>
+    public string Key = "";
+    /// <summary>bomb | gun | rocket。</summary>
+    public string Kind = "bomb";
+    public string Display = "";
+    /// <summary>ok | validated | calibrated | estimated | uncalibrated。</summary>
+    public string Status = "ok";
+    public string Notes = "";
+    /// <summary>质量 kg（不含发动机燃料）。</summary>
+    public double Mass = 250.0;
+    /// <summary>口径 m。</summary>
+    public double Caliber = 0.3;
+    /// <summary>对实弹落点拟合出的阻力修正倍数。</summary>
+    public double DragScale = 1.0;
+    /// <summary>DCS cx_coeff 五参数（k0 基准、k1 跨音速峰值、k2 上升指数、k3 超音速基准、k4 下降指数）。</summary>
+    public double[] Cx = { 1.0, 0.29, 0.71, 0.14, 1.28 };
+    /// <summary>开伞延迟 s；null = 无伞。</summary>
+    public double? ChuteOpenDelay;
+    public double ChuteCxFactor = 1.0;
+    /// <summary>伞/高阻尾翼的有效 CdA（m^2），优先于 <see cref="ChuteCxFactor"/>。</summary>
+    public double ChuteDragArea;
+    /// <summary>火箭燃烧时间 s。</summary>
+    public double BurnTime;
+    /// <summary>燃烧时间内累计的速度增量 m/s。</summary>
+    public double BurnDv;
+    /// <summary>机炮炮口初速 m/s。</summary>
+    public double MuzzleVelocity;
+    /// <summary>炮口相对机参考点的前向偏移 m。</summary>
+    public double BoreOffsetM;
+
+    /// <summary>弹体横截面积 π/4·caliber²。</summary>
+    public double Area => Math.PI / 4.0 * Caliber * Caliber;
+
+    public bool IsRocket => Kind == "rocket";
+
+    public bool IsBomb => Kind == "bomb";
+
+    public override string ToString() => Key;
+}
+
+/// <summary>
+/// 武器库。优先读嵌入资源 <c>AWCSMARK.Ccip.weapons.json</c>（实际按
+/// “以 weapons.json 结尾” 匹配，见 <see cref="Load"/>）；<c>overridePath</c> 存在时优先读文件。
+/// 解析规则对齐 <c>F:\milsight\milsight\weapons.py</c>。
+/// </summary>
+public static class WeaponDb
+{
+    private const string ResourceSuffix = "weapons.json";
+
+    private static List<Weapon> _weapons = new List<Weapon>();
+    private static Dictionary<string, Weapon> _map = new Dictionary<string, Weapon>(StringComparer.Ordinal);
+    private static bool _loaded;
+
+    /// <summary>最近一次载入失败的原因（成功时为 null）。</summary>
+    public static string LastError { get; private set; }
+
+    /// <summary>最近一次成功载入的来源（嵌入资源名或文件路径）。</summary>
+    public static string Source { get; private set; }
+
+    /// <summary>
+    /// 从嵌入资源载入；<paramref name="overridePath"/> 非空且文件存在时优先。
+    /// 返回的列表保持 JSON 中的顺序。
+    /// </summary>
+    public static IReadOnlyList<Weapon> Load(string overridePath = null)
+    {
+        string json;
+        string origin;
+
+        if (!string.IsNullOrWhiteSpace(overridePath) && File.Exists(overridePath))
+        {
+            json = File.ReadAllText(overridePath, Encoding.UTF8);
+            origin = overridePath;
+        }
+        else
+        {
+            string resource = FindResourceName();
+            if (resource == null)
+            {
+                throw new InvalidOperationException(
+                    "嵌入资源 weapons.json 未找到：程序集里没有以 \"" + ResourceSuffix + "\" 结尾的资源。" +
+                    " 现有资源：" + string.Join(", ", typeof(WeaponDb).Assembly.GetManifestResourceNames()));
+            }
+
+            using Stream stream = typeof(WeaponDb).Assembly.GetManifestResourceStream(resource);
+            if (stream == null)
+            {
+                throw new InvalidOperationException("嵌入资源 " + resource + " 无法打开");
+            }
+            using var reader = new StreamReader(stream, Encoding.UTF8, true);
+            json = reader.ReadToEnd();
+            origin = resource;
+        }
+
+        var list = new List<Weapon>();
+        var map = new Dictionary<string, Weapon>(StringComparer.Ordinal);
+
+        using (JsonDocument document = JsonDocument.Parse(json, new JsonDocumentOptions
+        {
+            AllowTrailingCommas = true,
+            CommentHandling = JsonCommentHandling.Skip,
+        }))
+        {
+            JsonElement root = document.RootElement;
+            JsonElement table = root;
+
+            // Python: table = raw.get("weapons", raw)
+            if (root.ValueKind == JsonValueKind.Object &&
+                root.TryGetProperty("weapons", out JsonElement weapons) &&
+                weapons.ValueKind == JsonValueKind.Object)
+            {
+                table = weapons;
+            }
+
+            if (table.ValueKind != JsonValueKind.Object)
+            {
+                throw new InvalidDataException("weapons.json 顶层不是对象");
+            }
+
+            foreach (JsonProperty entry in table.EnumerateObject())
+            {
+                if (entry.Value.ValueKind != JsonValueKind.Object) continue;   // 坏条目跳过
+                Weapon weapon = ParseWeapon(entry.Name, entry.Value);
+                if (weapon == null) continue;
+                list.Add(weapon);
+                map[entry.Name] = weapon;
+            }
+        }
+
+        _weapons = list;
+        _map = map;
+        _loaded = true;
+        Source = origin;
+        LastError = null;
+        return _weapons;
+    }
+
+    /// <summary>按 key 查找；大小写 / 连字符 / 下划线不敏感（Python <c>resolve</c> 的三段规则）。</summary>
+    public static Weapon Find(string key)
+    {
+        if (key == null) return null;
+        EnsureLoaded();
+
+        if (_map.TryGetValue(key, out Weapon exact)) return exact;
+
+        string norm = Normalize(key);
+        foreach (Weapon weapon in _weapons)
+        {
+            if (Normalize(weapon.Key) == norm) return weapon;
+        }
+        foreach (Weapon weapon in _weapons)
+        {
+            if (weapon.Key.ToLowerInvariant().Replace("-", " ").Contains(norm, StringComparison.Ordinal))
+                return weapon;
+        }
+        return null;
+    }
+
+    private static void EnsureLoaded()
+    {
+        if (_loaded) return;
+        try
+        {
+            Load(null);
+        }
+        catch (Exception ex)
+        {
+            _loaded = true;
+            _weapons = new List<Weapon>();
+            _map = new Dictionary<string, Weapon>(StringComparer.Ordinal);
+            LastError = ex.Message;
+        }
+    }
+
+    private static string Normalize(string text) =>
+        text.Replace("-", " ").Replace("_", " ").Trim().ToLowerInvariant();
+
+    private static string FindResourceName()
+    {
+        foreach (string name in typeof(WeaponDb).Assembly.GetManifestResourceNames())
+        {
+            if (name.EndsWith(ResourceSuffix, StringComparison.OrdinalIgnoreCase)) return name;
+        }
+        return null;
+    }
+
+    private static Weapon ParseWeapon(string key, JsonElement item)
+    {
+        var weapon = new Weapon
+        {
+            Key = key,
+            Kind = GetString(item, "kind", "bomb"),
+            Mass = GetDouble(item, "mass", 250.0),
+            Caliber = GetDouble(item, "caliber", 0.3),
+            DragScale = GetDouble(item, "drag_scale", 1.0),
+            Display = GetString(item, "display", key),
+            Status = GetString(item, "status", "ok"),
+            ChuteOpenDelay = GetDoubleOrNull(item, "chute_open_delay"),
+            ChuteCxFactor = GetDouble(item, "chute_cx_factor", 1.0),
+            ChuteDragArea = GetDouble(item, "chute_drag_area", 0.0),
+            BurnTime = GetDouble(item, "burn_time", 0.0),
+            BurnDv = GetDouble(item, "burn_dv", 0.0),
+            MuzzleVelocity = GetDouble(item, "muzzle_velocity", 0.0),
+            BoreOffsetM = GetDouble(item, "bore_offset_m", 0.0),
+            Notes = GetString(item, "notes", ""),
+        };
+
+        // Python 直接把 cx_coeff 元组解包成 5 个；这里固定 5 个槽位，
+        // 少给则保留默认曲线值、多给则忽略多余项（weapons.json 全都是 5 个）。
+        if (item.TryGetProperty("cx_coeff", out JsonElement cx) && cx.ValueKind == JsonValueKind.Array)
+        {
+            double[] curve = { 1.0, 0.29, 0.71, 0.14, 1.28 };
+            int index = 0;
+            foreach (JsonElement value in cx.EnumerateArray())
+            {
+                if (index >= 5) break;
+                curve[index] = ToDouble(value, curve[index]);
+                index++;
+            }
+            weapon.Cx = curve;
+        }
+
+        return weapon;
+    }
+
+    private static bool TryGet(JsonElement item, string name, out JsonElement value)
+    {
+        value = default;
+        return item.ValueKind == JsonValueKind.Object &&
+               item.TryGetProperty(name, out value) &&
+               value.ValueKind != JsonValueKind.Null &&
+               value.ValueKind != JsonValueKind.Undefined;
+    }
+
+    private static double GetDouble(JsonElement item, string name, double fallback)
+    {
+        if (!TryGet(item, name, out JsonElement value)) return fallback;
+        return ToDouble(value, fallback);
+    }
+
+    private static double? GetDoubleOrNull(JsonElement item, string name)
+    {
+        if (!TryGet(item, name, out JsonElement value)) return null;
+        if (value.ValueKind == JsonValueKind.String && string.IsNullOrWhiteSpace(value.GetString())) return null;
+        return ToDouble(value, 0.0);
+    }
+
+    private static string GetString(JsonElement item, string name, string fallback)
+    {
+        if (!TryGet(item, name, out JsonElement value)) return fallback;
+        if (value.ValueKind == JsonValueKind.String) return value.GetString();
+        return value.ToString();
+    }
+
+    private static double ToDouble(JsonElement value, double fallback)
+    {
+        switch (value.ValueKind)
+        {
+            case JsonValueKind.Number:
+                return value.TryGetDouble(out double number) ? number : fallback;
+            case JsonValueKind.String:
+                return double.TryParse(value.GetString(), NumberStyles.Float, CultureInfo.InvariantCulture,
+                                       out double parsed)
+                    ? parsed
+                    : fallback;
+            default:
+                return fallback;
+        }
+    }
+}

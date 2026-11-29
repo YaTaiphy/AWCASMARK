@@ -8,11 +8,11 @@
 #
 # 用法：
 #   powershell -ExecutionPolicy Bypass -File .\tools\build-winforms-setup.ps1
-#   powershell -ExecutionPolicy Bypass -File .\tools\build-winforms-setup.ps1 -Version 4.2.0 -SkipAppBuild
+#   powershell -ExecutionPolicy Bypass -File .\tools\build-winforms-setup.ps1 -Version 4.3.0 -SkipAppBuild
 # ============================================================================
 
 param(
-    [string]$Version = "4.2.0",
+    [string]$Version = "4.3.0",
     [switch]$SkipAppBuild,
     [switch]$SkipSetupBuild
 )
@@ -86,6 +86,7 @@ $luaDst = Join-Path $payloadRoot 'lua'
 New-Item -ItemType Directory -Force -Path $luaDst | Out-Null
 Copy-Item (Join-Path $luaSrc 'dcs_hook\awacs_hook.lua') $luaDst -Force
 Copy-Item (Join-Path $luaSrc 'dcs_hook\AWCSMARK.lua')  $luaDst -Force
+Copy-Item (Join-Path $luaSrc 'dcs_hook\MilSightExport.lua') $luaDst -Force
 
 # Lua：F-4E 杰哥 mod
 $jesterDst = Join-Path $luaDst 'jester\awacsmart'
@@ -141,6 +142,7 @@ $distJesterInit = Join-Path $distLua 'jester\init\awacsmart'
 New-Item -ItemType Directory -Force -Path $distLua, $distJester, $distJesterInit | Out-Null
 Copy-Item (Join-Path $luaSrc 'dcs_hook\awacs_hook.lua') $distLua -Force
 Copy-Item (Join-Path $luaSrc 'dcs_hook\AWCSMARK.lua')  $distLua -Force
+Copy-Item (Join-Path $luaSrc 'dcs_hook\MilSightExport.lua') $distLua -Force
 Copy-Item (Join-Path $luaSrc 'jester\awacsmart\*.lua') $distJester -Force
 Copy-Item (Join-Path $luaSrc 'jester\init\awacsmart\*.lua') $distJesterInit -Force
 
@@ -154,3 +156,4 @@ Write-Host ""
 Write-Host "验证安装（不会动真实的保存的游戏）："
 Write-Host ("  " + $distExe + ' --probe="%TEMP%\awc_probe.txt"')
 Write-Host ("  " + $distExe + ' --silent --dir="%TEMP%\awc_test" --saved-games="%TEMP%\awc_sg" --no-shortcut --no-jester')
+

@@ -1,0 +1,336 @@
+using System.Globalization;
+using AWCSMARK.Core;
+using AWCSMARK.Net;
+
+namespace AWCSMARK.Ccip;
+
+/// <summary>CCIP 运行状态（给页面显示）。</summary>
+public sealed class CcipStatus
+{
+    public bool Running;
+    public bool HasState;
+    public bool OverlayAttached;
+    public string Line1 = "";
+    public string Line2 = "";
+    public bool Warning;
+}
+
+/// <summary>
+/// CCIP 运行时：42700 收帧 → 解算 → 投影 → 叠加层。
+/// 只在「投弹」页点「开始」后运行，对应 Python 的 milsight app.py（去掉 vJoy/密位输出）。
+/// </summary>
+public sealed class CcipRuntime : IDisposable
+{
+    /// <summary>MilSightExport.lua 的固定端口。</summary>
+    public const int Port = 42700;
+
+    private readonly AppConfig _config;
+    private readonly object _sync = new();
+
+    private UdpListener _listener;
+    private System.Windows.Forms.Timer _timer;
+    private CcipOverlay _overlay;
+
+    private AircraftState _state;
+    private TerrainField _terrain = new();
+    private string _aircraft = "";
+    private Weapon _weapon;
+    private double _fovDeg = 60.0;
+
+    private bool _running;
+    private bool _disposed;
+    private string _reason = "等待 DCS 数据（UDP 42700）…";
+    private string _overlayNote = "";
+    private bool _warning;
+
+    public CcipRuntime(AppConfig config)
+    {
+        _config = config ?? AppConfig.Instance;
+    }
+
+    /// <summary>每次解算后触发（在 UI 线程）。</summary>
+    public event EventHandler<CcipStatus> StatusChanged;
+
+    public bool Running => _running;
+
+    /// <summary>叠加层（测试/诊断用；正常由 Start/Stop 管理）。</summary>
+    public CcipOverlay Overlay => _overlay;
+
+    /// <summary>开始：开 42700 监听、建叠加层、起 30 Hz 定时器。</summary>
+    public void Start(Weapon weapon, double fovDeg)
+    {
+        if (_disposed) throw new ObjectDisposedException(nameof(CcipRuntime));
+        if (_running) return;
+
+        _weapon = weapon;
+        _fovDeg = ClampFov(fovDeg);
+        _state = null;
+        _terrain = new TerrainField();
+        _aircraft = "";
+        _reason = "等待 DCS 数据（UDP 42700）…";
+        _warning = false;
+
+        _overlay = new CcipOverlay();
+        try { _overlay.FollowDcs(force: true); }
+        catch (Exception ex) { Log.Warn("CCIP 叠加层跟随失败: " + ex.Message); }
+
+        _listener = new UdpListener(Port);
+        _listener.MessageReceived += OnMessage;
+        try
+        {
+            _listener.Start();
+        }
+        catch (Exception ex)
+        {
+            Log.Error("CCIP UDP 监听启动失败", ex);
+            _reason = "UDP 42700 启动失败：" + ex.Message;
+            _warning = true;
+        }
+
+        _timer = new System.Windows.Forms.Timer { Interval = 33 };
+        _timer.Tick += (_, _) => Tick();
+        _timer.Start();
+
+        _running = true;
+        Log.Info($"CCIP 开始：武器 {weapon?.Key}，FOV {_fovDeg:F0}°");
+        Publish();
+    }
+
+    /// <summary>停止：关定时器、监听、叠加层。</summary>
+    public void Stop()
+    {
+        if (!_running && _listener == null && _overlay == null) return;
+        _running = false;
+
+        if (_timer != null)
+        {
+            _timer.Stop();
+            _timer.Dispose();
+            _timer = null;
+        }
+
+        if (_listener != null)
+        {
+            _listener.MessageReceived -= OnMessage;
+            try { _listener.Dispose(); } catch (Exception) { }
+            _listener = null;
+        }
+
+        if (_overlay != null)
+        {
+            try { _overlay.Close(); } catch (Exception) { }
+            try { _overlay.Dispose(); } catch (Exception) { }
+            _overlay = null;
+        }
+
+        lock (_sync) _state = null;
+        Log.Info("CCIP 停止");
+        Publish();
+    }
+
+    public void SetWeapon(Weapon weapon)
+    {
+        _weapon = weapon;
+    }
+
+    public void SetFov(double fovDeg)
+    {
+        _fovDeg = ClampFov(fovDeg);
+    }
+
+    private static double ClampFov(double fovDeg)
+    {
+        if (double.IsNaN(fovDeg) || fovDeg < 10.0) return 60.0;
+        if (fovDeg > 170.0) return 170.0;
+        return fovDeg;
+    }
+
+    // =========================================================================
+    // 收帧（UDP 后台线程）
+    // =========================================================================
+
+    private void OnMessage(object sender, string line)
+    {
+        if (!_running) return;
+        try
+        {
+            object parsed = CcipProtocol.ParseLine(line, _aircraft);
+            if (parsed == null) return;
+
+            lock (_sync)
+            {
+                switch (parsed)
+                {
+                    case CcipProtocol.StateFrame frame when frame.State != null:
+                        _state = frame.State;
+                        _aircraft = frame.State.Aircraft ?? _aircraft;
+                        // 本机脚下地面高度作为「平地」兜底（对应 app.py:155-160）
+                        if (frame.State.Ground.HasValue) _terrain.UpdateFlat(frame.State.Ground);
+                        break;
+                    case TerrainStrip strip:
+                        _terrain.UpdateStrip(strip.Samples, strip.Seq);
+                        break;
+                    case CcipProtocol.AircraftChange change:
+                        _aircraft = change.Name;
+                        break;
+                    case CcipProtocol.Hello hello:
+                        Log.Info($"CCIP 导出脚本 {hello.ScriptVersion} / DCS {hello.DcsVersion} / {hello.Flags}");
+                        break;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Debug("CCIP 帧解析失败: " + ex.Message);
+        }
+    }
+
+    // =========================================================================
+    // 解算 + 绘制（UI 线程）
+    // =========================================================================
+
+    private void Tick()
+    {
+        if (!_running) return;
+
+        try
+        {
+            TickCore();
+        }
+        catch (Exception ex)
+        {
+            Log.Error("CCIP 解算异常", ex);
+            _reason = "解算异常：" + ex.Message;
+        }
+
+        Publish();
+    }
+
+    private void TickCore()
+    {
+        AircraftState state;
+        TerrainField terrain;
+        lock (_sync)
+        {
+            state = _state;
+            terrain = _terrain;
+        }
+
+        bool attached = _overlay != null && _overlay.FollowDcs();
+        _overlay?.UpdatePipper(null, null, "");
+
+        if (state == null)
+        {
+            _reason = "等待 DCS 数据（UDP 42700）…";
+            _overlayNote = attached ? "叠加层已贴住 DCS" : "未找到 DCS 窗口";
+            return;
+        }
+
+        if (state.AgeSeconds > 1.0)
+        {
+            _reason = $"DCS 数据中断（{state.AgeSeconds:F1} s 未更新）";
+            _overlayNote = "叠加层待命";
+            return;
+        }
+
+        CcipSolution solution = CcipSolver.Solve(state, _weapon, terrain);
+        _warning = solution != null && !solution.Valid;
+
+        if (solution == null || !solution.Valid)
+        {
+            _reason = "无解：" + (solution?.Reason ?? "未知原因");
+            _overlayNote = attached ? "叠加层待命" : "未找到 DCS 窗口";
+            return;
+        }
+
+        _reason = string.Format(CultureInfo.InvariantCulture,
+            "mil {0:F1} | 斜距 {1:F0} m | 飞行 {2:F1} s",
+            solution.Mil, solution.SlantRange, solution.Tof);
+
+        var warns = new List<string>();
+        if (_weapon != null && _weapon.Status != "ok" && _weapon.Status != "validated" &&
+            _weapon.Status != "calibrated")
+        {
+            warns.Add("武器数据" + StatusText(_weapon.Status));
+        }
+        _warning = warns.Count > 0;
+
+        // line2：地形 + 武器状态（求解器内部的 flat/strip 告警不再单独刷屏）
+        _overlayNote = TerrainText(terrain);
+        if (warns.Count > 0) _overlayNote += " · " + string.Join("；", warns);
+
+        CcipCamera camera = CcipCamera.FromState(state, _fovDeg);
+        if (!camera.Usable || _overlay == null)
+        {
+            _overlayNote = "无相机位姿，无法投影到屏幕（页面仍显示 mil）";
+            return;
+        }
+
+        if (_overlay.Width <= 0 || _overlay.Height <= 0)
+        {
+            _overlayNote = "叠加层未就绪";
+            return;
+        }
+
+        var point = camera.Project(solution.Impact.Pos, _overlay.Width, _overlay.Height);
+        if (point == null)
+        {
+            _overlayNote = "落点在视线后方";
+            return;
+        }
+
+        if (!camera.InView(point.Value.X, point.Value.Y, _overlay.Width, _overlay.Height))
+        {
+            _overlayNote = "落点在视野外";
+            return;
+        }
+
+        string label = string.Format(CultureInfo.InvariantCulture,
+            "{0:F0} mil  {1:F0} m  {2:F1}s", solution.Mil, solution.GroundRange, solution.Tof);
+        _overlay.UpdatePipper(point.Value.X, point.Value.Y, label);
+    }
+
+    private static string TerrainText(TerrainField terrain)
+    {
+        if (terrain == null) return "";
+        return terrain.Mode switch
+        {
+            "strip" => "地形：条带",
+            "flat" => terrain.FlatHeight.HasValue
+                ? string.Format(CultureInfo.InvariantCulture, "地形：平地（{0:F0} m）", terrain.FlatHeight.Value)
+                : "地形：平地",
+            _ => "地形：未知",
+        };
+    }
+
+    internal static string StatusText(string status) => status switch
+    {
+        "validated" => "已验证",
+        "calibrated" => "已标定",
+        "estimated" => "估算",
+        "uncalibrated" => "未标定",
+        _ => status ?? "",
+    };
+
+    private void Publish()
+    {
+        var status = new CcipStatus
+        {
+            Running = _running,
+            HasState = _state != null,
+            OverlayAttached = _overlay != null && _overlay.Attached,
+            Line1 = _running ? _reason : "未开始",
+            Line2 = _running ? _overlayNote : "",
+            Warning = _running && _warning,
+        };
+        try { StatusChanged?.Invoke(this, status); }
+        catch (Exception ex) { Log.Error("CCIP 状态回调异常", ex); }
+    }
+
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        Stop();
+    }
+}

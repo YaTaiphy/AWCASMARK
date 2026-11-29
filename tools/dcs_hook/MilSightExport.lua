@@ -1,0 +1,408 @@
+-- MilSight export script  (see README for installation)
+-- Place in  Saved Games\<DCS>\Scripts\MilSightExport.lua  and add to Export.lua:
+--
+--   pcall(function()
+--       dofile(lfs.writedir() .. [[Scripts\MilSightExport.lua]])
+--   end)
+--
+-- Sends newline separated CSV to 127.0.0.1:42700
+--   MSH,<script>,<dcs>,<flags>                     once at start
+--   MSA,<type name>                                when the aircraft changes / every 5 s
+--   MS,<seq>,<t>,<x>,<y>,<z>,<vx>,<vy>,<vz>,
+--      <pitch>,<bank>,<heading>,<msl>,<agl>,<ground>,
+--      <fx>,<fy>,<fz>,<ux>,<uy>,<uz>,<rx>,<ry>,<rz> 30 Hz
+--   MST,<seq>,<x1>,<z1>,<h1>,...                   4 Hz terrain strip
+--
+-- Empty field = the value could not be read this frame. Never filled in with a guess.
+--
+-- Diagnostics: search dcs.log for "MilSight". On start it logs the socket state and
+-- the result of the first send; if sending stalls it logs the error every 10 s.
+
+local SCRIPT_VERSION = "0.1.1"
+local UDP_HOST = "127.0.0.1"
+local UDP_PORT = 42700
+local STATE_HZ = 30
+local STRIP_HZ = 4
+local STRIP_POINTS = 8
+local STRIP_STEP = 250
+local RATE_LOG_INTERVAL = 10.0
+
+package.path = package.path .. ";.\\LuaSocket\\?.lua"
+package.cpath = package.cpath .. ";.\\LuaSocket\\?.dll"
+
+local ok_socket, socket = pcall(require, "socket")
+
+local udp = nil
+local udp_state = "not initialised"
+local sent_count = 0
+local send_errors = 0
+local last_send_error = ""
+local last_rate_log = 0
+local last_rate_count = -1
+
+local seq = 0
+local strip_seq = 0
+local last_state = 0
+local last_strip = 0
+local last_aircraft = nil
+local last_aircraft_time = 0
+local first_frame_logged = false
+local vel_missing_logged = false
+local api_flags = ""
+local clock = os.clock
+
+
+local function dcs_log(level, msg)
+    if type(log) == "table" and type(log.write) == "function" then
+        pcall(function() log.write("MilSight", level, msg) end)
+    end
+end
+
+local function now()
+    if socket and socket.gettime then
+        return socket.gettime()
+    end
+    return clock()
+end
+
+-- ---------------------------------------------------------------------------
+-- socket
+-- ---------------------------------------------------------------------------
+
+local function start_socket()
+    if not ok_socket then
+        udp_state = "require('socket') failed: " .. tostring(socket)
+        return
+    end
+    if type(socket) ~= "table" then
+        udp_state = "socket module is " .. type(socket)
+        return
+    end
+    if type(socket.udp) ~= "function" then
+        udp_state = "socket.udp missing"
+        return
+    end
+    local ok, sock = pcall(socket.udp)
+    if not ok or not sock then
+        udp_state = "socket.udp() failed: " .. tostring(sock)
+        return
+    end
+    udp = sock
+    pcall(function() udp:settimeout(0) end)
+    local ok_bind = pcall(function() return udp:setsockname("*", 0) end)
+    local ok_peer = pcall(function() return udp:setpeername(UDP_HOST, UDP_PORT) end)
+    udp_state = string.format("bind_ok=%s peer_ok=%s", tostring(ok_bind), tostring(ok_peer))
+end
+
+local function send(line)
+    if not udp then
+        return false, "no socket"
+    end
+    local payload = line .. "\n"
+    local ok, n = pcall(function() return udp:send(payload) end)
+    if ok and type(n) == "number" and n == #payload then
+        sent_count = sent_count + 1
+        return true
+    end
+    local ok2, n2, err2 = pcall(function() return udp:sendto(payload, UDP_HOST, UDP_PORT) end)
+    if ok2 and type(n2) == "number" then
+        sent_count = sent_count + 1
+        return true
+    end
+    send_errors = send_errors + 1
+    last_send_error = tostring(err2 or n or "unknown")
+    return false, last_send_error
+end
+
+-- ---------------------------------------------------------------------------
+-- data collection
+-- ---------------------------------------------------------------------------
+
+local function fmt(v)
+    if v == nil or v ~= v then return "" end
+    return string.format("%.3f", v)
+end
+
+local function detect_apis()
+    local names = {
+        "LoGetSelfData", "LoGetVectorVelocity", "LoGetAltitude",
+        "LoGetAltitudeAboveSeaLevel", "LoGetAltitudeAboveGroundLevel",
+        "LoGetADIPitchBankYaw", "LoGetModelTime",
+        "LoGetCameraPosition", "LoGetCameraFOV", "LoGetFOV", "LoGetViewAngle",
+    }
+    local have = {}
+    for _, name in ipairs(names) do
+        if type(_G[name]) == "function" then
+            have[#have + 1] = name
+        end
+    end
+    api_flags = table.concat(have, " ")
+end
+
+local function read_self()
+    local ok, sd = pcall(LoGetSelfData)
+    if not ok or type(sd) ~= "table" then return false end
+    local pos = sd.Position
+    if type(pos) ~= "table" or type(pos.x) ~= "number" then return false end
+    return true, sd, pos
+end
+
+-- Always emit exactly nine fields: the camera block that follows is positional,
+-- so a missing matrix must not shift it. Empty field = "not available".
+local EMPTY_BASIS = ",,,,,,,,,"
+
+local function read_basis(sd)
+    local m = sd and sd.PositionAsMatrix
+    if type(m) ~= "table" then return EMPTY_BASIS end
+    local x, y, z = m.x, m.y, m.z
+    if type(x) ~= "table" or type(y) ~= "table" or type(z) ~= "table" then return EMPTY_BASIS end
+    if type(x.x) ~= "number" or type(y.y) ~= "number" or type(z.z) ~= "number" then return EMPTY_BASIS end
+    return string.format(",%f,%f,%f,%f,%f,%f,%f,%f,%f",
+        x.x, x.y, x.z, y.x, y.y, y.z, z.x, z.y, z.z)
+end
+
+local function read_aircraft(sd)
+    local name = sd and sd.Name
+    if type(name) ~= "string" or name == "" then
+        return nil
+    end
+    return name
+end
+
+-- ---------------------------------------------------------------------------
+-- camera (only needed by the overlay)
+-- ---------------------------------------------------------------------------
+
+local CAMERA_FOV_FIELDS = {"fov", "FOV", "viewAngle", "view_angle"}
+local CAMERA_FOV_APIS = {"LoGetCameraFOV", "LoGetFOV", "LoGetViewAngle"}
+local _fov_api = nil
+local _fov_api_checked = false
+local _fov_source = ""
+local _camera_logged = false
+local EMPTY_CAMERA = ",,,,,,,,,,,,,"
+
+-- DCS builds disagree: some return degrees, some radians, some nothing at all.
+local function normalize_fov(value)
+    if type(value) ~= "number" or value ~= value then return nil end
+    if value > 1.0 and value < 179.0 then return value end
+    if value > 0.017 and value <= 3.15 then return math.deg(value) end
+    return nil
+end
+
+local function find_fov_api()
+    if _fov_api_checked then return _fov_api end
+    _fov_api_checked = true
+    for _, name in ipairs(CAMERA_FOV_APIS) do
+        local fn = _G[name]
+        if type(fn) == "function" then
+            _fov_api = fn
+            _fov_source = name
+            return fn
+        end
+    end
+    return nil
+end
+
+local function camera_diag(reason)
+    if _camera_logged then return end
+    _camera_logged = true
+    dcs_log(log and log.WARNING or 2, "camera unavailable: " .. reason)
+end
+
+local function read_camera()
+    if type(LoGetCameraPosition) ~= "function" then
+        camera_diag("LoGetCameraPosition is " .. type(LoGetCameraPosition))
+        return EMPTY_CAMERA
+    end
+    local ok, c = pcall(LoGetCameraPosition)
+    if not ok then
+        camera_diag("call failed: " .. tostring(c))
+        return EMPTY_CAMERA
+    end
+    if type(c) ~= "table" then
+        camera_diag("returned " .. type(c))
+        return EMPTY_CAMERA
+    end
+    local p, x, y, z = c.p, c.x, c.y, c.z
+    if type(p) ~= "table" then
+        local keys = {}
+        for k in pairs(c) do keys[#keys + 1] = tostring(k) end
+        camera_diag("no p field, keys={" .. table.concat(keys, ",") .. "}")
+        return EMPTY_CAMERA
+    end
+    if type(p.x) ~= "number" or type(x) ~= "table" or type(y) ~= "table"
+            or type(z) ~= "table" or type(x.x) ~= "number" or type(y.y) ~= "number"
+            or type(z.z) ~= "number" then
+        camera_diag("p/x/y/z are not numeric vectors")
+        return EMPTY_CAMERA
+    end
+
+    local fov = nil
+    for _, key in ipairs(CAMERA_FOV_FIELDS) do
+        fov = normalize_fov(c[key])
+        if fov then _fov_source = "camera." .. key break end
+    end
+    if not fov then
+        local fn = find_fov_api()
+        if fn then
+            local vok, value = pcall(fn)
+            if vok then fov = normalize_fov(value) end
+        end
+    end
+
+    if not _camera_logged then
+        _camera_logged = true
+        local keys = {}
+        for k in pairs(c) do keys[#keys + 1] = tostring(k) end
+        dcs_log(log and log.INFO or 1, string.format(
+            "camera: pos=(%.0f,%.0f,%.0f) fwd=(%.2f,%.2f,%.2f) fov=%s source=%s keys={%s}",
+            p.x, p.y, p.z, x.x, x.y, x.z, tostring(fov), tostring(_fov_source),
+            table.concat(keys, ",")))
+    end
+
+    return string.format(",%f,%f,%f,%f,%f,%f,%f,%f,%f,%f,%f,%f,%s",
+        p.x, p.y, p.z,
+        x.x, x.y, x.z,
+        y.x, y.y, y.z,
+        z.x, z.y, z.z,
+        fov and string.format("%.3f", fov) or "")
+end
+
+local function send_state()
+    local ok, sd, pos = read_self()
+    if not ok then return end
+
+    local vx, vy, vz = nil, nil, nil
+    local vok, vel = pcall(LoGetVectorVelocity)
+    if vok and type(vel) == "table" and type(vel.x) == "number" then
+        vx, vy, vz = vel.x, vel.y, vel.z
+    end
+    if vx == nil then
+        -- no velocity vector: a solution would be a guess, so send nothing
+        if not vel_missing_logged then
+            vel_missing_logged = true
+            dcs_log(log and log.ERROR or 3,
+                "LoGetVectorVelocity returned no vector - MilSight sends no frames")
+        end
+        return
+    end
+
+    local pok, pitch, bank, hdg = pcall(LoGetADIPitchBankYaw)
+    if not pok or type(pitch) ~= "number" then
+        pitch, bank, hdg = nil, nil, nil
+    else
+        pitch, bank, hdg = math.deg(pitch), math.deg(bank), math.deg(hdg)
+    end
+
+    local mok, msl = pcall(LoGetAltitudeAboveSeaLevel)
+    if not mok or type(msl) ~= "number" then msl = nil end
+    local aok, agl = pcall(LoGetAltitudeAboveGroundLevel)
+    if not aok or type(agl) ~= "number" then agl = nil end
+    local gok, gnd = pcall(LoGetAltitude, pos.x, pos.z)
+    if not gok or type(gnd) ~= "number" then gnd = nil end
+
+    local tok, t = pcall(LoGetModelTime)
+    if not tok or type(t) ~= "number" then t = 0 end
+
+    seq = seq + 1
+    send(string.format("MS,%d,%.3f,%.3f,%.3f,%.3f,%s,%s,%s,%s,%s,%s,%s,%s,%s%s%s",
+        seq, t, pos.x, pos.y, pos.z,
+        fmt(vx), fmt(vy), fmt(vz),
+        fmt(pitch), fmt(bank), fmt(hdg),
+        fmt(msl), fmt(agl), fmt(gnd),
+        read_basis(sd), read_camera()))
+
+    local name = read_aircraft(sd)
+    if name and (name ~= last_aircraft or now() - last_aircraft_time > 5.0) then
+        last_aircraft = name
+        last_aircraft_time = now()
+        send("MSA," .. name)
+    end
+
+    if not first_frame_logged then
+        first_frame_logged = true
+        dcs_log(log and log.INFO or 1, "first state frame sent")
+    end
+end
+
+local function send_strip()
+    local ok, sd, pos = read_self()
+    if not ok then return end
+    local vx, vz = 0, 0
+    local vok, vel = pcall(LoGetVectorVelocity)
+    if vok and type(vel) == "table" and type(vel.x) == "number" then
+        vx, vz = vel.x, vel.z
+    end
+    local spd = math.sqrt(vx * vx + vz * vz)
+    local ux, uz = 1.0, 0.0
+    if spd > 5.0 then
+        ux, uz = vx / spd, vz / spd
+    end
+    local parts = { "MST", tostring(strip_seq) }
+    local used = 0
+    for i = 1, STRIP_POINTS do
+        local d = i * STRIP_STEP
+        local x = pos.x + ux * d
+        local z = pos.z + uz * d
+        local hok, h = pcall(LoGetAltitude, x, z)
+        if hok and type(h) == "number" then
+            parts[#parts + 1] = string.format("%.1f", x)
+            parts[#parts + 1] = string.format("%.1f", z)
+            parts[#parts + 1] = string.format("%.1f", h)
+            used = used + 1
+        end
+    end
+    if used == 0 then return end
+    strip_seq = strip_seq + 1
+    send(table.concat(parts, ","))
+end
+
+-- ---------------------------------------------------------------------------
+-- export callbacks
+-- ---------------------------------------------------------------------------
+
+function LuaExportStart()
+    start_socket()
+    detect_apis()
+    local dcs = "unknown"
+    pcall(function()
+        local v = LoGetVersionInfo()
+        if type(v) == "table" and v.ProductVersion then
+            dcs = string.format("%d.%d.%d.%d", v.ProductVersion[1], v.ProductVersion[2],
+                v.ProductVersion[3], v.ProductVersion[4])
+        end
+    end)
+    local ok, err = send(string.format("MSH,%s,%s,%s", SCRIPT_VERSION, dcs, api_flags))
+    dcs_log(log and log.INFO or 1, string.format(
+        "export started: socket=%s | first send ok=%s err=%s | apis=[%s]",
+        udp_state, tostring(ok), tostring(err), api_flags))
+end
+
+function LuaExportAfterNextFrame()
+    local t = now()
+    if t - last_state >= 1.0 / STATE_HZ then
+        last_state = t
+        pcall(send_state)
+    end
+    if t - last_strip >= 1.0 / STRIP_HZ then
+        last_strip = t
+        pcall(send_strip)
+    end
+    if t - last_rate_log >= RATE_LOG_INTERVAL then
+        last_rate_log = t
+        if sent_count == last_rate_count then
+            dcs_log(log and log.WARNING or 2, string.format(
+                "send stalled: sent=%d errors=%d last_err=%s", sent_count, send_errors,
+                tostring(last_send_error)))
+        else
+            last_rate_count = sent_count
+        end
+    end
+end
+
+function LuaExportStop()
+    if udp then
+        pcall(function() udp:close() end)
+        udp = nil
+    end
+end

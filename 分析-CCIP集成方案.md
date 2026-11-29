@@ -1,4 +1,4 @@
-# 分析：把 CCIP 辅助投弹集成进 AWCSMARK（.NET WinForms）
+﻿# 分析：把 CCIP 辅助投弹集成进 AWCSMARK（.NET WinForms）
 
 > 结论：**可以集成，而且适合按“旁挂一个 DCS 导出脚本 + C# 重写运行时 + 独立「投弹」页 + 屏幕叠加层”的方式做**。
 > 不需要 vJoy、不需要改游戏文件、不需要逐机型标定；FOV 由用户填或从游戏读，炸弹类型由用户选。
@@ -284,3 +284,29 @@ milsight 用 Tk 的 `-transparentcolor` + `WS_EX_TRANSPARENT`（`overlay.py:1-19
 4. **武器范围**：第一版只做炸弹，机炮/火箭在列表里标「未标定」但可选用？（还是先隐藏？）
 
 确认后我按上面第 7 节的分阶段开始写，先交「弹道核心 + 离线对拍」，再往叠加层和页面推进。
+
+---
+
+## 10. 实现状态（2026-11-29）
+
+已按上面的方案 A 落地，分支 `feat/ccip`：
+
+| 模块 | 文件 | 状态 |
+|---|---|---|
+| ISA 大气 | `Ccip/CcipAtmos.cs` | ✅ 与 Python 逐位一致 |
+| 弹道积分 / 阻力曲线 | `Ccip/CcipBallistics.cs` | ✅ 1543 用例对拍，落点/mil/tof 误差 0 |
+| 武器库 | `Ccip/Weapons.cs` + `Ccip/weapons.json`（嵌入资源） | ✅ 17 件武器，状态标签照搬 |
+| 协议解析 / 姿态基 | `Ccip/CcipState.cs` | ✅ MS/MSH/MSA/MST，空字段不猜 |
+| 地形 | `Ccip/CcipTerrain.cs` | ✅ 条带 / 平地 / 无 |
+| 求解 | `Ccip/CcipSolver.cs` | ✅ 拒绝路径与告警一致 |
+| 相机投影 | `Ccip/CcipCamera.cs` | ✅ 手填 FOV 优先（按你的决定） |
+| 叠加层 | `Ccip/CcipOverlay.cs` | ✅ 透明置顶点击穿透，跟随 DCS 窗口 |
+| 运行时 | `Ccip/CcipRuntime.cs` | ✅ 42700 监听 + 30 Hz 解算 + 状态事件 |
+| 投弹页 | `Ui/CcipPage.cs` + `MainForm` | ✅ 整块替换雷达区，雷达后台继续收报文 |
+| DCS 脚本 | `tools/dcs_hook/MilSightExport.lua` | ✅ 原样分发，安装器自动写 + 挂载 |
+| 安装器 | `installer/AWCASMARK.Setup` | ✅ 钩子脚本选项一并写 MilSightExport.lua 与第二条 Export 行 |
+
+验证：
+- `dotnet build -c Release` 0 error；对拍 1543 用例 0 失败（`AWCSMARK.WinForms/.verify/CcipParity`）。
+- 冒烟（`.verify/CcipSmoke`）：假 DCS 窗口 + 50 帧 MS 数据 → 叠加层贴住客户区、准星绘制、状态 `mil 464.3 | 斜距 3350 m | 飞行 18.9 s`，与 Python 参考值一致。
+- 未做：实机（真 DCS）验证；机炮/火箭标定。

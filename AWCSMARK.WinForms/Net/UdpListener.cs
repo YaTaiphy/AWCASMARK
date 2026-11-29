@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using AWCSMARK.Core;
@@ -17,12 +17,19 @@ public sealed class UdpListener : IDisposable
     /// <summary>Receive 超时（毫秒），用于周期性检查运行标志。对应 settimeout(0.5)。</summary>
     private const int ReceiveTimeoutMs = 500;
 
+    private readonly int _port;
     private readonly object _sync = new();
     private UdpClient _client;
     private Thread _thread;
     private int _generation;          // 每次 Start 递增，用来识别“上一轮”的线程
     private volatile bool _running;
     private bool _disposed;
+
+    /// <summary>监听端口，默认 12345（AWCSMARK.lua）；CCIP 用 42700。</summary>
+    public UdpListener(int port = Constants.UdpListenPort)
+    {
+        _port = port;
+    }
 
     /// <summary>收到一条 UDP 报文（已 UTF-8 解码并 Trim）。</summary>
     public event EventHandler<string> MessageReceived;
@@ -88,7 +95,7 @@ public sealed class UdpListener : IDisposable
         try
         {
             client = new UdpClient(new IPEndPoint(
-                IPAddress.Parse(Constants.UdpListenHost), Constants.UdpListenPort));
+                IPAddress.Parse(Constants.UdpListenHost), _port));
             client.Client.ReceiveTimeout = ReceiveTimeoutMs;
 
             lock (_sync)
@@ -162,3 +169,4 @@ public sealed class UdpListener : IDisposable
         }
     }
 }
+

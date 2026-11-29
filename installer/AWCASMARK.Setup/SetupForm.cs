@@ -46,10 +46,10 @@ public sealed class SetupForm : Form
         if (scale <= 1.01f) return;
 
         ClientSize = new Size((int)(BaseWidth * scale), (int)(BaseHeight * scale));
-        ScaleChildren(Controls, scale);
+        ScaleChildrenBounds(Controls, scale);
     }
 
-    private static void ScaleChildren(Control.ControlCollection controls, float scale)
+    private static void ScaleChildrenBounds(Control.ControlCollection controls, float scale)
     {
         foreach (Control control in controls)
         {
@@ -58,7 +58,7 @@ public sealed class SetupForm : Form
                 (int)Math.Round(control.Top * scale),
                 (int)Math.Round(control.Width * scale),
                 (int)Math.Round(control.Height * scale));
-            if (control.HasChildren) ScaleChildren(control.Controls, scale);
+            if (control.HasChildren) ScaleChildrenBounds(control.Controls, scale);
         }
     }
 
@@ -371,5 +371,6 @@ public sealed class SetupForm : Form
         _log.ScrollToCaret();
     }
 }
+
 
 

@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Drawing;
 using System.Globalization;
 using System.Windows.Forms;
@@ -56,6 +56,8 @@ public sealed class MainForm : Form
     private readonly ThemeCheckBox _topmostCheck;
     private readonly ThemeCheckBox _flightDataCheck;
     private readonly ThemeCheckBox _jesterCheck;
+    private readonly ThemeCheckBox _ccipCheck;
+    private readonly CcipPage _ccipPage;
     private readonly ThemeButton _compactRestoreButton;
     private readonly ThemeSizeGrip _compactSizeGrip;
     private readonly JesterPanel _jesterPanel;
@@ -168,6 +170,11 @@ public sealed class MainForm : Form
         _jesterCheck.CheckedChanged += (_, _) => ToggleJesterPanel();
         _jesterToolTip.SetToolTip(_jesterCheck, "选中雷达上的目标后，让 Jester 把雷达指过去");
 
+        // ---- CCIP「投弹」页（整块替换雷达区，雷达后台继续收报文） ----
+        _ccipCheck = Theme.MakeCheckBox("投弹");
+        _ccipCheck.CheckedChanged += (_, _) => ToggleCcipPage();
+        _ccipPage = new CcipPage(_config) { Visible = false, Dock = DockStyle.Fill };
+
         // ---- 简要模式控件 ----
         _compactRestoreButton = Theme.MakeCompactRestoreButton();
         _compactRestoreButton.Click += (_, _) => ToggleCompactMode();
@@ -206,6 +213,8 @@ public sealed class MainForm : Form
         _central.Controls.Add(_topmostCheck);
         _central.Controls.Add(_flightDataCheck);
         _central.Controls.Add(_jesterCheck);
+        _central.Controls.Add(_ccipCheck);
+        _central.Controls.Add(_ccipPage);
         _central.Controls.Add(_compactRestoreButton);
         _central.Controls.Add(_compactScaleSlider);
         _central.Controls.Add(_compactScaleLabel);
@@ -475,10 +484,11 @@ public sealed class MainForm : Form
         // 比例尺标签 — 滑块下方
         _scaleLabel.SetBounds(w - S(36), scaleTop + scaleHeight + S(2), S(36), S(16));
 
-        // 置顶 / 数据 / 杰哥 复选框 — 雷达区左上角内侧（x=32 避开透明度滑块）
+        // 置顶 / 数据 / 杰哥 / 投弹 复选框 — 雷达区左上角内侧（x=32 避开透明度滑块）
         _topmostCheck.Location = new Point(S(32), S(4));
         _flightDataCheck.Location = new Point(S(32), S(28));
         _jesterCheck.Location = new Point(S(32), S(52));
+        _ccipCheck.Location = new Point(S(32), S(76));
 
         RaiseFloatingControls();
     }
@@ -521,6 +531,7 @@ public sealed class MainForm : Form
 
         _topmostCheck.BringToFront();
         _jesterCheck.BringToFront();
+        _ccipCheck.BringToFront();
 
         if (_compactMode)
         {
@@ -571,6 +582,32 @@ public sealed class MainForm : Form
     {
         _radar.ShowDataPanel = _flightDataCheck.Checked;
         RefreshRadar();
+    }
+
+    /// <summary>「投弹」页与雷达页互斥：整块替换雷达区，雷达控件隐藏但仍在后台收报文。</summary>
+    private void ToggleCcipPage()
+    {
+        bool show = _ccipCheck.Checked;
+
+        if (show && _flightDataCheck.Checked) _flightDataCheck.Checked = false;
+
+        _ccipPage.Visible = show;
+        _radar.Visible = !show;
+
+        if (show)
+        {
+            _ccipPage.BringToFront();
+            _jesterPanel.Visible = false;
+        }
+        else
+        {
+            if (_ccipPage.Running) _ccipPage.StopRun();
+            _radar.Visible = true;
+            _radar.ShowDataPanel = _flightDataCheck.Checked;
+            RefreshRadar();
+        }
+
+        RaiseFloatingControls();
     }
 
     private void ToggleJesterPanel()
@@ -852,6 +889,8 @@ public sealed class MainForm : Form
         _scaleSlider.Visible = false;
         _scaleLabel.Visible = false;
         _flightDataCheck.Visible = false;
+        _ccipCheck.Visible = false;
+        if (_ccipCheck.Checked) _ccipCheck.Checked = false;   // 简要模式里不跑投弹
         // 置顶 / 杰哥 复选框在简要模式下保留
         _topmostCheck.Visible = true;
         _jesterCheck.Visible = true;
@@ -900,6 +939,7 @@ public sealed class MainForm : Form
         _scaleLabel.Visible = true;
         _topmostCheck.Visible = true;
         _flightDataCheck.Visible = true;
+        _ccipCheck.Visible = true;
         _jesterCheck.Visible = true;
 
         // 隐藏简要模式专属控件
@@ -1425,6 +1465,8 @@ public sealed class MainForm : Form
         _refreshTimer.Dispose();
         _teamTimer.Dispose();
         _houseTimer.Dispose();
+
+        try { _ccipPage?.Shutdown(); } catch (Exception ex) { Log.Warn("关闭投弹页失败: " + ex.Message); }
 
         if (_hookSource != null)
         {

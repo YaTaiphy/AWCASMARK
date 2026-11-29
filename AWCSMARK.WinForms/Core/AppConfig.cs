@@ -1,4 +1,4 @@
-﻿using System.Text.Encodings.Web;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -21,6 +21,10 @@ public sealed class AppConfig
 
     /// <summary>雷达字号缩放（设置里的「雷达字号」，默认 1.2 比原来大一点）。</summary>
     public double RadarFontScale { get; set; } = 1.2;
+
+    // ---- CCIP 投弹页 ----
+    public string CcipWeapon { get; set; } = "Mk-82";
+    public double CcipFov { get; set; } = 60.0;
     public bool ShowEnemy { get; set; } = true;
     public bool ShowFriend { get; set; } = true;
     public int ShowFriendTime { get; set; } = 180;
@@ -82,6 +86,8 @@ public sealed class AppConfig
             ["team_code"] = TeamCode,
             ["show_metrics"] = ShowMetrics,
             ["radar_font_scale"] = Math.Round(RadarFontScale, 2),
+            ["ccip_weapon"] = CcipWeapon,
+            ["ccip_fov"] = Math.Round(CcipFov, 1),
             ["show_enemy"] = ShowEnemy,
             ["show_friend"] = ShowFriend,
             ["show_friend_time"] = ShowFriendTime,
@@ -133,6 +139,8 @@ public sealed class AppConfig
         TeamCode = ToString(node["team_code"], TeamCode);
         ShowMetrics = ToString(node["show_metrics"], ShowMetrics);
         RadarFontScale = ToDouble(node["radar_font_scale"], RadarFontScale);
+        CcipWeapon = ToString(node["ccip_weapon"], CcipWeapon);
+        CcipFov = ToDouble(node["ccip_fov"], CcipFov);
         ShowEnemy = ToBool(node["show_enemy"], ShowEnemy);
         ShowFriend = ToBool(node["show_friend"], ShowFriend);
         ShowFriendTime = ToInt(node["show_friend_time"], ShowFriendTime);
@@ -202,4 +210,5 @@ public sealed class AppConfig
         catch (Exception) { return bool.TryParse(node.ToString(), out bool v) ? v : fallback; }
     }
 }
+
 

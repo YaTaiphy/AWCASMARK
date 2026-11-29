@@ -23,13 +23,17 @@ public static class Installer
 {
     public const string AppExeName = "AWCSMARK.exe";
     public const string DisplayName = "AWCSMARK";
-    public const string DisplayVersion = "4.2.0";
+    public const string DisplayVersion = "4.3.0";
     public const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\AWCSMARK";
     public const string StartMenuFolder = "AWCSMARK";
 
     /// <summary>Export.lua 里挂载 AWCSMARK.lua 的那一行（与操作说明一致）。</summary>
     public const string ExportLine =
         "local selfAWCSMARKlfs=require('lfs');dofile(selfAWCSMARKlfs.writedir()..'Scripts/AWCSMARK.lua')";
+
+    /// <summary>Export.lua 里挂载 CCIP 导出脚本的那一行（30 Hz、UDP 42700）。</summary>
+    public const string MilSightExportLine =
+        "local selfMILSIGHTlfs=require('lfs');pcall(function() dofile(selfMILSIGHTlfs.writedir()..'Scripts/MilSightExport.lua') end)";
 
     public const string DotNetDownloadUrl = "https://dotnet.microsoft.com/zh-cn/download/dotnet/9.0";
 
@@ -185,7 +189,13 @@ public static class Installer
                            Path.Combine(hooks, "awacs_hook.lua"), report);
             CopyWithBackup(Path.Combine(tempRoot, "lua", "AWCSMARK.lua"),
                            Path.Combine(scripts, "AWCSMARK.lua"), report);
-            EnsureExportLine(Path.Combine(scripts, "Export.lua"), report);
+            // CCIP 用的导出脚本（30 Hz、相机位姿 + FOV + 地面高度），与预警脚本并存
+            CopyWithBackup(Path.Combine(tempRoot, "lua", "MilSightExport.lua"),
+                           Path.Combine(scripts, "MilSightExport.lua"), report);
+
+            string exportPath = Path.Combine(scripts, "Export.lua");
+            EnsureExportLine(exportPath, "AWCSMARK.lua", ExportLine, report);
+            EnsureExportLine(exportPath, "MilSightExport.lua", MilSightExportLine, report);
             return true;
         }
         catch (Exception ex)
@@ -219,15 +229,16 @@ public static class Installer
         report(67, "已写入：" + target);
     }
 
-    private static void EnsureExportLine(string exportPath, Action<int, string> report)
+    private static void EnsureExportLine(string exportPath, string marker, string line,
+                                         Action<int, string> report)
     {
         string content = File.Exists(exportPath)
             ? File.ReadAllText(exportPath, Encoding.UTF8)
             : "";
 
-        if (content.Contains("AWCSMARK.lua"))
+        if (content.Contains(marker))
         {
-            report(68, "Export.lua 已挂载 AWCSMARK.lua，跳过");
+            report(68, "Export.lua 已挂载 " + marker + "，跳过");
             return;
         }
 
@@ -237,9 +248,9 @@ public static class Installer
             catch (Exception) { }
         }
 
-        string addition = (content.Length == 0 || content.EndsWith("\n") ? "" : "\n") + ExportLine + "\n";
+        string addition = (content.Length == 0 || content.EndsWith("\n") ? "" : "\n") + line + "\n";
         File.WriteAllText(exportPath, content + addition, new UTF8Encoding(false));
-        report(68, "已在 Export.lua 末尾追加挂载行");
+        report(68, "已在 Export.lua 末尾追加 " + marker + " 挂载行");
     }
 
     private static bool InstallJesterMod(string savedGames, string tempRoot, string dcsInstall,

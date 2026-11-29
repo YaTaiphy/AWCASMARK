@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <RootNamespace>CcipParity</RootNamespace>
+    <AssemblyName>CcipParity</AssemblyName>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!--
+      直接编译 Ccip/ 下的移植核心（不引用主工程，避免重复编译）。
+      Ccip/ 里还有 CcipRuntime.cs / CcipOverlay.cs 两个 WinForms 胶水层，它们依赖主工程的
+      Core/Net/WinForms，因此从通配里排除；对拍只需要纯移植核心。
+    -->
+    <Compile Include="..\..\Ccip\*.cs" Exclude="..\..\Ccip\CcipRuntime.cs;..\..\Ccip\CcipOverlay.cs" />
+    <Compile Include="Program.cs" />
+  </ItemGroup>
+
+</Project>

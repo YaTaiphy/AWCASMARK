@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -12,7 +12,7 @@
     <ApplicationVisualStyles>true</ApplicationVisualStyles>
     <ApplicationUseCompatibleTextRendering>false</ApplicationUseCompatibleTextRendering>
     <SatelliteResourceLanguages>zh-Hans</SatelliteResourceLanguages>
-    <Version>4.2.0</Version>
+    <Version>4.3.0</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <ApplicationIcon>app.ico</ApplicationIcon>
     <Company>AWCSMARK</Company>
@@ -20,6 +20,11 @@
     <AssemblyTitle>AWCSMARK 预警机标记辅助工具</AssemblyTitle>
   </PropertyGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="Ccip\weapons.json" />
+  </ItemGroup>
+
 </Project>
+
 
 

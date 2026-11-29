@@ -1,0 +1,243 @@
+﻿using System.Drawing.Imaging;
+using System.Globalization;
+using System.Net;
+using System.Net.Sockets;
+using System.Reflection;
+using System.Text;
+using AWCSMARK.Ccip;
+using AWCSMARK.Core;
+using AWCSMARK.Ui;
+
+namespace CcipSmoke;
+
+/// <summary>
+/// CCIP 冒烟：造一个标题为 "Digital Combat Simulator" 的假窗口 + 往 42700 发 MS 帧，
+/// 检查运行时状态、叠加层贴靠与准星像素，最后把叠加层和主界面截图存下来。
+/// 只用于验证，不属于产品代码。
+/// </summary>
+internal static class Program
+{
+    private static readonly StringBuilder Diag = new();
+    private static FakeDcsForm _fake;
+    private static CcipRuntime _runtime;
+    private static CcipStatus _lastStatus;
+    private static int _frames;
+
+    [STAThread]
+    private static void Main(string[] args)
+    {
+        ApplicationConfiguration.Initialize();
+        Log.Init();
+
+        string mode = args.Length > 0 ? args[0] : "runtime";
+
+        try
+        {
+            if (mode == "page")
+            {
+                RunPageCheck();
+            }
+            else
+            {
+                RunRuntimeCheck();
+            }
+        }
+        catch (Exception ex)
+        {
+            Diag.AppendLine("EXCEPTION: " + ex);
+        }
+        finally
+        {
+            File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "ccip_diag.txt"),
+                Diag.ToString(), Encoding.UTF8);
+        }
+    }
+
+    // =========================================================================
+    // 1) 运行时 + 叠加层
+    // =========================================================================
+    private static void RunRuntimeCheck()
+    {
+        _fake = new FakeDcsForm { Text = "Digital Combat Simulator" };
+        _fake.Show();
+        _fake.Bounds = new Rectangle(80, 80, 1280, 720);
+
+        AppConfig config = AppConfig.Instance;
+        config.LoadFromDisk();
+
+        var weapons = WeaponDb.Load();
+        Weapon mk82 = weapons.First(w => w.Key == "Mk-82");
+
+        _runtime = new CcipRuntime(config);
+        _runtime.StatusChanged += (_, status) => _lastStatus = status;
+        _runtime.Start(mk82, 60.0);
+
+        string frame = BuildFrame();
+        var sender = new System.Windows.Forms.Timer { Interval = 33 };
+        sender.Tick += (_, _) => SendFrame(frame);
+        sender.Start();
+
+        var shot = new System.Windows.Forms.Timer { Interval = 100 };
+        int ticks = 0;
+        shot.Tick += (_, _) =>
+        {
+            if (++ticks < 25) return;
+            shot.Stop();
+            sender.Stop();
+            Capture();
+            _runtime.Stop();
+            _fake.Close();
+        };
+        shot.Start();
+
+        Application.Run(_fake);
+    }
+
+    private static string BuildFrame()
+    {
+        // 本机：1500 m 高度、200 m/s 平飞（朝北）；相机在机上、朝落点方向俯视 26.6°、FOV 60
+        // 落点约 (3000, 0, 0)（Mk-82 参考值），相机正好对准它 → 准星落在画面中心。
+        const double deg = Math.PI / 180.0;
+        double fx = Math.Cos(26.565 * deg), fy = -Math.Sin(26.565 * deg), fz = 0.0;
+        double ux = Math.Sin(26.565 * deg), uy = Math.Cos(26.565 * deg), uz = 0.0;
+        double rx = 0.0, ry = 0.0, rz = 1.0;
+
+        string[] parts =
+        {
+            "MS", "1", "10.0",
+            "0", "1500", "0",          // pos
+            "200", "0", "0",           // vel
+            "0", "0", "0",             // pitch/bank/heading
+            "1500", "1500", "0",       // msl/agl/ground
+            "1", "0", "0",
+            "0", "1", "0",
+            "0", "0", "1",             // 机体基
+            "0", "1500", "0",          // cam pos
+            F(fx), F(fy), F(fz),
+            F(ux), F(uy), F(uz),
+            F(rx), F(ry), F(rz),
+            "60",
+        };
+        return string.Join(",", parts);
+    }
+
+    private static string F(double v) => v.ToString("F4", CultureInfo.InvariantCulture);
+
+    private static void SendFrame(string line)
+    {
+        try
+        {
+            using var udp = new UdpClient();
+            byte[] bytes = Encoding.UTF8.GetBytes(line);
+            udp.Send(bytes, bytes.Length, new IPEndPoint(IPAddress.Loopback, CcipRuntime.Port));
+            _frames++;
+        }
+        catch (Exception ex)
+        {
+            Diag.AppendLine("send failed: " + ex.Message);
+        }
+    }
+
+    private static void Capture()
+    {
+        CcipOverlay overlay = _runtime.Overlay;
+        Diag.AppendLine("frames_sent=" + _frames);
+        Diag.AppendLine("overlay_attached=" + (overlay?.Attached ?? false));
+        Diag.AppendLine("overlay_bounds=" + (overlay == null ? "null" : overlay.Bounds.ToString()));
+        Diag.AppendLine("fake_client=" + _fake.ClientSize);
+        Diag.AppendLine("status.running=" + (_lastStatus?.Running));
+        Diag.AppendLine("status.line1=" + (_lastStatus?.Line1));
+        Diag.AppendLine("status.line2=" + (_lastStatus?.Line2));
+        Diag.AppendLine("status.warning=" + (_lastStatus?.Warning));
+
+        SaveWindow(_fake.Handle, "fake_dcs.png");
+        if (overlay != null && overlay.Handle != IntPtr.Zero) SaveWindow(overlay.Handle, "overlay.png");
+    }
+
+    // =========================================================================
+    // 2) 主界面「投弹」页
+    // =========================================================================
+    private static void RunPageCheck()
+    {
+        AppConfig config = AppConfig.Instance;
+        config.LoadFromDisk();
+
+        var form = new MainForm(config);
+        form.Show();
+
+        // 勾上「投弹」，切到 CCIP 页
+        object check = GetField(form, "_ccipCheck");
+        check.GetType().GetProperty("Checked")?.SetValue(check, true);
+        Pump(10);
+
+        object page = GetField(form, "_ccipPage");
+        Diag.AppendLine("page_visible=" + GetProp(page, "Visible"));
+        Diag.AppendLine("page_running=" + GetProp(page, "Running"));
+        Diag.AppendLine("radar_visible=" + GetProp(GetField(form, "_radar"), "Visible"));
+        Diag.AppendLine("page_size=" + GetProp(page, "Size") + " dpi=" + GetProp(page, "DeviceDpi"));
+        Diag.AppendLine("start_bounds=" + GetProp(GetField(page, "_startButton"), "Bounds"));
+        Diag.AppendLine("line1_bounds=" + GetProp(GetField(page, "_line1"), "Bounds"));
+        Diag.AppendLine("title_bounds=" + GetProp(GetField(page, "_title"), "Bounds"));
+
+        SaveWindow(form.Handle, "page.png");
+        form.Close();
+        Application.DoEvents();
+    }
+
+    // =========================================================================
+    // 工具
+    // =========================================================================
+    private static void Pump(int ticks)
+    {
+        for (int i = 0; i < ticks; i++) { Application.DoEvents(); Thread.Sleep(50); }
+    }
+
+    private static object GetField(object target, string name) =>
+        target.GetType().GetField(name, BindingFlags.NonPublic | BindingFlags.Instance)?.GetValue(target);
+
+    private static object GetProp(object target, string name) =>
+        target?.GetType().GetProperty(name)?.GetValue(target);
+
+    private static void SaveWindow(IntPtr hwnd, string fileName)
+    {
+        try
+        {
+            GetClientRect(hwnd, out Rect rect);
+            int w = rect.Right - rect.Left, h = rect.Bottom - rect.Top;
+            if (w <= 0 || h <= 0) return;
+
+            using var bmp = new Bitmap(w, h);
+            using Graphics g = Graphics.FromImage(bmp);
+            IntPtr hdc = g.GetHdc();
+            PrintWindow(hwnd, hdc, 2);
+            g.ReleaseHdc(hdc);
+            bmp.Save(Path.Combine(AppContext.BaseDirectory, fileName), ImageFormat.Png);
+            Diag.AppendLine($"saved {fileName} {w}x{h}");
+        }
+        catch (Exception ex)
+        {
+            Diag.AppendLine($"save {fileName} failed: {ex.Message}");
+        }
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool PrintWindow(IntPtr hwnd, IntPtr hdc, uint flags);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool GetClientRect(IntPtr hwnd, out Rect rect);
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct Rect { public int Left, Top, Right, Bottom; }
+}
+
+/// <summary>假 DCS 窗口：只需要一个标题和客户区。</summary>
+internal sealed class FakeDcsForm : Form
+{
+    public FakeDcsForm()
+    {
+        BackColor = Color.FromArgb(40, 60, 80);
+        StartPosition = FormStartPosition.Manual;
+    }
+}
+
+

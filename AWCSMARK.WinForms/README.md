@@ -85,7 +85,7 @@ dotnet build .verify\LeadSmoke\LeadSmoke.csproj -c Release
 
 `LeadSmoke` 会在自身目录留下 `lead_smoke_<模式>.png` 与 `diag_<模式>.txt`（消息条数、面板状态、DPI）。
 
-## 界面细节（4.2）
+## 界面细节（4.2 起）
 
 - **图标**：`app.ico` 由仓库根目录的 `C.gif` 第一帧生成（16/24/32/48/64/100 多尺寸），已设为 exe 图标，窗口标题栏也跟着用。
 - **高度数字**：雷达上的高度只显示整数（预警机也只报整数），不再带小数点。
@@ -95,7 +95,7 @@ dotnet build .verify\LeadSmoke\LeadSmoke.csproj -c Release
 ## 打包成安装程序
 
 ```powershell
-# 一次产出：dist\AWCSMARK_Setup_v4.2.0.exe + dist\安装说明\（lua + 使用说明）
+# 一次产出：dist\AWCSMARK_Setup_v4.3.0.exe + dist\安装说明\（lua + 使用说明）
 powershell -ExecutionPolicy Bypass -File ..\tools\build-winforms-setup.ps1
 ```
 
@@ -110,5 +110,22 @@ powershell -ExecutionPolicy Bypass -File ..\tools\build-winforms-setup.ps1
 静默安装（自测，不动真实存档）：
 
 ```powershell
-dist\AWCSMARK_Setup_v4.2.0.exe --silent --dir="%TEMP%\awc" --saved-games="%TEMP%\sg" --dcs="%TEMP%\dcs" --no-shortcut --jester
+dist\AWCSMARK_Setup_v4.3.0.exe --silent --dir="%TEMP%\awc" --saved-games="%TEMP%\sg" --dcs="%TEMP%\dcs" --no-shortcut --jester
 ```
+
+## CCIP 辅助投弹（4.3 新增）
+
+左上角多一个「投弹」复选框，勾上后雷达区整块换成 CCIP 页（雷达仍在后台收报文）：
+
+- 选炸弹（`Ccip/weapons.json`，带 validated/calibrated/estimated/uncalibrated 状态）、填 **FOV**（水平视角，只用手填值）、点 **开始**。
+- 运行时监听 `UDP 42700`（`MilSightExport.lua`），解算落点并在 DCS 画面上画准星（透明、置顶、点击穿透）；点 **停止** 立即关闭监听和叠加层。
+- **DCS 必须窗口化 / 无边框全屏**，独占全屏看不到叠加层。
+- 弹道模型与参数来自 MilSight（SAMP-400 LD 经 24 条真实弹道验证，落点平均误差 8 m）；机炮/火箭保留在列表里但标「未标定」。
+
+DCS 侧脚本：`tools\dcs_hook\MilSightExport.lua` → `<保存的游戏>\DCS\Scripts\`，并在 `Export.lua` 加：
+
+```lua
+local selfMILSIGHTlfs=require('lfs');pcall(function() dofile(selfMILSIGHTlfs.writedir()..'Scripts/MilSightExport.lua') end)
+```
+
+移植的数值一致性用 `.verify/CcipParity` 对拍（1543 个用例，落点/mil/tof 误差 0）。
