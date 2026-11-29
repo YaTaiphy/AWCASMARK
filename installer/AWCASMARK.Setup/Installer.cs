@@ -23,7 +23,7 @@ public static class Installer
 {
     public const string AppExeName = "AWCSMARK.exe";
     public const string DisplayName = "AWCSMARK";
-    public const string DisplayVersion = "4.3.1";
+    public const string DisplayVersion = "4.3.2";
     public const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\AWCSMARK";
     public const string StartMenuFolder = "AWCSMARK";
 
@@ -236,7 +236,12 @@ public static class Installer
             ? File.ReadAllText(exportPath, Encoding.UTF8)
             : "";
 
-        if (content.Contains(marker))
+        string[] lines = content.Replace("\r\n", "\n").Split('\n');
+        int count = 0;
+        foreach (string existing in lines)
+            if (existing.Contains(marker)) count++;
+
+        if (count == 1)
         {
             report(68, "Export.lua 已挂载 " + marker + "，跳过");
             return;
@@ -246,6 +251,25 @@ public static class Installer
         {
             try { File.Copy(exportPath, exportPath + ".bak", overwrite: true); }
             catch (Exception) { }
+        }
+
+        if (count > 1)
+        {
+            // 重复挂载会把脚本装多次：只留一条，其它行原样保留
+            var kept = new System.Collections.Generic.List<string>();
+            bool wrote = false;
+            foreach (string existing in lines)
+            {
+                if (!existing.Contains(marker)) kept.Add(existing);
+                else if (!wrote) { kept.Add(existing); wrote = true; }
+            }
+            string rebuilt = string.Join("\n", kept).TrimEnd('\n');
+            // 去重会留下空的 pcall(function() end)：顺手清掉，避免 Export.lua 越来越乱
+            rebuilt = Regex.Replace(rebuilt, @"(?m)^[ \t]*pcall\(function\(\)[ \t]*\r?\n[ \t]*end\)[ \t]*\r?\n?", "");
+            if (!rebuilt.EndsWith("\n")) rebuilt += "\n";
+            File.WriteAllText(exportPath, rebuilt, new UTF8Encoding(false));
+            report(68, $"Export.lua 里 {marker} 有 {count} 条挂载行，已去重（备份 .bak）");
+            return;
         }
 
         string addition = (content.Length == 0 || content.EndsWith("\n") ? "" : "\n") + line + "\n";

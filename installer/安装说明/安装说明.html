@@ -25,10 +25,10 @@
 <body>
 
 <h1>AWCSMARK 安装说明</h1>
-<p class="muted">版本 4.3.1 · .NET WinForms 版 · 2026-11</p>
+<p class="muted">版本 4.3.2 · .NET WinForms 版 · 2026-11</p>
 
 <div class="ok">
-  这个文件夹里有两样东西：<code>AWCSMARK_Setup_v4.3.1.exe</code>（一键安装程序）和
+  这个文件夹里有两样东西：<code>AWCSMARK_Setup_v4.3.2.exe</code>（一键安装程序）和
   <code>安装说明</code>（本文档 + 需要手工复制的 Lua 脚本）。
 </div>
 
@@ -44,7 +44,7 @@
 
 <h2>二、一键安装（推荐）</h2>
 <ol>
-  <li>双击 <code>AWCSMARK_Setup_v4.3.1.exe</code>。</li>
+  <li>双击 <code>AWCSMARK_Setup_v4.3.2.exe</code>。</li>
   <li>看到 <b>✓ 已检测到 .NET 9 桌面运行时</b> 才能继续；否则先点“下载 .NET 9 桌面运行时”。</li>
   <li>确认安装位置（默认 <code>%LOCALAPPDATA%\Programs\AWCSMARK</code>，不需要管理员权限）。</li>
   <li>按需勾选：
@@ -118,6 +118,16 @@ local selfMILSIGHTlfs=require('lfs');pcall(function() dofile(selfMILSIGHTlfs.wri
 
 <p>页面上的读数：<code>mil</code> 是需要下压的密位数、<code>斜距</code>是到落点的直线距离、<code>飞行</code>是弹丸飞行时间；
 第二行显示地形模式（平地/条带）和武器数据状态。没解的时候会直接写原因（例如「等待 DCS 数据」「无相机位姿」「离地太低」）。</p>
+
+<h3>装了投弹脚本后，Tacview 不录了 / 预警机标点没数据</h3>
+<p>原因是 DCS 的 <code>Export.lua</code> 里所有脚本共用一套 <code>LuaExportStart</code> / <code>LuaExportAfterNextFrame</code> /
+<code>LuaExportStop</code> 回调，后加载的脚本会覆盖前面的。4.3.2 起 <code>MilSightExport.lua</code> 会**串联**已有回调，
+安装器也会把 <code>Export.lua</code> 里重复的挂载行去重。</p>
+<ul>
+  <li>升级到 4.3.2 后重新运行安装程序（勾「写入 DCS 钩子脚本」），它会自动修好并备份 <code>.bak</code>；</li>
+  <li>然后<b>完全重启 DCS</b>；</li>
+  <li>如果你手工改过 <code>Export.lua</code>，确保 MilSight 那一行只出现一次。</li>
+</ul>
 
 <h3>准星没出现 / 页面一直「等待 DCS 数据」</h3>
 <ul>

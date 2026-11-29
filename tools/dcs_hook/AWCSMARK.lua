@@ -34,6 +34,10 @@
 --  17  VelZ                 速度矢量 Z (m/s)
 -- ============================================================================
 
+-- 同一个进程只装一次：Export.lua 里重复 dofile 会导致每帧重复发送
+if _G.__AWCSMARK_EXPORT_LOADED then return end
+_G.__AWCSMARK_EXPORT_LOADED = true
+
 local socket = require("socket")
 
 local HOST = "127.0.0.1"

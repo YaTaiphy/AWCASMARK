@@ -17,6 +17,19 @@
 --
 -- Diagnostics: search dcs.log for "MilSight". On start it logs the socket state and
 -- the result of the first send; if sending stalls it logs the error every 10 s.
+--
+-- IMPORTANT: this script is loaded from Export.lua and MUST chain the callbacks it
+-- finds instead of replacing them, otherwise Tacview and AWCSMARK.lua stop receiving
+-- data (they register LuaExport* in the same global environment).
+
+-- 同一个进程只装一次：重复 dofile 会让每帧发多份、回调链叠多层
+if _G.__MILSIGHT_EXPORT_LOADED then return end
+_G.__MILSIGHT_EXPORT_LOADED = true
+
+-- 保存已有回调，后面按顺序串起来（Tacview / AWCSMARK / 其它导出脚本）
+local prevLuaExportStart = LuaExportStart
+local prevLuaExportAfterNextFrame = LuaExportAfterNextFrame
+local prevLuaExportStop = LuaExportStop
 
 local SCRIPT_VERSION = "0.1.1"
 local UDP_HOST = "127.0.0.1"
@@ -376,6 +389,11 @@ function LuaExportStart()
     dcs_log(log and log.INFO or 1, string.format(
         "export started: socket=%s | first send ok=%s err=%s | apis=[%s]",
         udp_state, tostring(ok), tostring(err), api_flags))
+
+    -- 继续调用之前注册的回调（Tacview / AWCSMARK）
+    if prevLuaExportStart then
+        pcall(prevLuaExportStart)
+    end
 end
 
 function LuaExportAfterNextFrame()
@@ -398,11 +416,21 @@ function LuaExportAfterNextFrame()
             last_rate_count = sent_count
         end
     end
+
+    -- 继续调用之前注册的回调（Tacview / AWCSMARK）
+    if prevLuaExportAfterNextFrame then
+        pcall(prevLuaExportAfterNextFrame)
+    end
 end
 
 function LuaExportStop()
     if udp then
         pcall(function() udp:close() end)
         udp = nil
+    end
+
+    -- 继续调用之前注册的回调（Tacview / AWCSMARK）
+    if prevLuaExportStop then
+        pcall(prevLuaExportStop)
     end
 end
