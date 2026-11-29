@@ -8,11 +8,11 @@
 #
 # 用法：
 #   powershell -ExecutionPolicy Bypass -File .\tools\build-winforms-setup.ps1
-#   powershell -ExecutionPolicy Bypass -File .\tools\build-winforms-setup.ps1 -Version 4.3.9 -SkipAppBuild
+#   powershell -ExecutionPolicy Bypass -File .\tools\build-winforms-setup.ps1 -Version 4.3.10 -SkipAppBuild
 # ============================================================================
 
 param(
-    [string]$Version = "4.3.9",
+    [string]$Version = "4.3.10",
     [switch]$SkipAppBuild,
     [switch]$SkipSetupBuild
 )

@@ -39,7 +39,7 @@ public static class CcipSolver
     public const double MaxPitch = 80.0;
 
     public static CcipSolution Solve(AircraftState state, Weapon weapon, TerrainField terrain,
-                                     double dt = 0.01, Atmosphere atmosphere = null)
+                                     double dt = 0.01, Atmosphere atmosphere = null, FuzeSettings fuze = null)
     {
         if (state == null) return new CcipSolution { Reason = "no state" };
         // C# 侧比 Python 多一层保护：界面允许「未选武器」，Python 的调用方永远有 weapon。
@@ -103,7 +103,7 @@ public static class CcipSolver
 
         (Vec3 pos, Vec3 vel, Vec3 thrustDir) = Release(weapon, state);
         Impact impact = CcipBallistics.Simulate(pos, vel, weapon, ground, flat, thrustDir, dt,
-                                                atmosphere: atmosphere);
+                                                atmosphere: atmosphere, fuze: fuze);
         if (!impact.Hit)
         {
             return new CcipSolution

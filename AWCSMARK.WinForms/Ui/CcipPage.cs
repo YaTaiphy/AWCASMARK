@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using AWCSMARK.Ccip;
 using AWCSMARK.Core;
 
@@ -22,6 +22,9 @@ public sealed class CcipPage : Control
     private readonly Label _fovLabel;
     private readonly TextBox _fovBox;
     private readonly Label _fovUnit;
+    private readonly ComboBox _fuzeMode;
+    private readonly TextBox _fuzeValue;
+    private readonly Label _fuzeUnit;
     private readonly ThemeButton _startButton;
     private readonly Label _line1;
     private readonly Label _line2;
@@ -47,7 +50,10 @@ public sealed class CcipPage : Control
 
         _weaponGroup = Theme.MakeGroupBox("武器", 96);
         _weaponCombo = Theme.MakeComboBox(280);
-        _weaponCombo.DropDownStyle = ComboBoxStyle.DropDownList;
+        // 可输入 + 自动补全 = 搜索
+        _weaponCombo.DropDownStyle = ComboBoxStyle.DropDown;
+        _weaponCombo.AutoCompleteMode = AutoCompleteMode.SuggestAppend;
+        _weaponCombo.AutoCompleteSource = AutoCompleteSource.ListItems;
         _weaponCombo.SelectedIndexChanged += (_, _) => OnWeaponChanged();
         _weaponStatus = Theme.MakeLabel("", Theme.CaptionColor, 8.25f);
         _weaponGroup.Controls.Add(_weaponCombo);
@@ -63,6 +69,18 @@ public sealed class CcipPage : Control
         _cameraGroup.Controls.Add(_fovLabel);
         _cameraGroup.Controls.Add(_fovBox);
         _cameraGroup.Controls.Add(_fovUnit);
+
+        _fuzeMode = Theme.MakeComboBox(70);
+        _fuzeMode.DropDownStyle = ComboBoxStyle.DropDownList;
+        _fuzeMode.Items.AddRange(new object[] { "时间", "高度" });
+        _fuzeMode.SelectedIndex = 0;
+        _fuzeValue = Theme.MakeTextBox();
+        _fuzeValue.TextAlign = HorizontalAlignment.Center;
+        _fuzeUnit = Theme.MakeLabel("秒后布撒", Theme.CaptionColor, 8.25f);
+        _cameraGroup.Controls.Add(_fuzeMode);
+        _cameraGroup.Controls.Add(_fuzeValue);
+        _cameraGroup.Controls.Add(_fuzeUnit);
+        _fuzeMode.Visible = _fuzeValue.Visible = _fuzeUnit.Visible = false;
 
         _startButton = Theme.MakeButton("开始", 150);
         _startButton.Click += (_, _) => ToggleRunning();
@@ -161,6 +179,16 @@ public sealed class CcipPage : Control
 
         string status = CcipRuntime.StatusText(weapon.Status);
         _weaponStatus.Text = "状态：" + status + "   " + (weapon.Display ?? weapon.Key);
+
+        // 集束弹：BLG-66 这类 DCS 写死时序的只读；其它可填时间/高度
+        bool canEditFuze = weapon.Cluster != null && weapon.FuzeMode != "fixed";
+        _fuzeMode.Visible = _fuzeValue.Visible = _fuzeUnit.Visible = canEditFuze;
+        if (canEditFuze)
+        {
+            _fuzeMode.SelectedIndex = 0;
+            _fuzeValue.Text = (weapon.Cluster.OpenDelay > 0.0 ? weapon.Cluster.OpenDelay : 1.0)
+                .ToString("F1", CultureInfo.InvariantCulture);
+        }
         _weaponStatus.ForeColor = weapon.Status is "validated" or "calibrated" or "ok"
             ? Theme.AccentGreen
             : Color.FromArgb(0xff, 0xcc, 0x66);
@@ -192,9 +220,22 @@ public sealed class CcipPage : Control
         _config.CcipWeapon = weapon.Key;
         _config.CcipFov = fov;
 
+        FuzeSettings fuze = null;
+        if (_fuzeMode.Visible &&
+            double.TryParse(_fuzeValue.Text.Trim(), NumberStyles.Float,
+                            CultureInfo.InvariantCulture, out double fuzeValue) &&
+            fuzeValue > 0.0)
+        {
+            fuze = new FuzeSettings
+            {
+                Mode = _fuzeMode.SelectedIndex == 1 ? "height" : "time",
+                Value = fuzeValue,
+            };
+        }
+
         try
         {
-            _runtime.Start(weapon, fov);
+            _runtime.Start(weapon, fov, fuze);
         }
         catch (Exception ex)
         {
@@ -315,7 +356,10 @@ public sealed class CcipPage : Control
         _cameraGroup.SetBounds(pad, y, width, S(54));
         _fovLabel.SetBounds(S(12), S(20), S(32), S(20));
         _fovBox.SetBounds(S(46), S(16), S(72), S(24));
-        _fovUnit.SetBounds(S(126), S(20), S(200), S(20));
+        _fovUnit.SetBounds(S(126), S(20), S(170), S(20));
+        _fuzeMode.SetBounds(S(300), S(16), S(64), S(24));
+        _fuzeValue.SetBounds(S(368), S(16), S(56), S(24));
+        _fuzeUnit.SetBounds(S(428), S(20), S(170), S(20));
         y += S(58);
 
         _startButton.SetBounds(pad, y, S(132), S(26));
@@ -335,7 +379,15 @@ public sealed class CcipPage : Control
         public override string ToString()
         {
             string status = CcipRuntime.StatusText(Weapon.Status);
-            return $"{Weapon.Key}（{status}）";
+            string category = Weapon.Category switch
+            {
+                "cluster" => "集束",
+                "rocket" => "火箭",
+                "gun" => "机炮",
+                _ => "炸弹",
+            };
+            string name = string.IsNullOrWhiteSpace(Weapon.Short) ? Weapon.Key : Weapon.Short;
+            return $"{name}（{category}·{status}）";
         }
     }
 }

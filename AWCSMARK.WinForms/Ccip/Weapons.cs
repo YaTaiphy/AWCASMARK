@@ -18,6 +18,12 @@ public sealed class Weapon
     /// <summary>bomb | gun | rocket。</summary>
     public string Kind = "bomb";
     public string Display = "";
+    /// <summary>下拉框用的短名（和游戏界面一致）。</summary>
+    public string Short = "";
+    /// <summary>bomb / cluster / rocket / gun。</summary>
+    public string Category = "";
+    /// <summary>布撒引信：fixed（DCS 写死）/ time / height / 空（非集束）。</summary>
+    public string FuzeMode = "";
     /// <summary>ok | validated | calibrated | estimated | uncalibrated。</summary>
     public string Status = "ok";
     public string Notes = "";
@@ -245,6 +251,9 @@ public static class WeaponDb
             Caliber = GetDouble(item, "caliber", 0.3),
             DragScale = GetDouble(item, "drag_scale", 1.0),
             Display = GetString(item, "display", key),
+            Short = GetString(item, "short", ""),
+            Category = GetString(item, "category", ""),
+            FuzeMode = GetString(item, "fuze_mode", ""),
             Status = GetString(item, "status", "ok"),
             ChuteOpenDelay = GetDoubleOrNull(item, "chute_open_delay"),
             ChuteCxFactor = GetDouble(item, "chute_cx_factor", 1.0),

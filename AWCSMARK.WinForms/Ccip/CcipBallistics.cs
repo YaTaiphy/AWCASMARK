@@ -106,7 +106,8 @@ public static class CcipBallistics
                                   double dt = 0.01,
                                   double maxTime = 120.0,
                                   Vec3? wind = null,
-                                  Atmosphere atmosphere = null)
+                                  Atmosphere atmosphere = null,
+                                  FuzeSettings fuze = null)
     {
         if (weapon == null) throw new ArgumentNullException(nameof(weapon));
         if (dt <= 0.0) throw new ArgumentOutOfRangeException(nameof(dt), "dt must be positive");
@@ -144,6 +145,27 @@ public static class CcipBallistics
 
         var result = new Impact { Hit = false, Pos = pos, T = 0.0, Speed = 0.0, Steps = 0, MaxMach = 0.0 };
 
+        double clusterOpenAt = double.NaN;
+        bool ClusterOpen(double t, Vec3 p)
+        {
+            if (cluster == null || cluster.Mass <= 0.0) return false;
+            if (!double.IsNaN(clusterOpenAt)) return true;
+            bool open;
+            if (fuze != null && fuze.Mode == "height" && fuze.Value > 0.0)
+            {
+                double? g = GroundAt(ground, p.X, p.Z, flatGround);
+                open = g.HasValue && (p.Y - g.Value) <= fuze.Value;
+            }
+            else
+            {
+                double delay = (fuze != null && fuze.Mode == "time" && fuze.Value > 0.0)
+                    ? fuze.Value : cluster.OpenDelay;
+                open = t >= delay;
+            }
+            if (open) clusterOpenAt = t;
+            return open;
+        }
+
         double BodyMass(double t)
         {
             if (fuelMass <= 0.0 || workTime <= 0.0) return mass0;
@@ -165,7 +187,8 @@ public static class CcipBallistics
             double[] bodyCx = coeff;
 
             // 集束弹：开箱后按子弹药质心继续飞（无散布）
-            if (cluster != null && cluster.Mass > 0.0 && t >= cluster.OpenDelay)
+            bool clusterNow = ClusterOpen(t, p);
+            if (clusterNow)
             {
                 bodyMass = cluster.Mass;
                 bodyCx = cluster.Cx ?? coeff;
@@ -206,11 +229,12 @@ public static class CcipBallistics
                     else cda *= chuteFactor;
                 }
                 // 集束弹：子弹药自己的伞（BLG-66 的 0.4 m 伞，永不切）
-                if (cluster != null && cluster.Mass > 0.0 && cluster.ChuteDiam > 0.0 &&
-                    t >= cluster.OpenDelay + cluster.ChuteOpenDelay)
+                if (clusterNow && cluster.ChuteDiam > 0.0)
                 {
-                    double childAge = t - (cluster.OpenDelay + cluster.ChuteOpenDelay);
-                    if (cluster.ChuteCutTime <= 0.0 || childAge < cluster.ChuteCutTime)
+                    double openT = double.IsNaN(clusterOpenAt) ? cluster.OpenDelay : clusterOpenAt;
+                    double childAge = t - (openT + cluster.ChuteOpenDelay);
+                    if (childAge < 0.0) childAge = -1.0;
+                    if (childAge >= 0.0 && (cluster.ChuteCutTime <= 0.0 || childAge < cluster.ChuteCutTime))
                     {
                         cda += cluster.ChuteCx * Math.PI / 4.0 * cluster.ChuteDiam * cluster.ChuteDiam;
                     }

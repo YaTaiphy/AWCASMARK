@@ -68,13 +68,16 @@ public sealed class CcipRuntime : IDisposable
     public CcipOverlay Overlay => _overlay;
 
     /// <summary>开始：开 42700 监听、建叠加层、起 60 Hz 定时器。</summary>
-    public void Start(Weapon weapon, double fovDeg)
+    private FuzeSettings _fuze = new FuzeSettings();
+
+    public void Start(Weapon weapon, double fovDeg, FuzeSettings fuze = null)
     {
         if (_disposed) throw new ObjectDisposedException(nameof(CcipRuntime));
         if (_running) return;
 
         _weapon = weapon;
         _fovDeg = ClampFov(fovDeg);
+        _fuze = fuze ?? new FuzeSettings();
         _state = null;
         _terrain = new TerrainField();
         _aircraft = "";
@@ -279,7 +282,7 @@ public sealed class CcipRuntime : IDisposable
             return;
         }
 
-        CcipSolution solution = CcipSolver.Solve(solveState, _weapon, terrain, atmosphere: _atmosphere);
+        CcipSolution solution = CcipSolver.Solve(solveState, _weapon, terrain, atmosphere: _atmosphere, fuze: _fuze);
         _warning = solution != null && !solution.Valid;
 
         if (solution == null || !solution.Valid)
