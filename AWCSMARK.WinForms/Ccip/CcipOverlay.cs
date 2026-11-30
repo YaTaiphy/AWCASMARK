@@ -66,6 +66,8 @@ public sealed class CcipOverlay : Form
 
     private static readonly Pen TossShadowPen = new Pen(Color.FromArgb(150, 0, 0, 0), 4f);
     private static readonly Pen TossLinePen = new Pen(Color.FromArgb(170, 235, 235, 235), 1.5f);
+    /// <summary>「现在拉！」时竖线闪的高亮笔。</summary>
+    private static readonly Pen TossLineHotPen = new Pen(PipperColor, 3f);
     private static readonly Pen TossBarPen = new Pen(Color.FromArgb(235, 235, 235), 2f);
     private static readonly Pen TossBarFirePen = new Pen(PipperColor, 2.5f);
     private static readonly Pen TossBarDimPen = new Pen(Color.FromArgb(150, 160, 160, 160), 2f);
@@ -99,6 +101,8 @@ public sealed class CcipOverlay : Form
     private bool _tossFire;
     private bool _tossPast;
     private bool _tossValid;
+    private bool _tossPullCue;
+    private bool _tossBlink;
 
     public CcipOverlay()
     {
@@ -180,13 +184,15 @@ public sealed class CcipOverlay : Form
         bool fire = toss?.Fire ?? false;
         bool past = toss?.Phase == "past";
         bool valid = toss?.Valid ?? false;
+        bool pullCue = toss?.PullCue ?? false;
+        bool blink = toss?.BlinkOn ?? false;
         string text = TossText(toss, countdown, past);
 
         bool same = _tossDrawn && _visible &&
                     Math.Abs(heading - _tossHeading) < 0.1 &&
                     SameCountdown(countdown, _tossCountdown) &&
                     text == _tossText && fire == _tossFire && past == _tossPast &&
-                    valid == _tossValid;
+                    valid == _tossValid && pullCue == _tossPullCue && blink == _tossBlink;
         if (same) return;
 
         _tossDrawn = true;
@@ -196,8 +202,10 @@ public sealed class CcipOverlay : Form
         _tossFire = fire;
         _tossPast = past;
         _tossValid = valid;
+        _tossPullCue = pullCue;
+        _tossBlink = blink;
 
-        RenderToss(heading, countdown, fire, past, valid, text);
+        RenderToss(heading, countdown, fire, past, valid, text, pullCue && blink);
         int left = _client.Left + (_client.Width - WinW) / 2;
         int top = _client.Top + (_client.Height - WinH) / 2;
         MoveAndPush(left, top);
@@ -224,7 +232,8 @@ public sealed class CcipOverlay : Form
         return past ? "已过" : "—";
     }
 
-    private void RenderToss(double heading, double countdown, bool fire, bool past, bool valid, string text)
+    private void RenderToss(double heading, double countdown, bool fire, bool past, bool valid, string text,
+                            bool blinkHot)
     {
         using (Graphics g = Graphics.FromImage(_surface))
         {
@@ -239,9 +248,9 @@ public sealed class CcipOverlay : Form
             float top = cy - 49f;
             float bottom = cy + 49f;
 
-            // 深色描边 + 浅色芯：亮天空也能看清
+            // 深色描边 + 浅色芯：亮天空也能看清；「现在拉！」时整条线闪绿
             g.DrawLine(TossShadowPen, cx, top, cx, bottom);
-            g.DrawLine(TossLinePen, cx, top, cx, bottom);
+            g.DrawLine(blinkHot ? TossLineHotPen : TossLinePen, cx, top, cx, bottom);
 
             // gate：横杆 + 两端短竖线。水平位置 = 偏航（25 px/°），
             // 中线落在两条短竖线正中 = 对正。

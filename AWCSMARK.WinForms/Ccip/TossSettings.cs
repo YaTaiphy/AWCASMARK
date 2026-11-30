@@ -207,6 +207,11 @@ public sealed class TossStatus
 
     public bool Fire;
 
+    /// <summary>「现在拉！」提示（窗口内、到了建议拉起点）。</summary>
+    public bool PullCue;
+    /// <summary>提示闪烁的相位：true = 亮，false = 暗。</summary>
+    public bool BlinkOn;
+
     /// <summary>诊断条文字（空 = 正常）。</summary>
     public string Diagnostic = "";
     /// <summary>诊断条是否为告警（红）。</summary>

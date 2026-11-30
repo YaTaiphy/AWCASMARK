@@ -708,6 +708,12 @@ public sealed class CcipRuntime : IDisposable
             status.DiagnosticWarn = true;
         }
 
+        // 「现在拉！」：窗口内、到了建议拉起点；叠加层的竖线按 300 ms 亮/暗闪
+        status.PullCue = status.Phase == "ready" &&
+                         status.SecondsToPull.HasValue && status.SecondsToPull.Value <= 0.05;
+        status.BlinkOn = status.PullCue &&
+                         (DateTime.UtcNow.Ticks / TimeSpan.TicksPerMillisecond / 300) % 2 == 0;
+
         return status;
     }
 

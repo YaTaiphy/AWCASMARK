@@ -666,6 +666,17 @@ internal static class Program
         Pump(2);
         SaveWindow(overlay.Handle, "toss_overlay_past.png");
 
+        // 「现在拉！」：竖线闪绿（这一帧取亮相位）
+        overlay.UpdateToss(new TossStatus
+        {
+            HasState = true, Valid = true, RangeM = 7520, HeadingErrorDeg = 0.4,
+            AlongErrorM = -690, CrossErrorM = 4, Countdown = 5.0, Phase = "ready",
+            SecondsToPull = 0.0, PullCue = true, BlinkOn = true,
+            WindowNearM = 7047, WindowFarM = 7939, WindowSuggestM = 7588,
+        });
+        Pump(2);
+        SaveWindow(overlay.Handle, "toss_overlay_pull.png");
+
         overlay.Close();
         _fake.Close();
         Application.DoEvents();
