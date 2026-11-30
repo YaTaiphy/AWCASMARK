@@ -652,7 +652,7 @@ internal static class Program
 
         overlay.UpdateToss(new TossStatus
         {
-            HasState = true, Valid = true, RangeM = 6600, HeadingErrorDeg = 6.2,
+            HasState = true, Valid = true, RangeM = 6600, HeadingErrorDeg = 0.2,
             AlongErrorM = 4, CrossErrorM = 3, Countdown = 0.0, Fire = true, Phase = "release",
         });
         Pump(2);

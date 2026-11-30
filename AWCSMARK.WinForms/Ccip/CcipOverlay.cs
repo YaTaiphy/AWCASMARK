@@ -49,25 +49,36 @@ public sealed class CcipOverlay : Form
     private static readonly SolidBrush PipperBrush = new SolidBrush(PipperColor);
 
     // ---- 抛投仪表（不用 FOV：纯屏幕空间）----
-    /// <summary>航向标满量程 ±5°。</summary>
-    private const double TossHeadingFullScaleDeg = 5.0;
-    /// <summary>航向标每度像素。</summary>
-    private const double TossPixelsPerDeg = 30.0;
-    /// <summary>倒数点速度 px/s。</summary>
-    private const double TossPixelsPerSecond = 20.0;
-    /// <summary>倒数点最大横向位移 px（= 6 s）。</summary>
-    private const double TossDotMaxPixels = 120.0;
+    /// <summary>gate 半宽 px（总宽 70 px ≈ ±1.4°）。</summary>
+    private const float TossGateHalf = 35f;
+    /// <summary>gate 两条短竖线半高 px。</summary>
+    private const float TossGateCap = 7f;
+    /// <summary>水平：每度像素（±5° = ±125 px，加 gate 半宽仍在 340 窗口内）。</summary>
+    private const double TossPixelsPerDeg = 25.0;
+    /// <summary>gate 中心最大横向偏移 px。</summary>
+    private const float TossGateMaxOffset = 133f;
+    /// <summary>竖直满量程 s（从底部升到中心点）。</summary>
+    private const double TossFullScaleSeconds = 5.0;
+    /// <summary>底部 y（gate 起点）。</summary>
+    private const float TossBottomY = TossCenterY + 47f;
     private const float TossCenterX = WinW / 2f;
     private const float TossCenterY = WinH / 2f;
 
     private static readonly Pen TossShadowPen = new Pen(Color.FromArgb(150, 0, 0, 0), 4f);
     private static readonly Pen TossLinePen = new Pen(Color.FromArgb(170, 235, 235, 235), 1.5f);
+    private static readonly Pen TossBarPen = new Pen(Color.FromArgb(235, 235, 235), 2f);
+    private static readonly Pen TossBarFirePen = new Pen(PipperColor, 2.5f);
+    private static readonly Pen TossBarDimPen = new Pen(Color.FromArgb(150, 160, 160, 160), 2f);
     private static readonly SolidBrush TossCenterBrush = new SolidBrush(PipperColor);
-    private static readonly SolidBrush TossBugBrush = new SolidBrush(Color.FromArgb(235, 235, 235));
-    private static readonly SolidBrush TossBugWarnBrush = new SolidBrush(Color.FromArgb(255, 190, 60));
-    private static readonly SolidBrush TossDotBrush = new SolidBrush(Color.FromArgb(255, 235, 235));
     private static readonly SolidBrush TossTextBrush = new SolidBrush(Color.FromArgb(235, 235, 235));
     private static readonly SolidBrush TossTextFireBrush = new SolidBrush(PipperColor);
+    private static readonly SolidBrush TossTextDimBrush = new SolidBrush(Color.FromArgb(170, 180, 180, 180));
+    private static readonly StringFormat TossTextFormat = new StringFormat
+    {
+        Alignment = StringAlignment.Center,
+        LineAlignment = StringAlignment.Center,
+        FormatFlags = StringFormatFlags.NoWrap,
+    };
 
     private readonly Bitmap _surface = new Bitmap(WinW, WinH, PixelFormat.Format32bppPArgb);
     private IntPtr _dcsHwnd = IntPtr.Zero;
@@ -232,41 +243,49 @@ public sealed class CcipOverlay : Form
             g.DrawLine(TossShadowPen, cx, top, cx, bottom);
             g.DrawLine(TossLinePen, cx, top, cx, bottom);
 
-            // 航向标：目标方位，±5° 满量程；超出就贴边变黄
-            double clamped = Math.Clamp(heading, -TossHeadingFullScaleDeg, TossHeadingFullScaleDeg);
-            float bx = cx + (float)(clamped * TossPixelsPerDeg);
-            var bug = new[]
-            {
-                new PointF(bx, top - 3f),
-                new PointF(bx - 6f, top + 7f),
-                new PointF(bx + 6f, top + 7f),
-            };
-            g.FillPolygon(Math.Abs(heading) > TossHeadingFullScaleDeg ? TossBugWarnBrush : TossBugBrush, bug);
+            // gate：横杆 + 两端短竖线。水平位置 = 偏航（25 px/°），
+            // 中线落在两条短竖线正中 = 对正。
+            double yaw = Math.Clamp(heading, -6.0, 6.0);
+            float bx = cx + (float)(yaw * TossPixelsPerDeg);
+            bx = Math.Clamp(bx, cx - TossGateMaxOffset, cx + TossGateMaxOffset);
 
-            // 中心点 = HUD 正前方 = 投放点
-            g.FillEllipse(TossCenterBrush, cx - 3.5f, cy - 3.5f, 7f, 7f);
-
-            if (!valid)
-            {
-                g.DrawString(text, TossFont, TossTextBrush, cx + 10f, cy + 10f);
-                return;
-            }
-
-            float dotX;
-            if (fire) dotX = cx;
+            // 竖直位置 = 剩余时间（5 s 满量程，从底部升到中心点）
+            float barY;
+            if (fire) barY = cy;
             else if (!double.IsNaN(countdown))
             {
-                dotX = cx - (float)(Math.Clamp(countdown, 0.0, 6.0) * TossPixelsPerSecond);
+                double clamp = Math.Clamp(countdown, 0.0, TossFullScaleSeconds);
+                barY = cy + (float)(clamp / TossFullScaleSeconds * (TossBottomY - cy));
             }
             else
             {
-                dotX = cx + 40f;   // 已过投放点：停在右侧
+                barY = past ? cy - 6f : TossBottomY;
             }
 
-            g.FillEllipse(fire ? PipperBrush : TossDotBrush, dotX - 5f, cy - 5f, 10f, 10f);
+            Pen pen = !valid ? TossBarDimPen
+                    : fire ? TossBarFirePen
+                    : past ? TossBarDimPen
+                    : TossBarPen;
 
-            float tx = Math.Clamp(dotX - 14f, 4f, WinW - 56f);
-            g.DrawString(text, TossFont, fire ? TossTextFireBrush : TossTextBrush, tx, cy + 10f);
+            float left = bx - TossGateHalf;
+            float right = bx + TossGateHalf;
+
+            // 阴影（暗背景/亮天空都能看清）
+            g.DrawLine(TossShadowPen, left, barY, right, barY);
+            g.DrawLine(TossShadowPen, left, barY - TossGateCap, left, barY + TossGateCap);
+            g.DrawLine(TossShadowPen, right, barY - TossGateCap, right, barY + TossGateCap);
+
+            g.DrawLine(pen, left, barY, right, barY);
+            g.DrawLine(pen, left, barY - TossGateCap, left, barY + TossGateCap);
+            g.DrawLine(pen, right, barY - TossGateCap, right, barY + TossGateCap);
+
+            // 中心点最后画，杆穿过来时压在杆上面
+            g.FillEllipse(TossCenterBrush, cx - 3.5f, cy - 3.5f, 7f, 7f);
+
+            // 数字跟着 gate 走（在杆上方居中）
+            var textRect = new RectangleF(bx - 50f, barY - 26f, 100f, 16f);
+            var brush = !valid ? TossTextDimBrush : (fire ? TossTextFireBrush : TossTextBrush);
+            g.DrawString(text, TossFont, brush, textRect, TossTextFormat);
         }
     }
 
