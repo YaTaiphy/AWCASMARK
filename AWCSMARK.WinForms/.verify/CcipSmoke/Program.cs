@@ -58,6 +58,10 @@ internal static class Program
             {
                 RunTossLoadCheck(seconds);
             }
+            else if (mode == "tossprofile")
+            {
+                RunTossProfileCheck();
+            }
             else
             {
                 RunRuntimeCheck();
@@ -347,11 +351,27 @@ internal static class Program
 
         // 滚轮：直接调私有方法滚一格，确认内容高度确实在动
         object scroll = GetField(page, "_scroll");
+        object target = GetField(page, "_targetGroup");
         MethodInfo scrollBy = page.GetType().GetMethod("ScrollBy", BindingFlags.NonPublic | BindingFlags.Instance);
         scrollBy?.Invoke(page, new object[] { 120 });
         Application.DoEvents();
         Diag.AppendLine("scroll_after_wheel=" + GetProp(scroll, "AutoScrollPosition"));
         SaveWindow(form.Handle, "page_toss_scrolled.png");
+
+        // 滚动状态下再触发一次排版（切模式回来 = 改武器/改窗口同样会触发），
+        // 内容必须回到顶部而不是整体下移。
+        mode.GetType().GetProperty("SelectedIndex")?.SetValue(mode, 0);
+        Pump(2);
+        mode.GetType().GetProperty("SelectedIndex")?.SetValue(mode, 1);
+        Pump(2);
+        Diag.AppendLine("scroll_after_relayout=" + GetProp(scroll, "AutoScrollPosition"));
+        Diag.AppendLine("target_y_after_relayout=" + GetProp(target, "Bounds"));
+        Check("滚动后重排内容回到顶部", ((Rectangle)GetProp(target, "Bounds")).Y <= 120);
+
+        scrollBy?.Invoke(page, new object[] { 120 });
+        Application.DoEvents();
+        Diag.AppendLine("scroll_after_wheel2=" + GetProp(scroll, "AutoScrollPosition"));
+        SaveWindow(form.Handle, "page_toss_relayout.png");
 
         form.Close();
         Application.DoEvents();
@@ -519,10 +539,90 @@ internal static class Program
         _fake.Close();
     }
 
+    /// <summary>
+    /// 完整抛投剖面：低空平飞 → 拉起 30° → 保持，每 0.5 s 记录倒数与阶段，
+    /// 用来回答「倒数为什么不显示」以及验证状态机。
+    /// </summary>
+    private static void RunTossProfileCheck()
+    {
+        _fake = new FakeDcsForm { Text = "Digital Combat Simulator" };
+        _fake.Show();
+        _fake.Bounds = new Rectangle(140, 140, 1000, 620);
+
+        AppConfig config = AppConfig.Instance;
+        config.LoadFromDisk();
+
+        var form = new MainForm(config);
+        form.Show();
+
+        object check = GetField(form, "_ccipCheck");
+        check.GetType().GetProperty("Checked")?.SetValue(check, true);
+        Pump(8);
+
+        object page = GetField(form, "_ccipPage");
+        object mode = GetField(page, "_modeCombo");
+        mode.GetType().GetProperty("SelectedIndex")?.SetValue(mode, 1);
+        Pump(4);
+
+        SetText(page, "_targetX", "9000");
+        SetText(page, "_targetZ", "0");
+        SetText(page, "_targetAlt", "0");
+        SetText(page, "_angleBox", "30");
+        SetText(page, "_pullBox", "500");
+        SetText(page, "_offsetBox", "0");
+        SetText(page, "_leadBox", "0");
+
+        page.GetType().GetMethod("StartRun")?.Invoke(page, null);
+        Pump(2);
+
+        object runtime = GetField(page, "_runtime");
+        FieldInfo statusField = runtime.GetType().GetField("_tossStatus", BindingFlags.NonPublic | BindingFlags.Instance);
+
+        const double speed = 250.0;
+        double x = 0.0;
+        double altitude = 500.0;
+        double pitch = 0.0;
+        double t = 0.0;
+
+        Diag.AppendLine("t     x      alt  pitch  phase      range    along    countdown");
+        for (int step = 0; step <= 120; step++)
+        {
+            // 0–6 s 平飞；6–8 s 拉到 30°；之后保持
+            if (t >= 6.0 && t < 8.0) pitch = Math.Min(30.0, pitch + 15.0 * 0.5);
+            double theta = pitch * Math.PI / 180.0;
+            double vx = speed * Math.Cos(theta), vy = speed * Math.Sin(theta);
+
+            SendFrame(BuildFrameAt(x, altitude, 0, vx, vy, 0, pitch, 0, 0));
+            Pump(10);   // 10 × 50 ms = 0.5 s
+            t += 0.5;
+            x += vx * 0.5;
+            altitude += vy * 0.5;
+
+            var status = (TossStatus)statusField?.GetValue(runtime);
+            if (status == null) continue;
+            Diag.AppendLine(string.Format(CultureInfo.InvariantCulture,
+                "{0,4:F1} {1,6:F0} {2,5:F0} {3,5:F1}  {4,-9} {5,7:F0} {6,7:F0}   {7}",
+                t, x, altitude, pitch, status.Phase, status.RangeM, status.AlongErrorM,
+                status.Countdown.HasValue ? status.Countdown.Value.ToString("F1", CultureInfo.InvariantCulture) + "s" : "—"));
+        }
+
+        page.GetType().GetMethod("StopRun")?.Invoke(page, null);
+        Pump(2);
+        Diag.AppendLine("after_stop_running=" + GetProp(page, "Running"));
+        form.Close();
+        Application.DoEvents();
+        _fake.Close();
+    }
+
     private static void SetText(object page, string field, string text)
     {
         object box = GetField(page, field);
         box?.GetType().GetProperty("Text")?.SetValue(box, text);
+    }
+
+    private static void Check(string name, bool ok)
+    {
+        Diag.AppendLine((ok ? "PASS  " : "FAIL  ") + name);
     }
 
     private static string DescribeFov(CcipStatus status) =>

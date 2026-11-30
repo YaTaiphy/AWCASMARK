@@ -35,8 +35,14 @@ public sealed class CcipRuntime : IDisposable
     /// <summary>帧龄外推上限：超过这个值只按这个值推，避免旧帧被推飞。</summary>
     private const double MaxExtrapolationSeconds = 0.25;
 
-    /// <summary>抛投倒计时的前瞻步长（两次仿真求过零点）。</summary>
-    private const double CountdownHorizonSeconds = 0.4;
+    /// <summary>倒数的求解区间上限 s（沿当前航迹最多往后看这么久）。</summary>
+    private const double CountdownMaxSeconds = 12.0;
+
+    /// <summary>只在离投放点这么近时才算倒数（省 CPU，也避免远处给出无意义的数字）。</summary>
+    private const double CountdownGateM = 3000.0;
+
+    /// <summary>倒数短暂失效时沿用旧值的时长 s（数据抖动/机动时不闪成「—」，对齐 BabyFoxSight 的 1 s 保持）。</summary>
+    private const double CountdownHoldSeconds = 1.0;
 
     /// <summary>抛投状态每几个 16 ms tick 发布一次（≈20 Hz，足够 10 Hz 的界面）。</summary>
     private const int TossPublishEvery = 3;
@@ -75,8 +81,9 @@ public sealed class CcipRuntime : IDisposable
     private DateTime _tossWindowAt = DateTime.MinValue;
     private AircraftState _prevState;
     private Vec3 _accel;
-    private double _pitchRate;
     private int _publishSkip;
+    private double _countdownHold;
+    private DateTime _countdownHoldAt = DateTime.MinValue;
 
     public CcipRuntime(AppConfig config)
     {
@@ -116,8 +123,9 @@ public sealed class CcipRuntime : IDisposable
         _tossWindowAt = DateTime.MinValue;
         _prevState = null;
         _accel = Vec3.Zero;
-        _pitchRate = 0.0;
         _publishSkip = 0;
+        _countdownHold = 0.0;
+        _countdownHoldAt = DateTime.MinValue;
 
         if (_mode == CcipMode.Ccip)
         {
@@ -441,24 +449,41 @@ public sealed class CcipRuntime : IDisposable
         TossWindow window = WindowFor(solveState);
         TossSolution solution = TossSolver.Solve(solveState, _weapon, _toss, _atmosphere, _fuze);
 
-        // 倒数：只在离投放点很近时多跑一次前瞻仿真（省 CPU，也让倒数有意义）
+        // 倒数：解「沿当前航迹再飞多久投放会命中」，而不是拿两次预测做差分。
+        // 差分会把预测噪声放大，表现出来就是数字闪一下就没了。
+        // （BabyFoxSight 的 CCRP 也是解一个几何量再滤波/保持，不是差分。）
         double? countdown = null;
-        if (solution.Valid && Math.Abs(solution.AlongErrorM) < 1500.0)
+        if (solution.Valid && solution.AlongErrorM < 0.0 &&
+            solution.AlongErrorM > -CountdownGateM)
         {
-            AircraftState look = Lookahead(solveState, CountdownHorizonSeconds);
-            TossSolution next = TossSolver.Solve(look, _weapon, _toss, _atmosphere, _fuze);
-            if (next.Valid)
-            {
-                countdown = EstimateCountdown(solution.AlongErrorM, next.AlongErrorM,
-                                              CountdownHorizonSeconds);
-            }
+            countdown = SolveReleaseSeconds(solveState, solution.AlongErrorM);
+        }
+
+        if (countdown.HasValue)
+        {
+            _countdownHold = countdown.Value;
+            _countdownHoldAt = DateTime.UtcNow;
+        }
+        else if (solution.Valid && solution.Fire)
+        {
+            countdown = 0.0;
+            _countdownHold = 0.0;
+            _countdownHoldAt = DateTime.UtcNow;
+        }
+        else if (solution.Valid && solution.AlongErrorM < 0.0 &&
+                 Math.Abs(solution.AlongErrorM) < 400.0 &&
+                 (DateTime.UtcNow - _countdownHoldAt).TotalSeconds < CountdownHoldSeconds)
+        {
+            // 单帧算不出来（数据抖动 / 机动）时沿用上一次的值，别闪成「—」
+            double holdAge = (DateTime.UtcNow - _countdownHoldAt).TotalSeconds;
+            countdown = Math.Max(0.0, _countdownHold - holdAge);
         }
 
         _tossStatus = BuildTossStatus(solveState, solution, window, countdown);
         _warning = _tossStatus.DiagnosticWarn;
     }
 
-    /// <summary>从相邻两帧估加速度与俯仰角速度（给前瞻用，不做长期积分）。</summary>
+    /// <summary>从相邻两帧估加速度（给短时外推用，不做长期积分）。</summary>
     private void UpdateKinematics(AircraftState state)
     {
         AircraftState previous = _prevState;
@@ -468,32 +493,60 @@ public sealed class CcipRuntime : IDisposable
         double dt = state.T - previous.T;
         if (!(dt > 1e-3) || dt > 0.5) return;
 
-        double rate = (state.Pitch - previous.Pitch) / dt;
-        if (Math.Abs(rate) < 120.0)
-        {
-            _pitchRate = _pitchRate * 0.6 + rate * 0.4;
-        }
-
         Vec3 accel = (state.Vel - previous.Vel) * (1.0 / dt);
         if (accel.Length < 200.0)
         {
-            _accel = _accel * 0.6 + accel * 0.4;
+            _accel = _accel * 0.25 + accel * 0.75;
         }
     }
 
     /// <summary>
-    /// 前瞻状态：位置/速度按实测加速度外推，俯仰按实测角速度外推。
-    /// 清掉姿态矩阵，强制走欧拉角，保证 <c>Release</c> 用的是外推后的机头方向。
+    /// 解「沿当前航迹再飞多少秒投放」：把飞机按当前速度/加速度外推到 t 时刻，
+    /// 在那个位置再投一次弹，找沿向误差过零的 t。1 维割线法，最多 4 次仿真。
+    /// 直接求解比「两次预测做差分」稳得多：差分会把预测噪声放大成闪烁。
     /// </summary>
-    private AircraftState Lookahead(AircraftState state, double seconds)
+    private double? SolveReleaseSeconds(AircraftState state, double alongNow)
     {
-        return new AircraftState
+        double far = AlongAfter(state, CountdownMaxSeconds);
+        if (!double.IsFinite(far) || far <= 0.0) return null;
+
+        double lo = 0.0;
+        double hi = CountdownMaxSeconds;
+        double flo = alongNow;
+        double fhi = far;
+
+        for (int i = 0; i < 4; i++)
+        {
+            double span = hi - lo;
+            if (!(span > 0.01)) return lo;
+
+            double t = lo + span * (flo / (flo - fhi));
+            if (!double.IsFinite(t) || t < lo || t > hi) t = lo + span * 0.5;
+
+            double f = AlongAfter(state, t);
+            if (!double.IsFinite(f)) return null;
+            if (Math.Abs(f) < 5.0) return t;
+            if (f < 0.0) { lo = t; flo = f; }
+            else { hi = t; fhi = f; }
+        }
+
+        return hi;
+    }
+
+    /// <summary>把飞机沿当前航迹外推 <paramref name="seconds"/> 秒后投放的沿向误差。</summary>
+    private double AlongAfter(AircraftState state, double seconds)
+    {
+        // 加速度只在短时外推里可信；超过 2 s 就逐步退化成匀速，避免把机动外推飞
+        double weight = seconds <= 2.0 ? 1.0 : 2.0 / seconds;
+        Vec3 accel = _accel * weight;
+
+        var moved = new AircraftState
         {
             Seq = state.Seq,
             T = state.T + seconds,
-            Pos = state.Pos + state.Vel * seconds + _accel * (0.5 * seconds * seconds),
-            Vel = state.Vel + _accel * seconds,
-            Pitch = state.Pitch + _pitchRate * seconds,
+            Pos = state.Pos + state.Vel * seconds + accel * (0.5 * seconds * seconds),
+            Vel = state.Vel + accel * seconds,
+            Pitch = state.Pitch,
             Bank = state.Bank,
             Heading = state.Heading,
             Msl = state.Msl,
@@ -502,6 +555,9 @@ public sealed class CcipRuntime : IDisposable
             Aircraft = state.Aircraft,
             ReceivedAt = state.ReceivedAt,
         };
+
+        TossSolution movedSolution = TossSolver.Solve(moved, _weapon, _toss, _atmosphere, _fuze);
+        return movedSolution.Valid ? movedSolution.AlongErrorM : double.NaN;
     }
 
     private TossWindow WindowFor(AircraftState state)
@@ -570,7 +626,25 @@ public sealed class CcipRuntime : IDisposable
         bool climbing = state.Pitch > (_toss?.AngleDeg ?? 30.0) - 10.0;
         double closure = solution.ClosureMps;
 
-        if (window.Valid && solution.RangeM > window.FarM)
+        if (solution.Fire)
+        {
+            status.Phase = "release";
+            status.Diagnostic = "投放！";
+        }
+        else if (solution.AlongErrorM > 50.0)
+        {
+            // 已经越过投放点：再投只会更远，倒数也就没有了
+            status.PastLatest = true;
+            status.Phase = "past";
+            status.Diagnostic = string.Format(CultureInfo.InvariantCulture,
+                "已过投放点 {0:F0} m（远弹），本轮放弃", solution.AlongErrorM);
+            status.DiagnosticWarn = true;
+        }
+        else if (climbing)
+        {
+            status.Phase = "pull";
+        }
+        else if (window.Valid && solution.RangeM > window.FarM)
         {
             status.TooFar = true;
             status.Phase = "wait";
@@ -581,7 +655,7 @@ public sealed class CcipRuntime : IDisposable
                 double.IsFinite(seconds) ? string.Format(CultureInfo.InvariantCulture, "，约 {0:F0} s 后进入", seconds) : "");
             status.DiagnosticWarn = true;
         }
-        else if (window.Valid && solution.RangeM < window.NearM && !climbing)
+        else if (window.Valid && solution.RangeM < window.NearM)
         {
             status.PastLatest = true;
             status.Phase = "past";
@@ -597,10 +671,10 @@ public sealed class CcipRuntime : IDisposable
         }
         else
         {
-            status.Phase = climbing ? "pull" : (solution.RangeM <= window.FarM ? "ready" : "wait");
+            status.Phase = "ready";
         }
 
-        if (status.Phase != "past" && window.Valid && closure > 1.0)
+        if (status.Phase != "past" && status.Phase != "release" && window.Valid && closure > 1.0)
         {
             double seconds = (solution.RangeM - window.SuggestM) / closure;
             status.SecondsToPull = seconds > 0.0 ? seconds : 0.0;
@@ -612,13 +686,8 @@ public sealed class CcipRuntime : IDisposable
             status.Countdown = shown > 0.0 ? shown : 0.0;
         }
 
-        if (solution.Fire)
-        {
-            status.Phase = "release";
-            status.Diagnostic = "投放！";
-            status.DiagnosticWarn = false;
-        }
-        else if (Math.Abs(solution.HeadingErrorDeg) > 3.0 && !climbing && !status.PastLatest)
+        if (!solution.Fire && status.Phase == "ready" &&
+            Math.Abs(solution.HeadingErrorDeg) > 3.0 && !status.PastLatest)
         {
             status.Phase = "align";
             status.Diagnostic = string.Format(CultureInfo.InvariantCulture,
@@ -628,20 +697,6 @@ public sealed class CcipRuntime : IDisposable
         }
 
         return status;
-    }
-
-    /// <summary>两次仿真的沿向误差过零点 → 剩余秒数；不收敛返回 null。</summary>
-    private static double? EstimateCountdown(double alongNow, double alongNext, double horizonSeconds)
-    {
-        // 同号且绝对值在变大 = 正背离目标，没有过零点
-        if (alongNow * alongNext > 0.0 && Math.Abs(alongNext) >= Math.Abs(alongNow)) return null;
-
-        double denom = alongNow - alongNext;
-        if (Math.Abs(denom) < 1e-3) return null;
-
-        double seconds = horizonSeconds * alongNow / denom;
-        if (!double.IsFinite(seconds) || seconds < 0.0 || seconds > 20.0) return null;
-        return seconds;
     }
 
     private static string ReasonText(string reason) => reason switch

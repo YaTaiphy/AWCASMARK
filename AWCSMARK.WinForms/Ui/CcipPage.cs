@@ -730,9 +730,13 @@ public sealed class CcipPage : Control
             toss.RangeM, toss.HeadingErrorDeg, side, oneDegM);
 
         string pull;
-        if (toss.Phase == "past")
+        if (toss.Phase == "release")
         {
-            pull = "已过可拉点";
+            pull = "投放";
+        }
+        else if (toss.Phase == "past")
+        {
+            pull = "已过";
         }
         else if (toss.Phase == "pull")
         {
@@ -752,7 +756,7 @@ public sealed class CcipPage : Control
 
         string countdown = toss.Countdown.HasValue
             ? string.Format(CultureInfo.InvariantCulture, "{0:F1} s", toss.Countdown.Value)
-            : "—";
+            : (toss.AlongErrorM > 12.0 ? "已过" : "—");
         _tossLine2.Text = string.Format(CultureInfo.InvariantCulture,
             "{0}   沿向 {1:+0;-0;0} m   横向 {2:+0;-0;0} m   倒数 {3}",
             pull, toss.AlongErrorM, toss.CrossErrorM, countdown);
@@ -910,6 +914,14 @@ public sealed class CcipPage : Control
     /// <summary>滚动区内部：按可见分组依次往下排，内容高度写进 AutoScrollMinSize。</summary>
     private void LayoutContent(int width)
     {
+        // AutoScroll 面板在已滚动状态下设置子控件坐标，会把滚动偏移算进 Location，
+        // 结果就是内容整体被推下去、上面留一大片空白。排版前先回顶部。
+        if (_scroll.IsHandleCreated &&
+            (_scroll.AutoScrollPosition.X != 0 || _scroll.AutoScrollPosition.Y != 0))
+        {
+            _scroll.AutoScrollPosition = Point.Empty;
+        }
+
         int innerWidth = Math.Max(S(280), _scroll.ClientSize.Width - S(20));
         int y = S(2);
 
