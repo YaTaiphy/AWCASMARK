@@ -62,6 +62,10 @@ internal static class Program
             {
                 RunTossProfileCheck();
             }
+            else if (mode == "tossrender")
+            {
+                RunTossRenderCheck();
+            }
             else
             {
                 RunRuntimeCheck();
@@ -281,6 +285,10 @@ internal static class Program
         Pump(6);
 
         object page = GetField(form, "_ccipPage");
+        // 配置里可能残留 toss 模式，这里强制回 CCIP 再测老路径
+        object mode = GetField(page, "_modeCombo");
+        mode.GetType().GetProperty("SelectedIndex")?.SetValue(mode, 0);
+        Pump(4);
         page.GetType().GetMethod("StartRun")?.Invoke(page, null);
         Pump(4);
 
@@ -427,13 +435,18 @@ internal static class Program
         sender.Stop();
 
         object runtime = GetField(page, "_runtime");
+        object overlay = GetProp(runtime, "Overlay");
         Diag.AppendLine("page_running=" + GetProp(page, "Running"));
-        Diag.AppendLine("overlay=" + (GetProp(runtime, "Overlay") == null ? "null" : "not-null"));
+        Diag.AppendLine("overlay=" + (overlay == null ? "null" : "not-null"));
         Diag.AppendLine("toss1=" + GetProp(GetField(page, "_tossLine1"), "Text"));
         Diag.AppendLine("toss2=" + GetProp(GetField(page, "_tossLine2"), "Text"));
-        Diag.AppendLine("toss3=" + GetProp(GetField(page, "_tossLine3"), "Text"));
         Diag.AppendLine("diag=" + GetProp(GetField(page, "_diagnostic"), "Text"));
         Diag.AppendLine("line1_visible=" + GetProp(GetField(page, "_line1"), "Visible"));
+        if (overlay is Form overlayForm)
+        {
+            Diag.AppendLine("overlay_bounds=" + overlayForm.Bounds);
+            if (overlayForm.Handle != IntPtr.Zero) SaveWindow(overlayForm.Handle, "toss_overlay.png");
+        }
 
         SaveWindow(form.Handle, "page_toss_running.png");
 
@@ -612,6 +625,50 @@ internal static class Program
         form.Close();
         Application.DoEvents();
         _fake.Close();
+    }
+
+    /// <summary>直接给叠加层喂三种状态，截图检查仪表（正常/投放/已过）。</summary>
+    private static void RunTossRenderCheck()
+    {
+        _fake = new FakeDcsForm { Text = "Digital Combat Simulator" };
+        _fake.Show();
+        _fake.Bounds = new Rectangle(140, 140, 1000, 620);
+        Pump(2);
+
+        using var overlay = new CcipOverlay { CenterOnDcs = true };
+        overlay.FollowDcs(force: true);
+        Pump(2);
+
+        Diag.AppendLine("overlay_bounds=" + overlay.Bounds);
+
+        overlay.UpdateToss(new TossStatus
+        {
+            HasState = true, Valid = true, RangeM = 6987, HeadingErrorDeg = -2.4,
+            AlongErrorM = -735, CrossErrorM = 6, Countdown = 3.2, Phase = "pull",
+            WindowNearM = 7000, WindowFarM = 7900, WindowSuggestM = 7500,
+        });
+        Pump(2);
+        SaveWindow(overlay.Handle, "toss_overlay.png");
+
+        overlay.UpdateToss(new TossStatus
+        {
+            HasState = true, Valid = true, RangeM = 6600, HeadingErrorDeg = 6.2,
+            AlongErrorM = 4, CrossErrorM = 3, Countdown = 0.0, Fire = true, Phase = "release",
+        });
+        Pump(2);
+        SaveWindow(overlay.Handle, "toss_overlay_fire.png");
+
+        overlay.UpdateToss(new TossStatus
+        {
+            HasState = true, Valid = true, RangeM = 6500, HeadingErrorDeg = 0.3,
+            AlongErrorM = 210, CrossErrorM = 12, Phase = "past",
+        });
+        Pump(2);
+        SaveWindow(overlay.Handle, "toss_overlay_past.png");
+
+        overlay.Close();
+        _fake.Close();
+        Application.DoEvents();
     }
 
     private static void SetText(object page, string field, string text)

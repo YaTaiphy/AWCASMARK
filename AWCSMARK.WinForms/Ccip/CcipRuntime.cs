@@ -142,8 +142,15 @@ public sealed class CcipRuntime : IDisposable
         }
         else
         {
-            // 抛投不需要叠加层（目标在几公里外，准星没有意义），但仍把前台还给 DCS。
-            try { CcipOverlay.FocusDcsWindow(); } catch (Exception) { }
+            // 抛投用「方位 + 倒数」仪表：纯屏幕空间，不投影世界点，所以不需要 FOV。
+            // 窗口居中 = 中心点落在 HUD 正前方。
+            _overlay = new CcipOverlay { CenterOnDcs = true };
+            try
+            {
+                _overlay.FollowDcs(force: true);
+                _overlay.FocusDcs();
+            }
+            catch (Exception ex) { Log.Warn("抛投叠加层跟随失败: " + ex.Message); }
         }
 
         _listener = new UdpListener(Port);
@@ -420,10 +427,13 @@ public sealed class CcipRuntime : IDisposable
 
     private void TickToss(AircraftState state)
     {
+        _overlay?.FollowDcs();
+
         if (state == null)
         {
             _tossStatus = new TossStatus { Phase = "idle", Diagnostic = "等待 DCS 数据（UDP 42700）…" };
             _warning = true;
+            _overlay?.UpdateToss(_tossStatus);
             return;
         }
 
@@ -436,6 +446,7 @@ public sealed class CcipRuntime : IDisposable
                     "DCS 数据中断（{0:F1} s 未更新）", state.AgeSeconds),
             };
             _warning = true;
+            _overlay?.UpdateToss(_tossStatus);
             return;
         }
 
@@ -481,6 +492,7 @@ public sealed class CcipRuntime : IDisposable
 
         _tossStatus = BuildTossStatus(solveState, solution, window, countdown);
         _warning = _tossStatus.DiagnosticWarn;
+        _overlay?.UpdateToss(_tossStatus);
     }
 
     /// <summary>从相邻两帧估加速度（给短时外推用，不做长期积分）。</summary>
