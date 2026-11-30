@@ -1,4 +1,5 @@
-﻿using System.Drawing.Imaging;
+using System.Diagnostics;
+using System.Drawing.Imaging;
 using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
@@ -33,6 +34,7 @@ internal static class Program
         Log.Init();
 
         string mode = args.Length > 0 ? args[0] : "runtime";
+        int seconds = args.Length > 1 && int.TryParse(args[1], out int parsed) ? parsed : 10;
 
         try
         {
@@ -43,6 +45,18 @@ internal static class Program
             else if (mode == "pagestart")
             {
                 RunPageStartCheck();
+            }
+            else if (mode == "tosspage")
+            {
+                RunTossPageCheck();
+            }
+            else if (mode == "tossstart")
+            {
+                RunTossStartCheck();
+            }
+            else if (mode == "tossload")
+            {
+                RunTossLoadCheck(seconds);
             }
             else
             {
@@ -146,10 +160,15 @@ internal static class Program
     }
 
     private static string BuildFrame()
-
     {
         // 本机：1500 m 高度、200 m/s 平飞（朝北）；相机在机上、朝落点方向俯视 26.6°、FOV 60
         // 落点约 (3000, 0, 0)（Mk-82 参考值），相机正好对准它 → 准星落在画面中心。
+        return BuildFrameAt(0, 1500, 0, 200, 0, 0, 0, 0, 0);
+    }
+
+    private static string BuildFrameAt(double x, double y, double z,
+        double vx, double vy, double vz, double pitch, double bank, double heading)
+    {
         const double deg = Math.PI / 180.0;
         double fx = Math.Cos(26.565 * deg), fy = -Math.Sin(26.565 * deg), fz = 0.0;
         double ux = Math.Sin(26.565 * deg), uy = Math.Cos(26.565 * deg), uz = 0.0;
@@ -158,14 +177,14 @@ internal static class Program
         string[] parts =
         {
             "MS", "1", "10.0",
-            "0", "1500", "0",          // pos
-            "200", "0", "0",           // vel
-            "0", "0", "0",             // pitch/bank/heading
-            "1500", "1500", "0",       // msl/agl/ground
+            F(x), F(y), F(z),          // pos
+            F(vx), F(vy), F(vz),       // vel
+            F(pitch), F(bank), F(heading),   // pitch/bank/heading
+            F(y), F(y), "0",           // msl/agl/ground
             "1", "0", "0",
             "0", "1", "0",
             "0", "0", "1",             // 机体基
-            "0", "1500", "0",          // cam pos
+            F(x), F(y), F(z),          // cam pos
             F(fx), F(fy), F(fz),
             F(ux), F(uy), F(uz),
             F(rx), F(ry), F(rz),
@@ -287,6 +306,223 @@ internal static class Program
         Application.DoEvents();
         Diag.AppendLine("after_close_running=" + GetProp(page, "Running"));
         _fake.Close();
+    }
+
+    /// <summary>抛投页：切模式、看控件可见性与滚动区，截图。</summary>
+    private static void RunTossPageCheck()
+    {
+        AppConfig config = AppConfig.Instance;
+        config.LoadFromDisk();
+
+        var form = new MainForm(config);
+        form.Show();
+
+        object check = GetField(form, "_ccipCheck");
+        check.GetType().GetProperty("Checked")?.SetValue(check, true);
+        Pump(8);
+
+        object page = GetField(form, "_ccipPage");
+        object mode = GetField(page, "_modeCombo");
+        mode.GetType().GetProperty("SelectedIndex")?.SetValue(mode, 1);
+        Pump(8);
+
+        Diag.AppendLine("page_visible=" + GetProp(page, "Visible"));
+        Diag.AppendLine("page_size=" + GetProp(page, "Size") + " dpi=" + GetProp(page, "DeviceDpi"));
+        Diag.AppendLine("mode_text=" + GetProp(mode, "Text"));
+        Diag.AppendLine("scroll_bounds=" + GetProp(GetField(page, "_scroll"), "Bounds"));
+        Diag.AppendLine("scroll_min=" + GetProp(GetField(page, "_scroll"), "AutoScrollMinSize"));
+        Diag.AppendLine("scroll_visible=" + GetProp(GetField(page, "_scroll"), "Visible"));
+        Diag.AppendLine("target_visible=" + GetProp(GetField(page, "_targetGroup"), "Visible"));
+        Diag.AppendLine("toss_visible=" + GetProp(GetField(page, "_tossGroup"), "Visible"));
+        Diag.AppendLine("wind_visible=" + GetProp(GetField(page, "_windGroup"), "Visible"));
+        Diag.AppendLine("camera_visible=" + GetProp(GetField(page, "_cameraGroup"), "Visible"));
+        Diag.AppendLine("target_bounds=" + GetProp(GetField(page, "_targetGroup"), "Bounds"));
+        Diag.AppendLine("angle_bounds=" + GetProp(GetField(page, "_angleBox"), "Bounds"));
+        Diag.AppendLine("wind_bounds=" + GetProp(GetField(page, "_windGroup"), "Bounds"));
+        Diag.AppendLine("start_bounds=" + GetProp(GetField(page, "_startButton"), "Bounds"));
+        Diag.AppendLine("line1_bounds=" + GetProp(GetField(page, "_tossLine1"), "Bounds"));
+        Diag.AppendLine("diag_bounds=" + GetProp(GetField(page, "_diagnostic"), "Bounds"));
+
+        SaveWindow(form.Handle, "page_toss.png");
+
+        // 滚轮：直接调私有方法滚一格，确认内容高度确实在动
+        object scroll = GetField(page, "_scroll");
+        MethodInfo scrollBy = page.GetType().GetMethod("ScrollBy", BindingFlags.NonPublic | BindingFlags.Instance);
+        scrollBy?.Invoke(page, new object[] { 120 });
+        Application.DoEvents();
+        Diag.AppendLine("scroll_after_wheel=" + GetProp(scroll, "AutoScrollPosition"));
+        SaveWindow(form.Handle, "page_toss_scrolled.png");
+
+        form.Close();
+        Application.DoEvents();
+    }
+
+    /// <summary>抛投开跑：填目标 + 造 30° 上抛帧，验证状态行与诊断。</summary>
+    private static void RunTossStartCheck()
+    {
+        _fake = new FakeDcsForm { Text = "Digital Combat Simulator" };
+        _fake.Show();
+        _fake.Bounds = new Rectangle(140, 140, 1000, 620);
+
+        AppConfig config = AppConfig.Instance;
+        config.LoadFromDisk();
+
+        var form = new MainForm(config);
+        form.Show();
+
+        object check = GetField(form, "_ccipCheck");
+        check.GetType().GetProperty("Checked")?.SetValue(check, true);
+        Pump(8);
+
+        object page = GetField(form, "_ccipPage");
+        object mode = GetField(page, "_modeCombo");
+        mode.GetType().GetProperty("SelectedIndex")?.SetValue(mode, 1);
+        Pump(4);
+
+        SetText(page, "_targetX", "7800");
+        SetText(page, "_targetZ", "0");
+        SetText(page, "_targetAlt", "0");
+        SetText(page, "_angleBox", "30");
+        SetText(page, "_pullBox", "");
+        SetText(page, "_offsetBox", "0");
+        SetText(page, "_leadBox", "0");
+        SetText(page, "_windFrom", "0");
+        SetText(page, "_windSurface", "0");
+        SetText(page, "_wind500", "0");
+        SetText(page, "_wind2000", "0");
+        SetText(page, "_wind8000", "0");
+
+        page.GetType().GetMethod("StartRun")?.Invoke(page, null);
+        Pump(4);
+
+        // 30° 上抛：速度沿航迹、机头抬起
+        double speed = 250.0, theta = 30.0 * Math.PI / 180.0;
+        string frame = BuildFrameAt(0, 1500, 0,
+            speed * Math.Cos(theta), speed * Math.Sin(theta), 0,
+            30, 0, 0);
+        var sender = new System.Windows.Forms.Timer { Interval = 33 };
+        sender.Tick += (_, _) => SendFrame(frame);
+        sender.Start();
+        Pump(40);
+        sender.Stop();
+
+        object runtime = GetField(page, "_runtime");
+        Diag.AppendLine("page_running=" + GetProp(page, "Running"));
+        Diag.AppendLine("overlay=" + (GetProp(runtime, "Overlay") == null ? "null" : "not-null"));
+        Diag.AppendLine("toss1=" + GetProp(GetField(page, "_tossLine1"), "Text"));
+        Diag.AppendLine("toss2=" + GetProp(GetField(page, "_tossLine2"), "Text"));
+        Diag.AppendLine("toss3=" + GetProp(GetField(page, "_tossLine3"), "Text"));
+        Diag.AppendLine("diag=" + GetProp(GetField(page, "_diagnostic"), "Text"));
+        Diag.AppendLine("line1_visible=" + GetProp(GetField(page, "_line1"), "Visible"));
+
+        SaveWindow(form.Handle, "page_toss_running.png");
+
+        page.GetType().GetMethod("StopRun")?.Invoke(page, null);
+        Pump(2);
+        Diag.AppendLine("after_stop_running=" + GetProp(page, "Running"));
+        Diag.AppendLine("after_stop_toss1=" + GetProp(GetField(page, "_tossLine1"), "Text"));
+        form.Close();
+        Application.DoEvents();
+        _fake.Close();
+    }
+
+    /// <summary>抛投负载：60 Hz 帧 + N 秒运行，每 10 秒采一次 CPU / 内存 / 句柄。</summary>
+    private static void RunTossLoadCheck(int seconds = 10)
+    {
+        _fake = new FakeDcsForm { Text = "Digital Combat Simulator" };
+        _fake.Show();
+        _fake.Bounds = new Rectangle(140, 140, 1000, 620);
+
+        AppConfig config = AppConfig.Instance;
+        config.LoadFromDisk();
+
+        var form = new MainForm(config);
+        form.Show();
+
+        object check = GetField(form, "_ccipCheck");
+        check.GetType().GetProperty("Checked")?.SetValue(check, true);
+        Pump(8);
+
+        object page = GetField(form, "_ccipPage");
+        object mode = GetField(page, "_modeCombo");
+        mode.GetType().GetProperty("SelectedIndex")?.SetValue(mode, 1);
+        Pump(4);
+
+        SetText(page, "_targetX", "7800");
+        SetText(page, "_targetZ", "0");
+        SetText(page, "_targetAlt", "0");
+        SetText(page, "_angleBox", "30");
+        SetText(page, "_pullBox", "");
+        SetText(page, "_offsetBox", "0");
+        SetText(page, "_leadBox", "0");
+
+        page.GetType().GetMethod("StartRun")?.Invoke(page, null);
+        Pump(2);
+
+        double speed = 250.0, theta = 30.0 * Math.PI / 180.0;
+        string frame = BuildFrameAt(0, 1500, 0,
+            speed * Math.Cos(theta), speed * Math.Sin(theta), 0, 30, 0, 0);
+
+        var sender = new System.Windows.Forms.Timer { Interval = 15 };
+        sender.Tick += (_, _) => SendFrame(frame);
+        sender.Start();
+
+        var proc = Process.GetCurrentProcess();
+        proc.Refresh();
+        TimeSpan cpu0 = proc.TotalProcessorTime;
+        long mem0 = GC.GetTotalMemory(true);
+        long private0 = proc.PrivateMemorySize64;
+        int handles0 = proc.HandleCount;
+        var wall = System.Diagnostics.Stopwatch.StartNew();
+
+        int chunks = Math.Max(1, seconds / 10);
+        for (int i = 0; i < chunks; i++)
+        {
+            Pump(200);   // 200 × 50 ms ≈ 10 s
+            proc.Refresh();
+            Diag.AppendLine(string.Format(CultureInfo.InvariantCulture,
+                "t={0:F0}s cpu={1:F0}ms heap={2:F0}KB private={3:F1}MB handles={4}",
+                wall.Elapsed.TotalSeconds,
+                (proc.TotalProcessorTime - cpu0).TotalMilliseconds,
+                (GC.GetTotalMemory(false) - mem0) / 1024.0,
+                (proc.PrivateMemorySize64 - private0) / 1048576.0,
+                proc.HandleCount - handles0));
+        }
+
+        wall.Stop();
+        proc.Refresh();
+        TimeSpan cpu1 = proc.TotalProcessorTime;
+        long mem1 = GC.GetTotalMemory(true);
+        long private1 = proc.PrivateMemorySize64;
+        int handles1 = proc.HandleCount;
+        sender.Stop();
+
+        double cpuMs = (cpu1 - cpu0).TotalMilliseconds;
+        Diag.AppendLine("wall_ms=" + wall.Elapsed.TotalMilliseconds.ToString("F0", CultureInfo.InvariantCulture));
+        Diag.AppendLine("cpu_ms=" + cpuMs.ToString("F0", CultureInfo.InvariantCulture) +
+                        " cpu_pct_one_core=" + (cpuMs / wall.Elapsed.TotalMilliseconds * 100.0)
+                            .ToString("F1", CultureInfo.InvariantCulture));
+        Diag.AppendLine("gc_heap_delta_kb=" + ((mem1 - mem0) / 1024.0).ToString("F0", CultureInfo.InvariantCulture));
+        Diag.AppendLine("private_delta_mb=" + ((private1 - private0) / 1048576.0).ToString("F1", CultureInfo.InvariantCulture));
+        Diag.AppendLine("handles_delta=" + (handles1 - handles0));
+        Diag.AppendLine("toss1=" + GetProp(GetField(page, "_tossLine1"), "Text"));
+        Diag.AppendLine("toss2=" + GetProp(GetField(page, "_tossLine2"), "Text"));
+
+        page.GetType().GetMethod("StopRun")?.Invoke(page, null);
+        Pump(4);
+        proc.Refresh();
+        Diag.AppendLine("after_stop_handles=" + (proc.HandleCount - handles0));
+        Diag.AppendLine("after_stop_running=" + GetProp(page, "Running"));
+
+        form.Close();
+        Application.DoEvents();
+        _fake.Close();
+    }
+
+    private static void SetText(object page, string field, string text)
+    {
+        object box = GetField(page, field);
+        box?.GetType().GetProperty("Text")?.SetValue(box, text);
     }
 
     private static string DescribeFov(CcipStatus status) =>

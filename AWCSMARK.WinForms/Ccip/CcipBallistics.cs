@@ -107,7 +107,8 @@ public static class CcipBallistics
                                   double maxTime = 120.0,
                                   Vec3? wind = null,
                                   Atmosphere atmosphere = null,
-                                  FuzeSettings fuze = null)
+                                  FuzeSettings fuze = null,
+                                  Func<double, Vec3> windAt = null)
     {
         if (weapon == null) throw new ArgumentNullException(nameof(weapon));
         if (dt <= 0.0) throw new ArgumentOutOfRangeException(nameof(dt), "dt must be positive");
@@ -197,7 +198,9 @@ public static class CcipBallistics
                 bodyCd = 0.108;
             }
 
-            Vec3 vrel = v - windVec;
+            // 抛投要按高度取风（4 层手填剖面）；不传剖面时用固定风（CCIP 的旧行为）。
+            Vec3 windNow = windAt != null ? windAt(p.Y) : windVec;
+            Vec3 vrel = v - windNow;
             double spd = vrel.Length;
             double ax = 0.0;
             double ay = -DcsGravity;

@@ -5,16 +5,23 @@ using AWCSMARK.Core;
 namespace AWCSMARK.Ui;
 
 /// <summary>
-/// 「投弹」页（CCIP）：像「数据」页一样整块替换雷达区，雷达仍在后台收报文。
-/// 用户选手册炸弹、填 FOV、点开始；运行时叠加层在 DCS 画面上画落点准星。
+/// 「投弹」页：CCIP（俯冲准星）与抛投（上抛投弹）两种模式。
+/// 输入区放进可滚动面板（滚轮上下滑），底部固定「开始」和实时读数。
 /// </summary>
 public sealed class CcipPage : Control
 {
+    private const int WmMouseWheel = 0x020A;
+
     private readonly AppConfig _config;
     private readonly CcipRuntime _runtime;
 
+    // ---- 固定头部 ----
     private readonly Label _title;
     private readonly Label _subtitle;
+    private readonly ComboBox _modeCombo;
+
+    // ---- 滚动区 ----
+    private readonly Panel _scroll;
     private readonly GroupBox _weaponGroup;
     private readonly ThemeComboBox _weaponCombo;
     private readonly Label _weaponStatus;
@@ -22,15 +29,42 @@ public sealed class CcipPage : Control
     private readonly Label _fovLabel;
     private readonly TextBox _fovBox;
     private readonly Label _fovUnit;
+    private readonly GroupBox _fuzeGroup;
     private readonly ComboBox _fuzeMode;
     private readonly TextBox _fuzeValue;
     private readonly Label _fuzeUnit;
+    private readonly GroupBox _targetGroup;
+    private readonly TextBox _targetX;
+    private readonly TextBox _targetZ;
+    private readonly TextBox _targetAlt;
+    private readonly ComboBox _altUnit;
+    private readonly TextBox _offsetBox;
+    private readonly ThemeButton _useHereButton;
+    private readonly GroupBox _tossGroup;
+    private readonly TextBox _angleBox;
+    private readonly TextBox _pullBox;
+    private readonly TextBox _leadBox;
+    private readonly Label _tossHint;
+    private readonly GroupBox _windGroup;
+    private readonly TextBox _windFrom;
+    private readonly TextBox _windSurface;
+    private readonly TextBox _wind500;
+    private readonly TextBox _wind2000;
+    private readonly TextBox _wind8000;
+
+    // ---- 固定底部 ----
     private readonly ThemeButton _startButton;
     private readonly Label _line1;
     private readonly Label _line2;
+    private readonly Label _tossLine1;
+    private readonly Label _tossLine2;
+    private readonly Label _diagnostic;
 
     private IReadOnlyList<Weapon> _weapons = Array.Empty<Weapon>();
     private bool _running;
+    private CcipMode _mode = CcipMode.Ccip;
+    private bool _altUnitFeet;
+    private bool _wheelFilterAdded;
 
     public CcipPage(AppConfig config)
     {
@@ -42,15 +76,28 @@ public sealed class CcipPage : Control
         Dock = DockStyle.Fill;
         Visible = false;
 
-        _title = Theme.MakeLabel("投弹（CCIP）", Theme.AccentGreen, 13f, FontStyle.Bold);
-
+        _title = Theme.MakeLabel("投弹", Theme.AccentGreen, 13f, FontStyle.Bold);
         _subtitle = Theme.MakeLabel(
-            "按 MilSight 弹道模型实时解算落点；叠加层盖在 DCS 画面上",
+            "CCIP：按 MilSight 弹道实时解算落点；抛投：上抛投弹的拉起/投放提示",
             Theme.CaptionColor, 8.25f);
 
-        _weaponGroup = Theme.MakeGroupBox("武器", 96);
+        // 模式固定在标题行，不随内容滚动
+        _modeCombo = Theme.MakeComboBox(150);
+        _modeCombo.DropDownStyle = ComboBoxStyle.DropDownList;
+        _modeCombo.Items.AddRange(new object[] { "CCIP（俯冲瞄准）", "抛投（上抛投弹）" });
+        _modeCombo.SelectedIndex = 0;
+        _modeCombo.SelectedIndexChanged += (_, _) => OnModeChanged();
+
+        _scroll = new Panel
+        {
+            AutoScroll = true,
+            BackColor = Theme.WindowBackground,
+            TabStop = false,
+        };
+
+        // ---- 武器 ----
+        _weaponGroup = Theme.MakeGroupBox("武器", 62);
         _weaponCombo = Theme.MakeComboBox(280);
-        // 可输入 + 自动补全 = 搜索
         _weaponCombo.DropDownStyle = ComboBoxStyle.DropDown;
         _weaponCombo.AutoCompleteMode = AutoCompleteMode.SuggestAppend;
         _weaponCombo.AutoCompleteSource = AutoCompleteSource.ListItems;
@@ -59,45 +106,146 @@ public sealed class CcipPage : Control
         _weaponGroup.Controls.Add(_weaponCombo);
         _weaponGroup.Controls.Add(_weaponStatus);
 
-        _cameraGroup = Theme.MakeGroupBox("相机", 88);
+        // ---- 相机（仅 CCIP）----
+        _cameraGroup = Theme.MakeGroupBox("相机", 48);
         _fovLabel = Theme.MakeLabel("FOV", Theme.TextColor, 9f);
-        _fovBox = Theme.MakeTextBox();
-        _fovBox.Text = "60";
-        _fovBox.TextAlign = HorizontalAlignment.Center;
+        _fovBox = MakeNumBox("60");
         _fovUnit = Theme.MakeLabel("度（水平视角，手填兜底）", Theme.CaptionColor, 8.25f);
         _fovBox.PlaceholderText = "兜底 FOV";
         _cameraGroup.Controls.Add(_fovLabel);
         _cameraGroup.Controls.Add(_fovBox);
         _cameraGroup.Controls.Add(_fovUnit);
 
+        // ---- 引信（集束弹可编辑时）----
+        _fuzeGroup = Theme.MakeGroupBox("引信", 48);
         _fuzeMode = Theme.MakeComboBox(70);
         _fuzeMode.DropDownStyle = ComboBoxStyle.DropDownList;
         _fuzeMode.Items.AddRange(new object[] { "时间", "高度" });
         _fuzeMode.SelectedIndex = 0;
-        _fuzeValue = Theme.MakeTextBox();
-        _fuzeValue.TextAlign = HorizontalAlignment.Center;
+        _fuzeValue = MakeNumBox("");
         _fuzeUnit = Theme.MakeLabel("秒后布撒", Theme.CaptionColor, 8.25f);
-        _cameraGroup.Controls.Add(_fuzeMode);
-        _cameraGroup.Controls.Add(_fuzeValue);
-        _cameraGroup.Controls.Add(_fuzeUnit);
-        _fuzeMode.Visible = _fuzeValue.Visible = _fuzeUnit.Visible = false;
+        _fuzeGroup.Controls.Add(_fuzeMode);
+        _fuzeGroup.Controls.Add(_fuzeValue);
+        _fuzeGroup.Controls.Add(_fuzeUnit);
+        _fuzeGroup.Visible = false;
 
+        // ---- 目标 ----
+        _targetGroup = Theme.MakeGroupBox("目标（X/Z 世界坐标 · 海拔 MSL）", 78);
+        Label targetXLabel = Theme.MakeLabel("X", Theme.CaptionColor, 8.5f);
+        Label targetZLabel = Theme.MakeLabel("Z", Theme.CaptionColor, 8.5f);
+        Label targetAltLabel = Theme.MakeLabel("海拔", Theme.CaptionColor, 8.5f);
+        _targetX = MakeNumBox("");
+        _targetZ = MakeNumBox("");
+        _targetAlt = MakeNumBox("");
+        _altUnit = Theme.MakeComboBox(52);
+        _altUnit.DropDownStyle = ComboBoxStyle.DropDownList;
+        _altUnit.Items.AddRange(new object[] { "米", "英尺" });
+        _altUnit.SelectedIndex = 0;
+        _altUnit.SelectedIndexChanged += (_, _) => OnAltUnitChanged();
+        Label offsetLabel = Theme.MakeLabel("靠前", Theme.CaptionColor, 8.5f);
+        _offsetBox = MakeNumBox("0");
+        Label offsetUnit = Theme.MakeLabel("m", Theme.CaptionColor, 8.5f);
+        _useHereButton = Theme.MakeButton("以当前位置为目标", 150);
+        _useHereButton.Click += (_, _) => UseCurrentPositionAsTarget();
+
+        _targetGroup.Controls.Add(targetXLabel);
+        _targetGroup.Controls.Add(targetZLabel);
+        _targetGroup.Controls.Add(targetAltLabel);
+        _targetGroup.Controls.Add(_targetX);
+        _targetGroup.Controls.Add(_targetZ);
+        _targetGroup.Controls.Add(_targetAlt);
+        _targetGroup.Controls.Add(_altUnit);
+        _targetGroup.Controls.Add(offsetLabel);
+        _targetGroup.Controls.Add(_offsetBox);
+        _targetGroup.Controls.Add(offsetUnit);
+        _targetGroup.Controls.Add(_useHereButton);
+
+        // ---- 抛投参数 ----
+        _tossGroup = Theme.MakeGroupBox("抛投", 74);
+        Label angleLabel = Theme.MakeLabel("上抛角", Theme.CaptionColor, 8.5f);
+        _angleBox = MakeNumBox("30");
+        Label angleUnit = Theme.MakeLabel("°", Theme.CaptionColor, 8.5f);
+        Label pullLabel = Theme.MakeLabel("拉起高度", Theme.CaptionColor, 8.5f);
+        _pullBox = MakeNumBox("");
+        Label pullUnit = Theme.MakeLabel("m", Theme.CaptionColor, 8.5f);
+        Label leadLabel = Theme.MakeLabel("提前量", Theme.CaptionColor, 8.5f);
+        _leadBox = MakeNumBox("0.0");
+        Label leadUnit = Theme.MakeLabel("s", Theme.CaptionColor, 8.5f);
+        _tossHint = Theme.MakeLabel("拉起高度留空=当前高度；提前量=你习惯按下的时间",
+            Theme.CaptionColor, 8.25f);
+
+        _tossGroup.Controls.Add(angleLabel);
+        _tossGroup.Controls.Add(_angleBox);
+        _tossGroup.Controls.Add(angleUnit);
+        _tossGroup.Controls.Add(pullLabel);
+        _tossGroup.Controls.Add(_pullBox);
+        _tossGroup.Controls.Add(pullUnit);
+        _tossGroup.Controls.Add(leadLabel);
+        _tossGroup.Controls.Add(_leadBox);
+        _tossGroup.Controls.Add(leadUnit);
+        _tossGroup.Controls.Add(_tossHint);
+
+        // ---- 风 ----
+        _windGroup = Theme.MakeGroupBox("风（m/s 手填 · 层间插值）", 74);
+        Label fromLabel = Theme.MakeLabel("风向", Theme.CaptionColor, 8.5f);
+        _windFrom = MakeNumBox("0");
+        Label fromUnit = Theme.MakeLabel("°（来向）", Theme.CaptionColor, 8.5f);
+        Label surfaceLabel = Theme.MakeLabel("地表", Theme.CaptionColor, 8.5f);
+        _windSurface = MakeNumBox("0");
+        Label layer500Label = Theme.MakeLabel("500", Theme.CaptionColor, 8.5f);
+        _wind500 = MakeNumBox("0");
+        Label layer2000Label = Theme.MakeLabel("2000", Theme.CaptionColor, 8.5f);
+        _wind2000 = MakeNumBox("0");
+        Label layer8000Label = Theme.MakeLabel("8000", Theme.CaptionColor, 8.5f);
+        _wind8000 = MakeNumBox("0");
+
+        _windGroup.Controls.Add(fromLabel);
+        _windGroup.Controls.Add(_windFrom);
+        _windGroup.Controls.Add(fromUnit);
+        _windGroup.Controls.Add(surfaceLabel);
+        _windGroup.Controls.Add(_windSurface);
+        _windGroup.Controls.Add(layer500Label);
+        _windGroup.Controls.Add(_wind500);
+        _windGroup.Controls.Add(layer2000Label);
+        _windGroup.Controls.Add(_wind2000);
+        _windGroup.Controls.Add(layer8000Label);
+        _windGroup.Controls.Add(_wind8000);
+        _windGroup.Visible = false;
+        _targetGroup.Visible = false;
+        _tossGroup.Visible = false;
+
+        // ---- 底部 ----
         _startButton = Theme.MakeButton("开始", 150);
         _startButton.Click += (_, _) => ToggleRunning();
 
-        _line1 = Theme.MakeLabel("未开始", Theme.TextColor, 11f, FontStyle.Bold);
-        _line2 = Theme.MakeLabel("", Theme.CaptionColor, 8.5f);
+        _line1 = MakeFooterLabel("未开始", Theme.TextColor, 11f, FontStyle.Bold);
+        _line2 = MakeFooterLabel("", Theme.CaptionColor, 8.5f, FontStyle.Regular);
+        _tossLine1 = MakeFooterLabel("", Theme.TextColor, 9.5f, FontStyle.Bold);
+        _tossLine2 = MakeFooterLabel("", Theme.TextColor, 9.5f, FontStyle.Bold);
+        _diagnostic = MakeFooterLabel("", Theme.CaptionColor, 8.5f, FontStyle.Regular);
+        _tossLine1.Visible = _tossLine2.Visible = _diagnostic.Visible = false;
 
+        _scroll.Controls.Add(_weaponGroup);
+        _scroll.Controls.Add(_cameraGroup);
+        _scroll.Controls.Add(_fuzeGroup);
+        _scroll.Controls.Add(_targetGroup);
+        _scroll.Controls.Add(_tossGroup);
+        _scroll.Controls.Add(_windGroup);
+
+        Controls.Add(_scroll);
         Controls.Add(_title);
         Controls.Add(_subtitle);
-        Controls.Add(_weaponGroup);
-        Controls.Add(_cameraGroup);
+        Controls.Add(_modeCombo);
         Controls.Add(_startButton);
         Controls.Add(_line1);
         Controls.Add(_line2);
+        Controls.Add(_tossLine1);
+        Controls.Add(_tossLine2);
+        Controls.Add(_diagnostic);
 
         LoadWeapons();
         ApplyConfig();
+        ApplyModeVisibility();
     }
 
     /// <summary>当前是否在跑（供主窗口判断，比如切简要模式前先停）。</summary>
@@ -147,6 +295,31 @@ public sealed class CcipPage : Control
         if (fov < 10.0 || fov > 170.0) fov = 60.0;
         _fovBox.Text = fov.ToString("F0", CultureInfo.InvariantCulture);
 
+        _altUnitFeet = string.Equals(_config.TossAltUnit, "ft", StringComparison.OrdinalIgnoreCase);
+        _altUnit.SelectedIndex = _altUnitFeet ? 1 : 0;
+        UpdateUnitLabels();
+
+        _targetX.Text = FormatCoord(_config.TossTargetX);
+        _targetZ.Text = FormatCoord(_config.TossTargetZ);
+        _targetAlt.Text = FormatCoord(AltToDisplay(_config.TossTargetAltM));
+        _offsetBox.Text = _config.TossOffsetM.ToString("F0", CultureInfo.InvariantCulture);
+        _angleBox.Text = Math.Clamp(_config.TossAngleDeg, 5.0, 60.0)
+            .ToString("F0", CultureInfo.InvariantCulture);
+        _pullBox.Text = _config.TossPullUseCurrent ? "" : FormatCoord(AltToDisplay(_config.TossPullHeightM));
+        _leadBox.Text = Math.Clamp(_config.TossLeadSeconds, 0.0, 1.5)
+            .ToString("F1", CultureInfo.InvariantCulture);
+
+        _windFrom.Text = _config.WindFromDeg.ToString("F0", CultureInfo.InvariantCulture);
+        _windSurface.Text = _config.WindSurfaceMps.ToString("F1", CultureInfo.InvariantCulture);
+        _wind500.Text = _config.Wind500Mps.ToString("F1", CultureInfo.InvariantCulture);
+        _wind2000.Text = _config.Wind2000Mps.ToString("F1", CultureInfo.InvariantCulture);
+        _wind8000.Text = _config.Wind8000Mps.ToString("F1", CultureInfo.InvariantCulture);
+
+        _mode = string.Equals(_config.CcipMode, "toss", StringComparison.OrdinalIgnoreCase)
+            ? CcipMode.Toss
+            : CcipMode.Ccip;
+        _modeCombo.SelectedIndex = _mode == CcipMode.Toss ? 1 : 0;
+
         OnWeaponChanged();
     }
 
@@ -157,10 +330,7 @@ public sealed class CcipPage : Control
     {
         get
         {
-            // 手填值只是兜底：开始后优先用游戏导出的 FOV（页面会显示「当前 xx°（导出）」）
-        if (double.TryParse(_fovBox.Text.Trim(), NumberStyles.Float,
-                                CultureInfo.InvariantCulture, out double value) &&
-                value >= 10.0 && value <= 170.0)
+            if (TryParseNumber(_fovBox.Text, out double value) && value >= 10.0 && value <= 170.0)
             {
                 return value;
             }
@@ -182,7 +352,7 @@ public sealed class CcipPage : Control
 
         // 集束弹：BLG-66 这类 DCS 写死时序的只读；其它可填时间/高度
         bool canEditFuze = weapon.Cluster != null && weapon.FuzeMode != "fixed";
-        _fuzeMode.Visible = _fuzeValue.Visible = _fuzeUnit.Visible = canEditFuze;
+        _fuzeGroup.Visible = canEditFuze;
         if (canEditFuze)
         {
             _fuzeMode.SelectedIndex = 0;
@@ -192,6 +362,35 @@ public sealed class CcipPage : Control
         _weaponStatus.ForeColor = weapon.Status is "validated" or "calibrated" or "ok"
             ? Theme.AccentGreen
             : Color.FromArgb(0xff, 0xcc, 0x66);
+
+        LayoutControls();
+    }
+
+    private void OnModeChanged()
+    {
+        _mode = _modeCombo.SelectedIndex == 1 ? CcipMode.Toss : CcipMode.Ccip;
+        ApplyModeVisibility();
+    }
+
+    private void ApplyModeVisibility()
+    {
+        if (_running) return;
+
+        bool toss = _mode == CcipMode.Toss;
+        _cameraGroup.Visible = !toss;
+        _targetGroup.Visible = toss;
+        _tossGroup.Visible = toss;
+        _windGroup.Visible = toss;
+
+        _line1.Visible = !toss;
+        _line2.Visible = !toss;
+        _tossLine1.Visible = toss;
+        _tossLine2.Visible = toss;
+        _diagnostic.Visible = toss;
+
+        _title.Text = toss ? "投弹（抛投）" : "投弹（CCIP）";
+
+        LayoutControls();
     }
 
     // =========================================================================
@@ -211,45 +410,59 @@ public sealed class CcipPage : Control
         Weapon weapon = CurrentWeapon;
         if (weapon == null)
         {
-            _line1.Text = "没有可用武器（weapons.json 载入失败）";
+            ShowProblem("没有可用武器（weapons.json 载入失败）");
             return;
         }
-        if (weapon.Kind != "bomb") _line1.Text = "当前选择不是炸弹，结果仅供参考";
 
         double fov = CurrentFov;
+        FuzeSettings fuze = ReadFuze();
+
+        TossSettings toss = null;
+        if (_mode == CcipMode.Toss)
+        {
+            toss = ReadTossSettings(out string problem);
+            if (toss == null)
+            {
+                ShowProblem(problem);
+                return;
+            }
+            toss.FreezeAim(_runtime.LastState);
+            SaveTossConfig(toss);
+        }
+        else if (weapon.Kind != "bomb")
+        {
+            _line1.Text = "当前选择不是炸弹，结果仅供参考";
+        }
+
         _config.CcipWeapon = weapon.Key;
         _config.CcipFov = fov;
-
-        FuzeSettings fuze = null;
-        if (_fuzeMode.Visible &&
-            double.TryParse(_fuzeValue.Text.Trim(), NumberStyles.Float,
-                            CultureInfo.InvariantCulture, out double fuzeValue) &&
-            fuzeValue > 0.0)
-        {
-            fuze = new FuzeSettings
-            {
-                Mode = _fuzeMode.SelectedIndex == 1 ? "height" : "time",
-                Value = fuzeValue,
-            };
-        }
+        _config.CcipMode = _mode == CcipMode.Toss ? "toss" : "ccip";
 
         try
         {
-            _runtime.Start(weapon, fov, fuze);
+            _runtime.Start(weapon, fov, fuze, _mode, toss);
         }
         catch (Exception ex)
         {
             Log.Error("CCIP 启动失败", ex);
-            _line1.Text = "启动失败：" + ex.Message;
+            ShowProblem("启动失败：" + ex.Message);
             return;
         }
 
         _running = true;
         _startButton.Text = "停止";
-        _fovBox.Enabled = false;
-        _weaponCombo.Enabled = false;
-        _line1.Text = "等待 DCS 数据（UDP 42700）…";
-        _line2.Text = "";
+        SetInputsEnabled(false);
+        if (_mode == CcipMode.Toss)
+        {
+            _tossLine1.Text = "等待 DCS 数据…";
+            _tossLine2.Text = "";
+            _diagnostic.Text = "";
+        }
+        else
+        {
+            _line1.Text = "等待 DCS 数据（UDP 42700）…";
+            _line2.Text = "";
+        }
     }
 
     public void StopRun()
@@ -257,13 +470,190 @@ public sealed class CcipPage : Control
         _runtime.Stop();
         _running = false;
         _startButton.Text = "开始";
-        _fovBox.Enabled = true;
-        _weaponCombo.Enabled = true;
+        SetInputsEnabled(true);
         _fovUnit.Text = "度（水平视角，手填兜底）";
         _fovUnit.ForeColor = Theme.CaptionColor;
-        _line1.Text = "已停止";
-        _line1.ForeColor = Theme.TextColor;
-        _line2.Text = "";
+        if (_mode == CcipMode.Toss)
+        {
+            _tossLine1.Text = "已停止";
+            _tossLine2.Text = "";
+            _diagnostic.Text = "";
+        }
+        else
+        {
+            _line1.Text = "已停止";
+            _line1.ForeColor = Theme.TextColor;
+            _line2.Text = "";
+        }
+    }
+
+    private void SetInputsEnabled(bool enabled)
+    {
+        _weaponCombo.Enabled = enabled;
+        _fovBox.Enabled = enabled;
+        _modeCombo.Enabled = enabled;
+        _fuzeMode.Enabled = enabled;
+        _fuzeValue.Enabled = enabled;
+        _targetX.Enabled = enabled;
+        _targetZ.Enabled = enabled;
+        _targetAlt.Enabled = enabled;
+        _altUnit.Enabled = enabled;
+        _offsetBox.Enabled = enabled;
+        _useHereButton.Enabled = enabled;
+        _angleBox.Enabled = enabled;
+        _pullBox.Enabled = enabled;
+        _leadBox.Enabled = enabled;
+        _windFrom.Enabled = enabled;
+        _windSurface.Enabled = enabled;
+        _wind500.Enabled = enabled;
+        _wind2000.Enabled = enabled;
+        _wind8000.Enabled = enabled;
+    }
+
+    private FuzeSettings ReadFuze()
+    {
+        if (!_fuzeGroup.Visible) return null;
+        if (!TryParseNumber(_fuzeValue.Text, out double value) || value <= 0.0) return null;
+        return new FuzeSettings
+        {
+            Mode = _fuzeMode.SelectedIndex == 1 ? "height" : "time",
+            Value = value,
+        };
+    }
+
+    private TossSettings ReadTossSettings(out string problem)
+    {
+        problem = "";
+
+        if (!TryParseNumber(_targetX.Text, out double targetX) ||
+            !TryParseNumber(_targetZ.Text, out double targetZ))
+        {
+            problem = "目标 X / Z 不是有效数字";
+            return null;
+        }
+        if (!TryParseNumber(_targetAlt.Text, out double altDisplay))
+        {
+            problem = "目标海拔不是有效数字";
+            return null;
+        }
+
+        double targetAlt = DisplayToAlt(altDisplay);
+        if (targetAlt < -1000.0 || targetAlt > 9000.0)
+        {
+            problem = "目标海拔超出范围（-1000…9000 m）";
+            return null;
+        }
+
+        if (!TryParseNumber(_angleBox.Text, out double angle) || angle < 5.0 || angle > 60.0)
+        {
+            problem = "上抛角应在 5°…60°";
+            return null;
+        }
+
+        double pull = double.NaN;
+        if (!string.IsNullOrWhiteSpace(_pullBox.Text))
+        {
+            if (!TryParseNumber(_pullBox.Text, out double pullDisplay))
+            {
+                problem = "拉起高度不是有效数字";
+                return null;
+            }
+            pull = DisplayToAlt(pullDisplay);
+            if (pull <= targetAlt + 100.0)
+            {
+                problem = "拉起高度必须比目标海拔高 100 m 以上";
+                return null;
+            }
+        }
+
+        if (!TryParseNumber(_offsetBox.Text, out double offset) || offset < 0.0 || offset > 2000.0)
+        {
+            problem = "靠前距离应在 0…2000 m";
+            return null;
+        }
+
+        if (!TryParseNumber(_leadBox.Text, out double lead) || lead < 0.0 || lead > 1.5)
+        {
+            problem = "提前量应在 0…1.5 s";
+            return null;
+        }
+
+        var wind = new WindProfile { FromDeg = ReadWind(_windFrom, 0.0) };
+        if (TryParseNumber(_windSurface.Text, out double w0)) wind.SurfaceMps = ClampWind(w0);
+        if (TryParseNumber(_wind500.Text, out double w500)) wind.At500Mps = ClampWind(w500);
+        if (TryParseNumber(_wind2000.Text, out double w2000)) wind.At2000Mps = ClampWind(w2000);
+        if (TryParseNumber(_wind8000.Text, out double w8000)) wind.At8000Mps = ClampWind(w8000);
+
+        return new TossSettings
+        {
+            TargetX = targetX,
+            TargetZ = targetZ,
+            TargetAltitudeM = targetAlt,
+            AngleDeg = angle,
+            PullHeightM = pull,
+            OffsetM = offset,
+            LeadSeconds = lead,
+            Wind = wind,
+        };
+    }
+
+    private void SaveTossConfig(TossSettings toss)
+    {
+        _config.TossTargetX = toss.TargetX;
+        _config.TossTargetZ = toss.TargetZ;
+        _config.TossTargetAltM = toss.TargetAltitudeM;
+        _config.TossAngleDeg = toss.AngleDeg;
+        _config.TossPullUseCurrent = !double.IsFinite(toss.PullHeightM);
+        _config.TossPullHeightM = double.IsFinite(toss.PullHeightM) ? toss.PullHeightM : _config.TossPullHeightM;
+        _config.TossOffsetM = toss.OffsetM;
+        _config.TossLeadSeconds = toss.LeadSeconds;
+        _config.TossAltUnit = _altUnitFeet ? "ft" : "m";
+        _config.WindSurfaceMps = toss.Wind.SurfaceMps;
+        _config.Wind500Mps = toss.Wind.At500Mps;
+        _config.Wind2000Mps = toss.Wind.At2000Mps;
+        _config.Wind8000Mps = toss.Wind.At8000Mps;
+        _config.WindFromDeg = toss.Wind.FromDeg;
+
+        try { _config.SaveToDisk(); }
+        catch (Exception ex) { Log.Warn("保存抛投配置失败: " + ex.Message); }
+    }
+
+    private void UseCurrentPositionAsTarget()
+    {
+        AircraftState state = _runtime.LastState;
+        if (state == null)
+        {
+            ShowProblem("还没有 DCS 数据，稍后再试");
+            return;
+        }
+
+        _targetX.Text = FormatCoord(state.Pos.X);
+        _targetZ.Text = FormatCoord(state.Pos.Z);
+
+        double? ground = state.Ground;
+        if (!ground.HasValue && state.Msl.HasValue && state.Agl.HasValue)
+        {
+            ground = state.Msl.Value - state.Agl.Value;
+        }
+        if (ground.HasValue) _targetAlt.Text = FormatCoord(AltToDisplay(ground.Value));
+
+        if (string.IsNullOrWhiteSpace(_pullBox.Text) && state.Msl.HasValue)
+        {
+            _pullBox.Text = FormatCoord(AltToDisplay(state.Msl.Value));
+        }
+    }
+
+    private void ShowProblem(string text)
+    {
+        if (_mode == CcipMode.Toss)
+        {
+            _diagnostic.Text = text ?? "";
+            _diagnostic.ForeColor = Color.FromArgb(0xff, 0x88, 0x66);
+        }
+        else
+        {
+            _line1.Text = text ?? "";
+        }
     }
 
     /// <summary>主窗口关闭时调用：先停运行（关叠加层/端口），再释放运行时。</summary>
@@ -283,8 +673,13 @@ public sealed class CcipPage : Control
     private void ApplyStatus(CcipStatus status)
     {
         if (IsDisposed) return;
-
         if (!status.Running && !_running) return;
+
+        if (status.Mode == CcipMode.Toss)
+        {
+            ApplyTossStatus(status.Toss);
+            return;
+        }
 
         _line1.Text = status.Line1 ?? "";
         _line1.ForeColor = status.Warning
@@ -311,6 +706,126 @@ public sealed class CcipPage : Control
         }
     }
 
+    private void ApplyTossStatus(TossStatus toss)
+    {
+        if (toss == null) return;
+
+        if (!toss.HasState || !toss.Valid)
+        {
+            _tossLine1.Text = toss.HasState ? "解算中…" : "等待 DCS 数据…";
+            _tossLine2.Text = "";
+            _diagnostic.Text = toss.Diagnostic ?? "";
+            _diagnostic.ForeColor = toss.DiagnosticWarn
+                ? Color.FromArgb(0xff, 0x88, 0x66)
+                : Theme.CaptionColor;
+            return;
+        }
+
+        double oneDegM = toss.RangeM * Math.Sin(Math.PI / 180.0);
+        string side = Math.Abs(toss.HeadingErrorDeg) < 0.05
+            ? "对正"
+            : (toss.HeadingErrorDeg > 0.0 ? "右" : "左");
+        _tossLine1.Text = string.Format(CultureInfo.InvariantCulture,
+            "距离 {0:F0} m   航向差 {1:+0.0;-0.0;0.0}°（{2}）   1° ≈ {3:F0} m",
+            toss.RangeM, toss.HeadingErrorDeg, side, oneDegM);
+
+        string pull;
+        if (toss.Phase == "past")
+        {
+            pull = "已过可拉点";
+        }
+        else if (toss.Phase == "pull")
+        {
+            pull = "爬升中";
+        }
+        else if (toss.SecondsToPull.HasValue)
+        {
+            pull = toss.SecondsToPull.Value <= 0.05
+                ? "可以拉"
+                : string.Format(CultureInfo.InvariantCulture, "拉起 {0:F1} s", toss.SecondsToPull.Value);
+        }
+        else
+        {
+            pull = string.Format(CultureInfo.InvariantCulture, "窗口 {0:F0}–{1:F0} m",
+                toss.WindowNearM, toss.WindowFarM);
+        }
+
+        string countdown = toss.Countdown.HasValue
+            ? string.Format(CultureInfo.InvariantCulture, "{0:F1} s", toss.Countdown.Value)
+            : "—";
+        _tossLine2.Text = string.Format(CultureInfo.InvariantCulture,
+            "{0}   沿向 {1:+0;-0;0} m   横向 {2:+0;-0;0} m   倒数 {3}",
+            pull, toss.AlongErrorM, toss.CrossErrorM, countdown);
+        _tossLine2.ForeColor = toss.Fire ? Theme.AccentGreen : Theme.TextColor;
+
+        string note = toss.Diagnostic ?? "";
+        if (!toss.Fire && toss.Phase == "ready" && toss.SecondsToPull.HasValue &&
+            toss.SecondsToPull.Value <= 0.05)
+        {
+            note = "现在拉！";
+        }
+        _diagnostic.Text = note;
+        _diagnostic.ForeColor = toss.Fire || note == "现在拉！"
+            ? Theme.AccentGreen
+            : (toss.DiagnosticWarn ? Color.FromArgb(0xff, 0x88, 0x66) : Theme.CaptionColor);
+    }
+
+    // =========================================================================
+    // 单位 / 解析
+    // =========================================================================
+
+    private void OnAltUnitChanged()
+    {
+        bool feet = _altUnit.SelectedIndex == 1;
+        if (feet == _altUnitFeet) return;
+
+        ConvertBoxUnit(_targetAlt, _altUnitFeet);
+        ConvertBoxUnit(_pullBox, _altUnitFeet);
+        _altUnitFeet = feet;
+        UpdateUnitLabels();
+    }
+
+    private void ConvertBoxUnit(TextBox box, bool wasFeet)
+    {
+        if (box == null || string.IsNullOrWhiteSpace(box.Text)) return;
+        if (!TryParseNumber(box.Text, out double value)) return;
+
+        double meters = wasFeet ? value * 0.3048 : value;
+        box.Text = FormatCoord(AltToDisplay(meters));
+    }
+
+    private void UpdateUnitLabels()
+    {
+        _targetAlt.PlaceholderText = _altUnitFeet ? "ft" : "m";
+        _pullBox.PlaceholderText = _altUnitFeet ? "ft（空=当前）" : "m（空=当前）";
+    }
+
+    private double AltToDisplay(double meters) => _altUnitFeet ? meters / 0.3048 : meters;
+
+    private double DisplayToAlt(double value) => _altUnitFeet ? value * 0.3048 : value;
+
+    private static double ReadWind(TextBox box, double fallback) =>
+        TryParseNumber(box?.Text, out double value) ? value : fallback;
+
+    private static double ClampWind(double value)
+    {
+        if (!double.IsFinite(value)) return 0.0;
+        return Math.Clamp(value, 0.0, 40.0);
+    }
+
+    private static string FormatCoord(double value) =>
+        value.ToString("F0", CultureInfo.InvariantCulture);
+
+    private static bool TryParseNumber(string text, out double value)
+    {
+        value = 0.0;
+        if (string.IsNullOrWhiteSpace(text)) return false;
+        string cleaned = text.Trim();
+        if (cleaned.IndexOf('.') < 0) cleaned = cleaned.Replace(',', '.');
+        return double.TryParse(cleaned, NumberStyles.Float, CultureInfo.InvariantCulture, out value) &&
+               double.IsFinite(value);
+    }
+
     // =========================================================================
     // 布局（按 DeviceDpi 手算，跟主窗口一致）
     // =========================================================================
@@ -318,9 +833,31 @@ public sealed class CcipPage : Control
     private float UiScale => DeviceDpi / 96f;
     private int S(int value) => (int)Math.Round(value * UiScale);
 
+    private TextBox MakeNumBox(string text)
+    {
+        TextBox box = Theme.MakeTextBox();
+        box.Text = text;
+        box.TextAlign = HorizontalAlignment.Center;
+        return box;
+    }
+
+    private static Label MakeFooterLabel(string text, Color color, float size, FontStyle style)
+    {
+        Label label = Theme.MakeLabel(text, color, size, style);
+        label.AutoSize = false;
+        label.AutoEllipsis = true;
+        label.TextAlign = ContentAlignment.MiddleLeft;
+        return label;
+    }
+
     protected override void OnHandleCreated(EventArgs e)
     {
         base.OnHandleCreated(e);
+        if (!_wheelFilterAdded)
+        {
+            Application.AddMessageFilter(new WheelFilter(this));
+            _wheelFilterAdded = true;
+        }
         LayoutControls();
     }
 
@@ -330,47 +867,221 @@ public sealed class CcipPage : Control
         LayoutControls();
     }
 
-    private void LayoutControls()
+    protected override void Dispose(bool disposing)
     {
-        if (_title == null) return;
-
-        int pad = S(24);
-        int width = Math.Max(S(280), Width - pad * 2);
-
-        // 顶部 ~92 逻辑像素留给主窗口的浮动复选框（置顶/数据/杰哥/投弹）；
-        // 按窗口最小高度 519 设备像素（346 逻辑）排，保证「开始」和状态行都看得见。
-        int y = S(92);
-
-        _title.Location = new Point(pad, y);
-        _title.AutoSize = true;
-        y += S(20);
-        _subtitle.Location = new Point(pad, y);
-        _subtitle.AutoSize = true;
-        y += S(18);
-
-        _weaponGroup.SetBounds(pad, y, width, S(68));
-        _weaponCombo.SetBounds(S(12), S(18), Math.Min(S(280), width - S(24)), S(24));
-        _weaponStatus.SetBounds(S(12), S(44), width - S(24), S(20));
-        y += S(72);
-
-        _cameraGroup.SetBounds(pad, y, width, S(54));
-        _fovLabel.SetBounds(S(12), S(20), S(32), S(20));
-        _fovBox.SetBounds(S(46), S(16), S(72), S(24));
-        _fovUnit.SetBounds(S(126), S(20), S(170), S(20));
-        _fuzeMode.SetBounds(S(300), S(16), S(64), S(24));
-        _fuzeValue.SetBounds(S(368), S(16), S(56), S(24));
-        _fuzeUnit.SetBounds(S(428), S(20), S(170), S(20));
-        y += S(58);
-
-        _startButton.SetBounds(pad, y, S(132), S(26));
-        y += S(24);
-
-        _line1.SetBounds(pad, y, width, S(20));
-        y += S(20);
-        _line2.SetBounds(pad, y, width, S(24));
+        if (disposing && _wheelFilterAdded)
+        {
+            // 消息过滤器随页面一起撤掉，避免闭包住已释放的控件
+            WheelFilter.RemoveAll();
+            _wheelFilterAdded = false;
+        }
+        base.Dispose(disposing);
     }
 
-    /// <summary>下拉项：显示「键名 + 中文状态」，保存用 Key。</summary>
+    private void LayoutControls()
+    {
+        if (_title == null || _scroll == null) return;
+
+        int pad = S(24);
+        int width = Math.Max(S(260), Width - pad * 2);
+        bool toss = _mode == CcipMode.Toss;
+
+        int y = S(92);
+        _title.Location = new Point(pad, y);
+        _modeCombo.SetBounds(pad + width - S(160), y + S(1), S(150), S(24));
+        y += S(22);
+
+        // 抛投模式把副标题省掉，给滚动区多留一行
+        _subtitle.Visible = !toss;
+        if (!toss)
+        {
+            _subtitle.Location = new Point(pad, y);
+            y += S(18);
+        }
+
+        int rows = toss ? 3 : 2;
+        int footerHeight = S(26) + S(6) + rows * S(19) + S(4);
+
+        _scroll.SetBounds(pad, y, width, Math.Max(S(48), Height - y - footerHeight - S(6)));
+        LayoutContent(width);
+        LayoutFooter(pad, width, footerHeight);
+    }
+
+    /// <summary>滚动区内部：按可见分组依次往下排，内容高度写进 AutoScrollMinSize。</summary>
+    private void LayoutContent(int width)
+    {
+        int innerWidth = Math.Max(S(280), _scroll.ClientSize.Width - S(20));
+        int y = S(2);
+
+        PlaceGroup(_weaponGroup, ref y, innerWidth, 62);
+        _weaponCombo.SetBounds(S(10), S(16), Math.Min(S(280), innerWidth - S(20)), S(24));
+        _weaponStatus.SetBounds(S(10), S(40), innerWidth - S(20), S(18));
+
+        if (_mode == CcipMode.Ccip)
+        {
+            PlaceGroup(_cameraGroup, ref y, innerWidth, 48);
+            _fovLabel.SetBounds(S(10), S(18), S(32), S(20));
+            _fovBox.SetBounds(S(44), S(14), S(72), S(24));
+            _fovUnit.SetBounds(S(122), S(18), Math.Max(S(80), innerWidth - S(136)), S(18));
+        }
+
+        if (_fuzeGroup.Visible)
+        {
+            PlaceGroup(_fuzeGroup, ref y, innerWidth, 48);
+            _fuzeMode.SetBounds(S(10), S(14), S(64), S(24));
+            _fuzeValue.SetBounds(S(78), S(14), S(56), S(24));
+            _fuzeUnit.SetBounds(S(140), S(18), Math.Max(S(80), innerWidth - S(152)), S(18));
+        }
+
+        if (_mode == CcipMode.Toss)
+        {
+            PlaceGroup(_targetGroup, ref y, innerWidth, 78);
+            Label xLabel = (Label)_targetGroup.Controls[0];
+            Label zLabel = (Label)_targetGroup.Controls[1];
+            Label altLabel = (Label)_targetGroup.Controls[2];
+            Label offsetLabel = (Label)_targetGroup.Controls[7];
+            Label offsetUnit = (Label)_targetGroup.Controls[9];
+            xLabel.SetBounds(S(10), S(20), S(16), S(18));
+            _targetX.SetBounds(S(26), S(16), S(80), S(24));
+            zLabel.SetBounds(S(112), S(20), S(16), S(18));
+            _targetZ.SetBounds(S(128), S(16), S(80), S(24));
+            altLabel.SetBounds(S(214), S(20), S(32), S(18));
+            _targetAlt.SetBounds(S(246), S(16), S(64), S(24));
+            _altUnit.SetBounds(S(314), S(16), S(52), S(24));
+            offsetLabel.SetBounds(S(10), S(48), S(32), S(18));
+            _offsetBox.SetBounds(S(44), S(44), S(64), S(24));
+            offsetUnit.SetBounds(S(112), S(48), S(14), S(18));
+            _useHereButton.SetBounds(S(140), S(44), S(150), S(24));
+
+            PlaceGroup(_tossGroup, ref y, innerWidth, 74);
+            Label angleLabel = (Label)_tossGroup.Controls[0];
+            Label angleUnit = (Label)_tossGroup.Controls[2];
+            Label pullLabel = (Label)_tossGroup.Controls[3];
+            Label pullUnit = (Label)_tossGroup.Controls[5];
+            Label leadLabel = (Label)_tossGroup.Controls[6];
+            Label leadUnit = (Label)_tossGroup.Controls[8];
+            angleLabel.SetBounds(S(10), S(20), S(48), S(18));
+            _angleBox.SetBounds(S(60), S(16), S(50), S(24));
+            angleUnit.SetBounds(S(112), S(20), S(14), S(18));
+            pullLabel.SetBounds(S(132), S(20), S(64), S(18));
+            _pullBox.SetBounds(S(198), S(16), S(70), S(24));
+            pullUnit.SetBounds(S(270), S(20), S(14), S(18));
+            leadLabel.SetBounds(S(10), S(52), S(48), S(18));
+            _leadBox.SetBounds(S(60), S(48), S(50), S(24));
+            leadUnit.SetBounds(S(112), S(52), S(14), S(18));
+            _tossHint.SetBounds(S(132), S(52), Math.Max(S(100), innerWidth - S(142)), S(18));
+
+            PlaceGroup(_windGroup, ref y, innerWidth, 74);
+            Label fromLabel = (Label)_windGroup.Controls[0];
+            Label fromUnit = (Label)_windGroup.Controls[2];
+            Label surfaceLabel = (Label)_windGroup.Controls[3];
+            Label layer500Label = (Label)_windGroup.Controls[5];
+            Label layer2000Label = (Label)_windGroup.Controls[7];
+            Label layer8000Label = (Label)_windGroup.Controls[9];
+            fromLabel.SetBounds(S(10), S(20), S(36), S(18));
+            _windFrom.SetBounds(S(48), S(16), S(54), S(24));
+            fromUnit.SetBounds(S(106), S(20), S(70), S(18));
+            surfaceLabel.SetBounds(S(10), S(52), S(36), S(18));
+            _windSurface.SetBounds(S(48), S(48), S(44), S(24));
+            layer500Label.SetBounds(S(96), S(52), S(28), S(18));
+            _wind500.SetBounds(S(126), S(48), S(44), S(24));
+            layer2000Label.SetBounds(S(174), S(52), S(34), S(18));
+            _wind2000.SetBounds(S(210), S(48), S(44), S(24));
+            layer8000Label.SetBounds(S(258), S(52), S(34), S(18));
+            _wind8000.SetBounds(S(294), S(48), S(44), S(24));
+        }
+
+        _scroll.AutoScrollMinSize = new Size(0, y + S(6));
+    }
+
+    private void PlaceGroup(Control group, ref int y, int width, int heightLogical)
+    {
+        int height = S(heightLogical);
+        group.SetBounds(S(2), y, width, height);
+        y += height + S(6);
+    }
+
+    private void LayoutFooter(int pad, int width, int footerHeight)
+    {
+        bool toss = _mode == CcipMode.Toss;
+        int y = Height - footerHeight;
+
+        _startButton.SetBounds(pad, y, S(132), S(26));
+        y += S(34);
+
+        if (toss)
+        {
+            _tossLine1.SetBounds(pad, y, width, S(19)); y += S(19);
+            _tossLine2.SetBounds(pad, y, width, S(19)); y += S(19);
+            _diagnostic.SetBounds(pad, y, width, S(19));
+        }
+        else
+        {
+            _line1.SetBounds(pad, y, width, S(20)); y += S(20);
+            _line2.SetBounds(pad, y, width, S(22));
+        }
+    }
+
+    // =========================================================================
+    // 滚轮：无论焦点在哪个控件上，都把滚轮变成滚动区的上下滚动
+    // =========================================================================
+
+    private sealed class WheelFilter : IMessageFilter
+    {
+        private static readonly List<WheelFilter> Active = new();
+        private readonly CcipPage _page;
+
+        public WheelFilter(CcipPage page)
+        {
+            _page = page;
+            Active.Add(this);
+        }
+
+        public static void RemoveAll()
+        {
+            foreach (WheelFilter filter in Active.ToArray())
+            {
+                Application.RemoveMessageFilter(filter);
+            }
+            Active.Clear();
+        }
+
+        public bool PreFilterMessage(ref Message m)
+        {
+            if (m.Msg != WmMouseWheel) return false;
+            return _page.TryScrollFromWheel(ref m);
+        }
+    }
+
+    /// <summary>鼠标在滚动区上时吃掉滚轮消息，自己滚。</summary>
+    private bool TryScrollFromWheel(ref Message m)
+    {
+        if (!Visible || !_scroll.IsHandleCreated || _scroll.IsDisposed) return false;
+
+        Point screen = Cursor.Position;
+        Rectangle bounds = _scroll.RectangleToScreen(_scroll.ClientRectangle);
+        if (!bounds.Contains(screen)) return false;
+
+        int delta = (short)((long)m.WParam >> 16);
+        if (delta == 0) return true;
+
+        int lines = SystemInformation.MouseWheelScrollLines;
+        if (lines <= 0) lines = 3;
+        int step = (int)Math.Round(S(18) * lines * (delta / 120.0));
+        ScrollBy(-step);
+        return true;
+    }
+
+    private void ScrollBy(int dy)
+    {
+        int current = -_scroll.AutoScrollPosition.Y;
+        int max = Math.Max(0, _scroll.VerticalScroll.Maximum - _scroll.VerticalScroll.LargeChange + 1);
+        int target = Math.Clamp(current + dy, 0, max);
+        if (target == current) return;
+        _scroll.AutoScrollPosition = new Point(0, target);
+    }
+
+    /// <summary>下拉项：显示「短名 + 类别 + 状态」，保存用 Key。</summary>
     private sealed class WeaponItem
     {
         public WeaponItem(Weapon weapon) => Weapon = weapon;
@@ -391,8 +1102,3 @@ public sealed class CcipPage : Control
         }
     }
 }
-
-
-
-
-

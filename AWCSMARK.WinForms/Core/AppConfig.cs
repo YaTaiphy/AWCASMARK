@@ -25,6 +25,25 @@ public sealed class AppConfig
     // ---- CCIP 投弹页 ----
     public string CcipWeapon { get; set; } = "Mk-82";
     public double CcipFov { get; set; } = 60.0;
+
+    // ---- 投弹页：模式 + 抛投输入（内部一律 SI）----
+    /// <summary>"ccip" 或 "toss"。</summary>
+    public string CcipMode { get; set; } = "ccip";
+    public double TossTargetX { get; set; }
+    public double TossTargetZ { get; set; }
+    public double TossTargetAltM { get; set; }
+    public double TossAngleDeg { get; set; } = 30.0;
+    public bool TossPullUseCurrent { get; set; } = true;
+    public double TossPullHeightM { get; set; } = 1500.0;
+    public double TossOffsetM { get; set; }
+    public double TossLeadSeconds { get; set; }
+    /// <summary>"m" 或 "ft"。</summary>
+    public string TossAltUnit { get; set; } = "m";
+    public double WindSurfaceMps { get; set; }
+    public double Wind500Mps { get; set; }
+    public double Wind2000Mps { get; set; }
+    public double Wind8000Mps { get; set; }
+    public double WindFromDeg { get; set; }
     public bool ShowEnemy { get; set; } = true;
     public bool ShowFriend { get; set; } = true;
     public int ShowFriendTime { get; set; } = 180;
@@ -88,6 +107,21 @@ public sealed class AppConfig
             ["radar_font_scale"] = Math.Round(RadarFontScale, 2),
             ["ccip_weapon"] = CcipWeapon,
             ["ccip_fov"] = Math.Round(CcipFov, 1),
+            ["ccip_mode"] = CcipMode,
+            ["toss_target_x"] = Math.Round(TossTargetX, 1),
+            ["toss_target_z"] = Math.Round(TossTargetZ, 1),
+            ["toss_target_alt_m"] = Math.Round(TossTargetAltM, 1),
+            ["toss_angle_deg"] = Math.Round(TossAngleDeg, 1),
+            ["toss_pull_use_current"] = TossPullUseCurrent,
+            ["toss_pull_height_m"] = Math.Round(TossPullHeightM, 1),
+            ["toss_offset_m"] = Math.Round(TossOffsetM, 1),
+            ["toss_lead_s"] = Math.Round(TossLeadSeconds, 2),
+            ["toss_alt_unit"] = TossAltUnit,
+            ["wind_surface"] = Math.Round(WindSurfaceMps, 1),
+            ["wind_500"] = Math.Round(Wind500Mps, 1),
+            ["wind_2000"] = Math.Round(Wind2000Mps, 1),
+            ["wind_8000"] = Math.Round(Wind8000Mps, 1),
+            ["wind_from"] = Math.Round(WindFromDeg, 0),
             ["show_enemy"] = ShowEnemy,
             ["show_friend"] = ShowFriend,
             ["show_friend_time"] = ShowFriendTime,
@@ -141,6 +175,21 @@ public sealed class AppConfig
         RadarFontScale = ToDouble(node["radar_font_scale"], RadarFontScale);
         CcipWeapon = ToString(node["ccip_weapon"], CcipWeapon);
         CcipFov = ToDouble(node["ccip_fov"], CcipFov);
+        CcipMode = ToString(node["ccip_mode"], CcipMode);
+        TossTargetX = ToDouble(node["toss_target_x"], TossTargetX);
+        TossTargetZ = ToDouble(node["toss_target_z"], TossTargetZ);
+        TossTargetAltM = ToDouble(node["toss_target_alt_m"], TossTargetAltM);
+        TossAngleDeg = ToDouble(node["toss_angle_deg"], TossAngleDeg);
+        TossPullUseCurrent = ToBool(node["toss_pull_use_current"], TossPullUseCurrent);
+        TossPullHeightM = ToDouble(node["toss_pull_height_m"], TossPullHeightM);
+        TossOffsetM = ToDouble(node["toss_offset_m"], TossOffsetM);
+        TossLeadSeconds = ToDouble(node["toss_lead_s"], TossLeadSeconds);
+        TossAltUnit = ToString(node["toss_alt_unit"], TossAltUnit);
+        WindSurfaceMps = ToDouble(node["wind_surface"], WindSurfaceMps);
+        Wind500Mps = ToDouble(node["wind_500"], Wind500Mps);
+        Wind2000Mps = ToDouble(node["wind_2000"], Wind2000Mps);
+        Wind8000Mps = ToDouble(node["wind_8000"], Wind8000Mps);
+        WindFromDeg = ToDouble(node["wind_from"], WindFromDeg);
         ShowEnemy = ToBool(node["show_enemy"], ShowEnemy);
         ShowFriend = ToBool(node["show_friend"], ShowFriend);
         ShowFriendTime = ToInt(node["show_friend_time"], ShowFriendTime);

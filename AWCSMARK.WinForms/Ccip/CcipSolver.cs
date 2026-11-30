@@ -144,8 +144,8 @@ public static class CcipSolver
         };
     }
 
-    /// <summary>投放瞬间的 (位置, 速度, 推力方向)。</summary>
-    private static (Vec3 Pos, Vec3 Vel, Vec3 ThrustDir) Release(Weapon weapon, AircraftState state)
+    /// <summary>投放瞬间的 (位置, 速度, 推力方向)。抛投解算复用同一套投放几何。</summary>
+    internal static (Vec3 Pos, Vec3 Vel, Vec3 ThrustDir) Release(Weapon weapon, AircraftState state)
     {
         (Vec3 fwd, Vec3 up, Vec3 right, string _) = state.ValidatedBasis();
         Vec3 pos = state.Pos;

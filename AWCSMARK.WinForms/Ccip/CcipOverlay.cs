@@ -103,6 +103,15 @@ public sealed class CcipOverlay : Form
     /// <summary>DCS 当前是否在前台（诊断用）。</summary>
     public bool IsForegroundDcs => _dcsHwnd != IntPtr.Zero && GetForegroundWindow() == _dcsHwnd;
 
+    /// <summary>没有叠加层时也要能把前台还给 DCS（抛投模式用）。</summary>
+    public static void FocusDcsWindow()
+    {
+        IntPtr hwnd = DcsWindow.Find();
+        if (hwnd == IntPtr.Zero) return;
+        try { SetForegroundWindow(hwnd); }
+        catch (Exception) { }
+    }
+
     /// <summary>
     /// 跟随 DCS：每秒最多查一次窗口；窗口不存在/最小化就隐藏自己。
     /// 返回是否贴住。
