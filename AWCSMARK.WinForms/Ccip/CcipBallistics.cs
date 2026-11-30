@@ -117,8 +117,10 @@ public static class CcipBallistics
 
         double mass0 = weapon.Mass;
         double cd = weapon.Cd;
-        // DCS 用 area 作为参考面积；area=0（火箭）就没有阻力项
-        double area = weapon.AreaOverride;
+        // 参考面积：炸弹用 datamine 的 area；火箭/机炮的 area 是 0，
+        // 必须回退到 π/4·caliber²（BabyFoxSight 的 simulate_dcs / simulate_wfmnurs 都是这么算的），
+        // 否则阻力整项为 0，火箭射程会多出 50% 以上。
+        double area = weapon.Area;
         double[] coeff = weapon.Cx ?? new[] { 1.0, 0.29, 0.71, 0.14, 1.28 };
         double chuteDelay = weapon.ChuteOpenDelay ?? double.PositiveInfinity;
         double chuteFactor = weapon.ChuteCxFactor > 1.0 ? weapon.ChuteCxFactor : 1.0;

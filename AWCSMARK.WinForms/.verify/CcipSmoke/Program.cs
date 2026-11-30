@@ -276,6 +276,9 @@ internal static class Program
 
         AppConfig config = AppConfig.Instance;
         config.LoadFromDisk();
+        // 固定 Mk-82 + CCIP，避免结果随用户上次选的弹种漂移
+        config.CcipWeapon = "MK-82";
+        config.CcipMode = "ccip";
 
         var form = new MainForm(config);
         form.Show();

@@ -32,8 +32,24 @@ CASES = [
 ]
 
 
+def find_weapon(key):
+    """weapons.json 的键是大写（MK-82），CASES 里写的是 Mk-82，按大小写不敏感匹配。"""
+    if key in weapons:
+        return weapons[key]
+    lower = key.lower()
+    for k, v in weapons.items():
+        if k.lower() == lower:
+            return v
+    norm = lambda s: "".join(ch for ch in s.lower() if ch.isalnum())
+    target = norm(key)
+    for k, v in weapons.items():
+        if norm(k) == target:
+            return v
+    raise KeyError(key)
+
+
 def make_bomb(key):
-    w = weapons[key]
+    w = find_weapon(key)
     kwargs = dict(
         cx=list(w["cx"]),
         cx_factor=float(w.get("chute_cx_factor", 0.0) or 0.0),
@@ -45,15 +61,21 @@ def make_bomb(key):
         kwargs.update(fuel_mass=float(w["rocket_fuel_mass"]),
                       impulse=float(w.get("rocket_impulse", 0.0)),
                       work_time=float(w["rocket_work_time"]))
-    return BombParams(key, float(w["mass"]), float(w.get("cd", 0.0)),
+    bomb = BombParams(key, float(w["mass"]), float(w.get("cd", 0.0)),
                       float(w.get("area", 0.0)), [key], **kwargs)
+    # 火箭/机炮的 area 是 0，参考面积得用口径（BabyFoxSight 两条路线都这么算）
+    if bomb.area <= 0.0 and float(w.get("caliber", 0.0)) > 0.0:
+        bomb.caliber = float(w["caliber"])
+    return bomb
 
 
 out = []
 for key, pos, vel, agl in CASES:
     bomb = make_bomb(key)
+    # 我们的 C# 点质量模型没有 getCy 升/侧力（生产路线 wfmnurs 也不用它，
+    # 而是 6DOF 姿态），所以火箭对照时关掉，否则差 10% 以上。
     res = bd.simulate_dcs_dropin(pos, vel, (0.0, 0.0, 0.0), bomb, agl,
-                                 dt=0.01, max_time=60.0)
+                                 dt=0.01, max_time=60.0, use_getcy=not bomb.is_rocket)
     out.append({
         "weapon": key, "pos": list(pos), "vel": list(vel), "agl": agl,
         "x": float(res.x), "y": float(res.y), "z": float(res.z),
