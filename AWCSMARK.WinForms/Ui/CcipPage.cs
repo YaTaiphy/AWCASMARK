@@ -911,21 +911,28 @@ public sealed class CcipPage : Control
             if (token.Length < 4) continue;
             if (key.Length >= 3 && token.Contains(key)) return true;
             if (shortName.Length >= 4 && token.Contains(shortName)) return true;
-            // 火箭吊舱的 CLSID 里是吊舱名（LAU-3 / MATRA F1 / B-8M1），不是火箭名
+            // 火箭吊舱的 CLSID 里是吊舱名（LAU-3 / MATRA F1 / B-8M1），按家族匹配，不要把所有火箭都顶上来
             if (launcherKey.Length >= 4 && token.Contains(launcherKey)) return true;
-            if (weapon.IsRocket && LooksLikeRocketPod(token)) return true;
+            if (MatchesRocketFamily(weapon, token)) return true;
         }
         return false;
     }
 
-    /// <summary>吊舱类 CLSID 的可读片段（用来把火箭弹顶上来，具体型号仍由用户选）。</summary>
-    private static bool LooksLikeRocketPod(string token)
+    /// <summary>吊舱 CLSID → 火箭家族（LAU-3 只匹配 FFAR 家族，MATRA 只匹配 SNEB…）。</summary>
+    private static bool MatchesRocketFamily(Weapon weapon, string token)
     {
-        string[] pods = { "lau", "ub32", "ub16", "b8m1", "b8v20", "matra", "apu", "sneb", "hydra", "ffar", "b13l" };
-        foreach (string pod in pods)
+        if (!weapon.IsRocket) return false;
+        string name = Norm(weapon.Key) + Norm(weapon.Short) + Norm(weapon.Display);
+        if (token.Contains("matra") || token.Contains("sneb")) return name.Contains("sneb");
+        if (token.Contains("lau") || token.Contains("ffar") || token.Contains("hydra") || token.Contains("m260") || token.Contains("m261"))
         {
-            if (token.Contains(pod)) return true;
+            return name.Contains("m151") || name.Contains("m156") || name.Contains("m257") || name.Contains("m274")
+                || name.Contains("mk1") || name.Contains("mk5") || name.Contains("mk61") || name.Contains("wtu")
+                || name.Contains("ffar") || name.Contains("hydra") || name.Contains("zuni") || name.Contains("wp");
         }
+        if (token.Contains("b8")) return name.Contains("s8");
+        if (token.Contains("ub32") || token.Contains("ub16") || token.Contains("s5")) return name.Contains("s5");
+        if (token.Contains("b13")) return name.Contains("s13");
         return false;
     }
 

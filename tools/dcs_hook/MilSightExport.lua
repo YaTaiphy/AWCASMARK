@@ -567,13 +567,17 @@ end
 
 local function send_payload()
     payload_probe()
+    payload_tick = (payload_tick or 0) + 1
+    if payload_tick <= 3 or payload_tick % 10 == 0 then
+        local sok2, sd2 = pcall(LoGetSelfData)
+        dcs_log(log and log.INFO or 1, string.format(
+            "payload tick %d sd=%s pos=%s lpi=%s",
+            payload_tick, type(sd2), type(sd2 and sd2.Position), type(LoGetPayloadInfo)))
+    end
     if type(LoGetPayloadInfo) ~= "function" then return end
-    -- 等飞机真正刷出来再问（任务加载瞬间会返回 nil）
-    local sok, sd = pcall(LoGetSelfData)
-    if not sok or type(sd) ~= "table" or type(sd.Position) ~= "table" then return end
     local ok0, info0 = pcall(LoGetPayloadInfo)
     if not ok0 or type(info0) ~= "table" then
-        payload_diag("payload: LoGetPayloadInfo -> " .. type(info0) .. "（飞机已存在，仍为空）")
+        payload_diag("payload: LoGetPayloadInfo -> " .. type(info0))
         return
     end
     local ok, info = pcall(LoGetPayloadInfo)
@@ -586,7 +590,8 @@ local function send_payload()
     end
 
     local parts, key_parts = {}, {}
-    for _, st in ipairs(info.Stations) do
+    -- DCS 的 Stations 是按站位名（"1","2",…）索引的表，不是数组，必须用 pairs
+    for _, st in pairs(info.Stations) do
         local clsid = type(st) == "table" and st.CLSID or nil
         local count = type(st) == "table" and st.count or 0
         if type(clsid) == "string" and clsid ~= ""
