@@ -893,12 +893,13 @@ public sealed class CcipPage : Control
         if (_weaponCombo.SelectedIndex < 0 && _weaponCombo.Items.Count > 0) _weaponCombo.SelectedIndex = 0;
     }
 
-    /// <summary>CLSID 是否对应这把武器：先查 DCS 挖出来的映射表，再退回可读名字匹配。</summary>
+    /// <summary>CLSID 是否对应这把武器：映射表 → 炮架名 → 可读名字 → 火箭吊舱家族。</summary>
     private static bool MatchesClsid(Weapon weapon, string[] clsids)
     {
         if (clsids == null || clsids.Length == 0) return false;
         string key = Norm(weapon.Key);
         string shortName = Norm(weapon.Short);
+        string launcherKey = Norm(weapon.LauncherKey);
         foreach (string clsid in clsids)
         {
             string mapped = PayloadMap.WeaponKeyFor(clsid);
@@ -910,6 +911,20 @@ public sealed class CcipPage : Control
             if (token.Length < 4) continue;
             if (key.Length >= 3 && token.Contains(key)) return true;
             if (shortName.Length >= 4 && token.Contains(shortName)) return true;
+            // 火箭吊舱的 CLSID 里是吊舱名（LAU-3 / MATRA F1 / B-8M1），不是火箭名
+            if (launcherKey.Length >= 4 && token.Contains(launcherKey)) return true;
+            if (weapon.IsRocket && LooksLikeRocketPod(token)) return true;
+        }
+        return false;
+    }
+
+    /// <summary>吊舱类 CLSID 的可读片段（用来把火箭弹顶上来，具体型号仍由用户选）。</summary>
+    private static bool LooksLikeRocketPod(string token)
+    {
+        string[] pods = { "lau", "ub32", "ub16", "b8m1", "b8v20", "matra", "apu", "sneb", "hydra", "ffar", "b13l" };
+        foreach (string pod in pods)
+        {
+            if (token.Contains(pod)) return true;
         }
         return false;
     }
