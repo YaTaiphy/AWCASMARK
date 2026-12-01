@@ -612,8 +612,13 @@ local function send_payload()
     if #parts == 0 then return end
 
     local key = aircraft .. "#" .. table.concat(key_parts, ",")
-    if key == last_payload_key then return end
+    -- 挂载没变也每 10 秒重发一次：程序可能是在任务加载之后才启动的
+    local mt = 0
+    local mok, m = pcall(LoGetModelTime)
+    if mok and type(m) == "number" then mt = m end
+    if key == last_payload_key and (mt - last_payload_time) < 10 then return end
     last_payload_key = key
+    last_payload_time = mt
 
     payload_seq = payload_seq + 1
     send("MSP," .. tostring(payload_seq) .. "," .. aircraft .. "," .. table.concat(parts, ","))

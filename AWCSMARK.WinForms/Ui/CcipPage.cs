@@ -396,7 +396,8 @@ public sealed class CcipPage : Control
         }
 
         string status = CcipRuntime.StatusText(weapon.Status);
-        _weaponStatus.Text = "状态：" + status + "   " + (weapon.Display ?? weapon.Key);
+        string displayName = string.IsNullOrWhiteSpace(weapon.Zh) ? (weapon.Display ?? weapon.Key) : weapon.Zh;
+        _weaponStatus.Text = "状态：" + status + "   " + displayName;
 
         // 集束弹：BLG-66 这类 DCS 写死时序的只读；其它可填时间/高度
         bool canEditFuze = weapon.Cluster != null && weapon.FuzeMode != "fixed";

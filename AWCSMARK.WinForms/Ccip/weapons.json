@@ -19,7 +19,8 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "zh": "Mk 82 通用炸弹（227 kg）"
   },
   "MK-83": {
    "kind": "bomb",
@@ -40,7 +41,8 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "zh": "Mk 83 通用炸弹（454 kg）"
   },
   "MK-84": {
    "kind": "bomb",
@@ -61,7 +63,8 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "zh": "Mk 84 通用炸弹（907 kg）"
   },
   "MK-82 Snakeye": {
    "kind": "bomb",
@@ -83,7 +86,8 @@
    "chute_cx_factor": 100,
    "chute_open_delay": 0.2,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "zh": "Mk 82 蛇眼减速炸弹"
   },
   "MK-82Y": {
    "kind": "bomb",
@@ -128,7 +132,8 @@
    "chute_cx_factor": 100,
    "chute_open_delay": 0.2,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "zh": "Mk 82 高阻炸弹（AIR）"
   },
   "Mk-83 AIR": {
    "kind": "bomb",
@@ -206,7 +211,8 @@
     ]
    },
    "fuze_mode": "time",
-   "category": "cluster"
+   "category": "cluster",
+   "zh": "Mk 20 石眼集束炸弹"
   },
   "CBU-87": {
    "kind": "bomb",
@@ -240,7 +246,8 @@
     ]
    },
    "fuze_mode": "time",
-   "category": "cluster"
+   "category": "cluster",
+   "zh": "CBU-87 综合效应集束弹"
   },
   "CBU-97": {
    "kind": "bomb",
@@ -274,7 +281,8 @@
     ]
    },
    "fuze_mode": "time",
-   "category": "cluster"
+   "category": "cluster",
+   "zh": "CBU-97 传感引信武器（SFW）"
   },
   "M117": {
    "kind": "bomb",
@@ -295,7 +303,8 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "zh": "M117 通用炸弹（340 kg）"
   },
   "Durandal": {
    "kind": "bomb",
@@ -905,7 +914,8 @@
     ]
    },
    "fuze_mode": "time",
-   "category": "cluster"
+   "category": "cluster",
+   "zh": "BL-755 集束炸弹"
   },
   "BAP-100": {
    "kind": "bomb",
@@ -1234,7 +1244,8 @@
    "status": "ok",
    "notes": "DCS ballistics_db",
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "zh": "Mk 81 通用炸弹（113 kg）"
   },
   "AN-M30": {
    "kind": "bomb",
@@ -1373,7 +1384,8 @@
     ]
    },
    "fuze_mode": "time",
-   "category": "cluster"
+   "category": "cluster",
+   "zh": "CBU-52/B 集束炸弹"
   },
   "CBU-99": {
    "kind": "bomb",
@@ -1407,7 +1419,8 @@
     ]
    },
    "fuze_mode": "time",
-   "category": "cluster"
+   "category": "cluster",
+   "zh": "CBU-99 集束炸弹"
   },
   "Mk 76": {
    "kind": "bomb",
@@ -2002,7 +2015,8 @@
    "chute_cx_factor": 100.0,
    "chute_open_delay": 0.2,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "zh": "BDU-50 高阻训练弹"
   },
   "BDU-33": {
    "kind": "bomb",
@@ -2023,7 +2037,8 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "zh": "BDU-33 训练弹"
   },
   "S-24B": {
    "kind": "rocket",
@@ -2079,7 +2094,8 @@
    "mw": 3.5,
    "char_len": 1.81,
    "inertia": 4.095125,
-   "rail_open": false
+   "rail_open": false,
+   "zh": "M151 70 毫米高爆火箭弹"
   },
   "M-282": {
    "kind": "rocket",
@@ -2425,7 +2441,8 @@
    "char_len": 1.488,
    "inertia": 1.983504,
    "tube_s": 2.0,
-   "rail_open": false
+   "rail_open": false,
+   "zh": "S-8KOM 80 毫米火箭弹"
   },
   "S-8": {
    "kind": "rocket",
@@ -2612,7 +2629,8 @@
    "mw": 2.177036,
    "char_len": 1.472,
    "inertia": 1.8778794666667,
-   "rail_open": false
+   "rail_open": false,
+   "zh": "Hydra 70 M151 高爆火箭弹"
   },
   "M156": {
    "kind": "rocket",
@@ -2640,7 +2658,8 @@
    "mw": 2.177036,
    "char_len": 1.472,
    "inertia": 1.9103812266667,
-   "rail_open": false
+   "rail_open": false,
+   "zh": "M156 70 毫米白磷火箭弹"
   },
   "M229": {
    "kind": "rocket",
@@ -2696,7 +2715,8 @@
    "mw": 2.177036,
    "char_len": 1.8,
    "inertia": 3.024,
-   "rail_open": false
+   "rail_open": false,
+   "zh": "M257 70 毫米照明火箭弹"
   },
   "M259": {
    "kind": "rocket",
@@ -2752,7 +2772,8 @@
    "mw": 2.177036,
    "char_len": 1.472,
    "inertia": 1.8778794666667,
-   "rail_open": false
+   "rail_open": false,
+   "zh": "M274 70 毫米训练火箭弹"
   },
   "Hydra 70 M282": {
    "kind": "rocket",
@@ -3344,7 +3365,8 @@
    "mw": 2.177036,
    "char_len": 0.786,
    "inertia": 0.200474802,
-   "rail_open": false
+   "rail_open": false,
+   "zh": "68 毫米 SNEB 火箭弹"
   },
   "SNEB Type 259E F1B IL": {
    "kind": "rocket",
@@ -3512,7 +3534,8 @@
    "mw": 3.28844,
    "char_len": 2.4,
    "inertia": 27.2784,
-   "rail_open": false
+   "rail_open": false,
+   "zh": "Zuni Mk 24 127 毫米火箭弹"
   },
   "RBK-500U": {
    "kind": "bomb",
@@ -3760,7 +3783,8 @@
    "ma": 0.03,
    "mw": 0.3,
    "char_len": 0.254,
-   "inertia": 0.09
+   "inertia": 0.09,
+   "zh": "CBU-38/A 集束炸弹（BLU-49/B 子弹药）"
   },
   "Beer Bomb": {
    "kind": "bomb",
@@ -4757,7 +4781,8 @@
    "mw": 2.177036,
    "char_len": 0.834,
    "inertia": 0.24982053,
-   "rail_open": false
+   "rail_open": false,
+   "zh": "68 毫米 SNEB 251 F1B 型火箭弹（高爆）"
   },
   "SNEB Type 253 F1B HEAT": {
    "kind": "rocket",
@@ -4784,7 +4809,8 @@
    "mw": 2.177036,
    "char_len": 0.911,
    "inertia": 0.34925842083333,
-   "rail_open": false
+   "rail_open": false,
+   "zh": "68 毫米 SNEB 253 F1B 型火箭弹（破甲）"
   },
   "SNEB Type 256 F1B HE/Frag": {
    "kind": "rocket",
@@ -4811,7 +4837,8 @@
    "mw": 2.177036,
    "char_len": 0.936,
    "inertia": 0.45703008,
-   "rail_open": false
+   "rail_open": false,
+   "zh": "68 毫米 SNEB 256 F1B 型火箭弹（高爆/破片）"
   },
   "SAMP-400 LD": {
    "kind": "bomb",
@@ -4876,7 +4903,8 @@
    "rocket_impulse": 185,
    "rocket_work_time": 0.78,
    "fuze_mode": "",
-   "category": "rocket"
+   "category": "rocket",
+   "zh": "S-5KO 57 毫米火箭弹"
   },
   "gun:A-10A": {
    "kind": "gun",
@@ -4932,7 +4960,8 @@
     -1.862645124154967e-08
    ],
    "status": "estimated",
-   "notes": "DCS gun:GAU_8"
+   "notes": "DCS gun:GAU_8",
+   "zh": "GAU-8/A 30 毫米机炮（A-10C）"
   },
   "gun:A-10C_2": {
    "kind": "gun",
@@ -4988,7 +5017,8 @@
     -5.421793162191923e-09
    ],
    "status": "estimated",
-   "notes": "DCS gun:M-39 F-100"
+   "notes": "DCS gun:M-39 F-100",
+   "zh": "M39A2 20 毫米机炮（F-100D）"
   },
   "gun:F-14A-135-GR": {
    "kind": "gun",
@@ -5212,7 +5242,8 @@
     0.0
    ],
    "status": "estimated",
-   "notes": "DCS gun:M_61"
+   "notes": "DCS gun:M_61",
+   "zh": "M61A1 20 毫米机炮（F-16C）"
   },
   "gun:F-4E-45MC": {
    "kind": "gun",
@@ -5240,7 +5271,8 @@
     0.0
    ],
    "status": "estimated",
-   "notes": "DCS gun:M-61A1"
+   "notes": "DCS gun:M-61A1",
+   "zh": "M61A1 20 毫米机炮（F-4E）"
   },
   "gun:F-5E-3_FC": {
    "kind": "gun",
@@ -5800,7 +5832,8 @@
     -1.191366704859437e-07
    ],
    "status": "estimated",
-   "notes": "DCS gun:defa_553"
+   "notes": "DCS gun:defa_553",
+   "zh": "DEFA 552 30 毫米机炮（幻影 F1EE）"
   },
   "gun:P-47D-30": {
    "kind": "gun",

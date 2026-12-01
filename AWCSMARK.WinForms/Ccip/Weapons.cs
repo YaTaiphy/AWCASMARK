@@ -20,6 +20,8 @@ public sealed class Weapon
     public string Display = "";
     /// <summary>下拉框用的短名（和游戏界面一致）。</summary>
     public string Short = "";
+    /// <summary>中文名（可选，显示在武器状态行）。</summary>
+    public string Zh = "";
     /// <summary>bomb / cluster / rocket / gun。</summary>
     public string Category = "";
     /// <summary>布撒引信：fixed（DCS 写死）/ time / height / 空（非集束）。</summary>
@@ -274,6 +276,7 @@ public static class WeaponDb
             DragScale = GetDouble(item, "drag_scale", 1.0),
             Display = GetString(item, "display", key),
             Short = GetString(item, "short", ""),
+            Zh = GetString(item, "zh", ""),
             Category = GetString(item, "category", ""),
             FuzeMode = GetString(item, "fuze_mode", ""),
             Status = GetString(item, "status", "ok"),
