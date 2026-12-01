@@ -35,6 +35,15 @@ public sealed class Weapon
     public double DragScale = 1.0;
     /// <summary>DCS cx_coeff 五参数（k0 基准、k1 跨音速峰值、k2 上升指数、k3 超音速基准、k4 下降指数）。</summary>
     public double[] Cx = { 1.0, 0.29, 0.71, 0.14, 1.28 };
+    /// <summary>DCS 16 点 cx0 表（火箭优先用它）。</summary>
+    public double[] Cx0;
+    /// <summary>火箭姿态/管长参数（wfmnurs）。</summary>
+    public double Ma;
+    public double Mw;
+    public double CharLen;
+    public double Inertia;
+    public double TubeS;
+    public bool RailOpen = true;
     /// <summary>开伞延迟 s；null = 无伞。</summary>
     public double? ChuteOpenDelay;
     public double ChuteCxFactor = 1.0;
@@ -292,6 +301,13 @@ public static class WeaponDb
             FixedDispenser = GetBool(item, "fixed_dispenser", false),
             DispenserEject = GetNumbers(item, "dispenser_eject_velocity"),
             Aircraft = GetString(item, "aircraft", ""),
+            Cx0 = GetNumbers(item, "cx0"),
+            Ma = GetDouble(item, "ma", 0.0),
+            Mw = GetDouble(item, "mw", 0.0),
+            CharLen = GetDouble(item, "char_len", 0.0),
+            Inertia = GetDouble(item, "inertia", 0.0),
+            TubeS = GetDouble(item, "tube_s", 0.0),
+            RailOpen = GetBool(item, "rail_open", true),
             Notes = GetString(item, "notes", ""),
         };
 

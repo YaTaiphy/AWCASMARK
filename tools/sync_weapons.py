@@ -79,6 +79,15 @@ def main() -> int:
             dispenser += 1
         if src.get("init_impulse"):
             entry["init_impulse"] = [float(v) for v in src["init_impulse"]]
+        # 火箭姿态/弹道参数（wfmnurs 路径要）
+        if src.get("cx0"):
+            entry["cx0"] = [float(v) for v in src["cx0"]]
+        for src_key, dst_key in (("Ma", "ma"), ("Mw", "mw"), ("char_len", "char_len"),
+                                 ("inertia", "inertia"), ("tube_s", "tube_s")):
+            if src.get(src_key) is not None:
+                entry[dst_key] = float(src[src_key])
+        if "rail_open" in src:
+            entry["rail_open"] = bool(src["rail_open"])
 
     # ---- 机炮：从 internal_gun_installations（炮口位置/方向）+ cannon_shells（弹道）导入 ----
     # 先清掉旧的机炮条目，避免重复

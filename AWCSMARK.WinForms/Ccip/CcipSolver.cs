@@ -101,9 +101,24 @@ public static class CcipSolver
             return Fail(string.Format(CultureInfo.InvariantCulture, "too low (AGL {0:F0} m)", agl.Value));
         }
 
-        (Vec3 pos, Vec3 vel, Vec3 thrustDir) = Release(weapon, state);
-        Impact impact = CcipBallistics.Simulate(pos, vel, weapon, ground, flat, thrustDir, dt,
-                                                atmosphere: atmosphere, fuze: fuze);
+        // 火箭走 BabyFoxSight 的 wfmnurs 路径（管口/管段加速 + 弹体轴推力 + 质量流 + cx0）；
+        // 机炮走 cannon_dcs 路径（炮口偏移/方向 + 自适应步长 + 显式欧拉）；炸弹仍是点质量 DCS 模型。
+        Vec3 pos = state.Pos;
+        Vec3 vel = state.Vel;
+        Vec3 thrustDir = state.ValidatedBasis().Fwd;
+        Impact impact;
+        if (weapon.IsRocket)
+        {
+            impact = CcipShot.Rocket(state, weapon, ground, flat, atmosphere ?? Atmosphere.Standard, fuze);
+        }
+        else
+        {
+            (pos, vel, thrustDir) = Release(weapon, state);
+            impact = weapon.Kind == "gun"
+                ? CcipShot.Gun(pos, vel, thrustDir, weapon, ground, flat, atmosphere ?? Atmosphere.Standard)
+                : CcipBallistics.Simulate(pos, vel, weapon, ground, flat, thrustDir, dt,
+                                          atmosphere: atmosphere, fuze: fuze);
+        }
         if (!impact.Hit)
         {
             return new CcipSolution

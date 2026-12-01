@@ -322,7 +322,11 @@
    "rocket_work_time": 1.0,
    "booster_delay": 5.5,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "ma": 5.0,
+   "mw": 2.77,
+   "char_len": 2.491,
+   "inertia": 113.24
   },
   "FAB-250": {
    "kind": "bomb",
@@ -673,7 +677,11 @@
    "rocket_work_time": 3.0,
    "booster_delay": 5.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "ma": 0.290638,
+   "mw": 2.769849,
+   "char_len": 2.74,
+   "inertia": 265.8941
   },
   "BetAB-500ShP": {
    "kind": "bomb",
@@ -698,7 +706,11 @@
    "rocket_work_time": 0.7,
    "booster_delay": 7.2,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "ma": 0.290638,
+   "mw": 2.769849,
+   "char_len": 2.5,
+   "inertia": 197.91666667
   },
   "ZAB-500": {
    "kind": "bomb",
@@ -919,7 +931,11 @@
    "booster_delay": 3.75,
    "fuze_mode": "",
    "status": "estimated",
-   "category": "bomb"
+   "category": "bomb",
+   "ma": 14.5,
+   "mw": 24.0,
+   "char_len": 1.78,
+   "inertia": 8.58
   },
   "BAP-100 M-2000C": {
    "kind": "bomb",
@@ -946,7 +962,11 @@
    "rocket_work_time": 0.3,
    "booster_delay": 4.25,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "ma": 10.0,
+   "mw": 100.0,
+   "char_len": 1.8,
+   "inertia": 8.775
   },
   "SC-250": {
    "kind": "bomb",
@@ -1851,7 +1871,11 @@
    "rocket_work_time": 1.6,
    "booster_delay": 10.8,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "ma": 0.29638,
+   "mw": 2.769849,
+   "char_len": 2.5,
+   "inertia": 220.833333
   },
   "BIN-200": {
    "kind": "bomb",
@@ -2022,7 +2046,12 @@
    "rocket_impulse": 170,
    "rocket_work_time": 1.3,
    "fuze_mode": "",
-   "category": "rocket"
+   "category": "rocket",
+   "ma": 0.1720553,
+   "mw": 6.106276,
+   "char_len": 2.22,
+   "inertia": 96.5145,
+   "rail_open": true
   },
   "M151": {
    "kind": "rocket",
@@ -2045,7 +2074,12 @@
    "rocket_impulse": 210,
    "rocket_work_time": 1.1,
    "fuze_mode": "",
-   "category": "rocket"
+   "category": "rocket",
+   "ma": 0.84,
+   "mw": 3.5,
+   "char_len": 1.81,
+   "inertia": 4.095125,
+   "rail_open": false
   },
   "M-282": {
    "kind": "rocket",
@@ -2068,7 +2102,12 @@
    "rocket_impulse": 210,
    "rocket_work_time": 1.8,
    "fuze_mode": "",
-   "category": "rocket"
+   "category": "rocket",
+   "ma": 0.84,
+   "mw": 3.5,
+   "char_len": 1.81,
+   "inertia": 4.095125,
+   "rail_open": false
   },
   "ARAKM70BAP": {
    "kind": "rocket",
@@ -2091,7 +2130,12 @@
    "rocket_impulse": 180,
    "rocket_work_time": 2.2,
    "fuze_mode": "",
-   "category": "rocket"
+   "category": "rocket",
+   "ma": 0.50851,
+   "mw": 3.28844,
+   "char_len": 2.105,
+   "inertia": 39.00209,
+   "rail_open": false
   },
   "ARAKM70BAPPX": {
    "kind": "rocket",
@@ -2114,7 +2158,12 @@
    "rocket_impulse": 230,
    "rocket_work_time": 2.2,
    "fuze_mode": "",
-   "category": "rocket"
+   "category": "rocket",
+   "ma": 0.50851,
+   "mw": 3.28844,
+   "char_len": 2.105,
+   "inertia": 39.00209,
+   "rail_open": false
   },
   "ARAKM70BHE": {
    "kind": "rocket",
@@ -2137,7 +2186,12 @@
    "rocket_impulse": 230,
    "rocket_work_time": 2.2,
    "fuze_mode": "",
-   "category": "rocket"
+   "category": "rocket",
+   "ma": 0.50851,
+   "mw": 3.28844,
+   "char_len": 2.105,
+   "inertia": 39.00209,
+   "rail_open": false
   },
   "ARF-8": {
    "kind": "rocket",
@@ -2160,7 +2214,12 @@
    "rocket_impulse": 180,
    "rocket_work_time": 1.15,
    "fuze_mode": "",
-   "category": "rocket"
+   "category": "rocket",
+   "ma": 0.131698,
+   "mw": 1.4351299,
+   "char_len": 1.02,
+   "inertia": 0.32946,
+   "rail_open": false
   },
   "BRM1_90MM_UG": {
    "kind": "rocket",
@@ -2183,7 +2242,12 @@
    "rocket_impulse": 200,
    "rocket_work_time": 1,
    "fuze_mode": "",
-   "category": "rocket"
+   "category": "rocket",
+   "ma": 0.50851,
+   "mw": 3.28844,
+   "char_len": 1.25,
+   "inertia": 2.1875,
+   "rail_open": false
   },
   "RP-3": {
    "kind": "rocket",
@@ -2206,7 +2270,12 @@
    "rocket_impulse": 190,
    "rocket_work_time": 1.6,
    "fuze_mode": "",
-   "category": "rocket"
+   "category": "rocket",
+   "ma": 0.23322,
+   "mw": 2.177036,
+   "char_len": 1.714,
+   "inertia": 5.3859593333333,
+   "rail_open": true
   },
   "S-13OF": {
    "kind": "rocket",
@@ -2229,7 +2298,12 @@
    "rocket_impulse": 180,
    "rocket_work_time": 2.1,
    "fuze_mode": "",
-   "category": "rocket"
+   "category": "rocket",
+   "ma": 0.50851,
+   "mw": 3.28844,
+   "char_len": 2.757,
+   "inertia": 43.70603175,
+   "rail_open": false
   },
   "S-25-OFM": {
    "kind": "rocket",
@@ -2252,7 +2326,12 @@
    "rocket_impulse": 205,
    "rocket_work_time": 2.35,
    "fuze_mode": "",
-   "category": "rocket"
+   "category": "rocket",
+   "ma": 0.192352,
+   "mw": 2.521688,
+   "char_len": 3.56,
+   "inertia": 390.76933333333,
+   "rail_open": false
   },
   "S-5": {
    "kind": "rocket",
@@ -2275,7 +2354,31 @@
    "rocket_impulse": 185,
    "rocket_work_time": 0.78,
    "fuze_mode": "",
-   "category": "rocket"
+   "category": "rocket",
+   "cx0": [
+    0.55,
+    0.55,
+    0.55,
+    0.55,
+    0.584,
+    0.95,
+    1.06,
+    1.0,
+    0.93,
+    0.86,
+    0.81,
+    0.77,
+    0.74,
+    0.71,
+    0.68,
+    0.65
+   ],
+   "ma": 0.131698,
+   "mw": 1.4351299,
+   "char_len": 0.987,
+   "inertia": 0.362066145,
+   "tube_s": 1.2,
+   "rail_open": false
   },
   "S-8KOM": {
    "kind": "rocket",
@@ -2298,7 +2401,31 @@
    "rocket_impulse": 180,
    "rocket_work_time": 1.55,
    "fuze_mode": "",
-   "category": "rocket"
+   "category": "rocket",
+   "cx0": [
+    0.49,
+    0.49,
+    0.49,
+    0.49,
+    0.52,
+    0.85,
+    0.94,
+    0.89,
+    0.83,
+    0.765,
+    0.72,
+    0.685,
+    0.66,
+    0.63,
+    0.6,
+    0.58
+   ],
+   "ma": 0.131698,
+   "mw": 1.4351299,
+   "char_len": 1.488,
+   "inertia": 1.983504,
+   "tube_s": 2.0,
+   "rail_open": false
   },
   "S-8": {
    "kind": "rocket",
@@ -2321,7 +2448,31 @@
    "rocket_impulse": 180,
    "rocket_work_time": 1.55,
    "fuze_mode": "",
-   "category": "rocket"
+   "category": "rocket",
+   "cx0": [
+    0.49,
+    0.49,
+    0.49,
+    0.49,
+    0.52,
+    0.85,
+    0.94,
+    0.89,
+    0.83,
+    0.765,
+    0.72,
+    0.685,
+    0.66,
+    0.63,
+    0.6,
+    0.58
+   ],
+   "ma": 0.131698,
+   "mw": 1.4351299,
+   "char_len": 1.488,
+   "inertia": 1.983504,
+   "tube_s": 2.0,
+   "rail_open": false
   },
   "Mk 4 FFAR": {
    "kind": "rocket",
@@ -2344,7 +2495,12 @@
    "rocket_impulse": 200,
    "rocket_work_time": 1.62,
    "fuze_mode": "",
-   "category": "rocket"
+   "category": "rocket",
+   "ma": 0.23322,
+   "mw": 2.177036,
+   "char_len": 1.412,
+   "inertia": 1.5584432266667,
+   "rail_open": false
   },
   "9M22": {
    "kind": "rocket",
@@ -2367,7 +2523,12 @@
    "rocket_impulse": 200,
    "rocket_work_time": 1,
    "fuze_mode": "",
-   "category": "rocket"
+   "category": "rocket",
+   "ma": 0.50851,
+   "mw": 3.28844,
+   "char_len": 2.643,
+   "inertia": 39.00209,
+   "rail_open": false
   },
   "HVAR USN Mk28 Mod4 (Corsair) - 64 kg, unguided rocket": {
    "kind": "rocket",
@@ -2390,7 +2551,12 @@
    "rocket_impulse": 130,
    "rocket_work_time": 2.1,
    "fuze_mode": "",
-   "category": "rocket"
+   "category": "rocket",
+   "ma": 0.50851,
+   "mw": 3.28844,
+   "char_len": 1.8,
+   "inertia": 39.00209,
+   "rail_open": true
   },
   "HVAR": {
    "kind": "rocket",
@@ -2413,7 +2579,12 @@
    "rocket_impulse": 130,
    "rocket_work_time": 2.1,
    "fuze_mode": "",
-   "category": "rocket"
+   "category": "rocket",
+   "ma": 0.50851,
+   "mw": 3.28844,
+   "char_len": 1.8,
+   "inertia": 39.00209,
+   "rail_open": true
   },
   "Hydra 70 M151": {
    "kind": "rocket",
@@ -2436,7 +2607,12 @@
    "rocket_impulse": 210,
    "rocket_work_time": 1.1,
    "fuze_mode": "",
-   "category": "rocket"
+   "category": "rocket",
+   "ma": 0.23322,
+   "mw": 2.177036,
+   "char_len": 1.472,
+   "inertia": 1.8778794666667,
+   "rail_open": false
   },
   "M156": {
    "kind": "rocket",
@@ -2459,7 +2635,12 @@
    "rocket_impulse": 210,
    "rocket_work_time": 1.1,
    "fuze_mode": "",
-   "category": "rocket"
+   "category": "rocket",
+   "ma": 0.23322,
+   "mw": 2.177036,
+   "char_len": 1.472,
+   "inertia": 1.9103812266667,
+   "rail_open": false
   },
   "M229": {
    "kind": "rocket",
@@ -2482,7 +2663,12 @@
    "rocket_impulse": 210,
    "rocket_work_time": 1.1,
    "fuze_mode": "",
-   "category": "rocket"
+   "category": "rocket",
+   "ma": 0.23322,
+   "mw": 2.177036,
+   "char_len": 1.72,
+   "inertia": 3.4194173333333,
+   "rail_open": false
   },
   "M257": {
    "kind": "rocket",
@@ -2505,7 +2691,12 @@
    "rocket_impulse": 210,
    "rocket_work_time": 1.1,
    "fuze_mode": "",
-   "category": "rocket"
+   "category": "rocket",
+   "ma": 0.23322,
+   "mw": 2.177036,
+   "char_len": 1.8,
+   "inertia": 3.024,
+   "rail_open": false
   },
   "M259": {
    "kind": "rocket",
@@ -2528,7 +2719,12 @@
    "rocket_impulse": 210,
    "rocket_work_time": 1.1,
    "fuze_mode": "",
-   "category": "rocket"
+   "category": "rocket",
+   "ma": 0.23322,
+   "mw": 2.177036,
+   "char_len": 1.72,
+   "inertia": 2.4801253333333,
+   "rail_open": false
   },
   "M274": {
    "kind": "rocket",
@@ -2551,7 +2747,12 @@
    "rocket_impulse": 210,
    "rocket_work_time": 1.1,
    "fuze_mode": "",
-   "category": "rocket"
+   "category": "rocket",
+   "ma": 0.23322,
+   "mw": 2.177036,
+   "char_len": 1.472,
+   "inertia": 1.8778794666667,
+   "rail_open": false
   },
   "Hydra 70 M282": {
    "kind": "rocket",
@@ -2574,7 +2775,12 @@
    "rocket_impulse": 210,
    "rocket_work_time": 1.1,
    "fuze_mode": "",
-   "category": "rocket"
+   "category": "rocket",
+   "ma": 0.23322,
+   "mw": 2.177036,
+   "char_len": 1.472,
+   "inertia": 2.2390101333333,
+   "rail_open": false
   },
   "Mk 1": {
    "kind": "rocket",
@@ -2597,7 +2803,12 @@
    "rocket_impulse": 210,
    "rocket_work_time": 1.1,
    "fuze_mode": "",
-   "category": "rocket"
+   "category": "rocket",
+   "ma": 0.23322,
+   "mw": 2.177036,
+   "char_len": 1.2765,
+   "inertia": 1.239741586875,
+   "rail_open": false
   },
   "Mk 5": {
    "kind": "rocket",
@@ -2620,7 +2831,12 @@
    "rocket_impulse": 210,
    "rocket_work_time": 1.1,
    "fuze_mode": "",
-   "category": "rocket"
+   "category": "rocket",
+   "ma": 0.23322,
+   "mw": 2.177036,
+   "char_len": 1.2765,
+   "inertia": 1.249246725,
+   "rail_open": false
   },
   "Mk 61": {
    "kind": "rocket",
@@ -2643,7 +2859,12 @@
    "rocket_impulse": 210,
    "rocket_work_time": 1.1,
    "fuze_mode": "",
-   "category": "rocket"
+   "category": "rocket",
+   "ma": 0.23322,
+   "mw": 2.177036,
+   "char_len": 1.2765,
+   "inertia": 1.239741586875,
+   "rail_open": false
   },
   "WTU-1/B": {
    "kind": "rocket",
@@ -2666,7 +2887,12 @@
    "rocket_impulse": 210,
    "rocket_work_time": 1.1,
    "fuze_mode": "",
-   "category": "rocket"
+   "category": "rocket",
+   "ma": 0.23322,
+   "mw": 2.177036,
+   "char_len": 1.472,
+   "inertia": 1.8778794666667,
+   "rail_open": false
   },
   "M26": {
    "kind": "rocket",
@@ -2689,7 +2915,12 @@
    "rocket_impulse": 270,
    "rocket_work_time": 2,
    "fuze_mode": "",
-   "category": "rocket"
+   "category": "rocket",
+   "ma": 0.192352,
+   "mw": 2.521688,
+   "char_len": 3.56,
+   "inertia": 433.01467,
+   "rail_open": false
   },
   "M8": {
    "kind": "rocket",
@@ -2712,7 +2943,12 @@
    "rocket_impulse": 150,
    "rocket_work_time": 0.8,
    "fuze_mode": "",
-   "category": "rocket"
+   "category": "rocket",
+   "ma": 0.23322,
+   "mw": 2.177036,
+   "char_len": 0.834,
+   "inertia": 0.99928212,
+   "rail_open": true
   },
   "MO.1.01.04M": {
    "kind": "rocket",
@@ -2735,7 +2971,12 @@
    "rocket_impulse": 190,
    "rocket_work_time": 0.9,
    "fuze_mode": "",
-   "category": "rocket"
+   "category": "rocket",
+   "ma": 0.192352,
+   "mw": 2.521688,
+   "char_len": 3.723,
+   "inertia": 250.64818275,
+   "rail_open": false
   },
   "PG-16": {
    "kind": "rocket",
@@ -2758,7 +2999,12 @@
    "rocket_impulse": 205,
    "rocket_work_time": 0.72,
    "fuze_mode": "",
-   "category": "rocket"
+   "category": "rocket",
+   "ma": 0.192352,
+   "mw": 2.521688,
+   "char_len": 0.685,
+   "inertia": 0.0645184375,
+   "rail_open": false
   },
   "PG-9": {
    "kind": "rocket",
@@ -2781,7 +3027,12 @@
    "rocket_impulse": 220,
    "rocket_work_time": 0.6,
    "fuze_mode": "",
-   "category": "rocket"
+   "category": "rocket",
+   "ma": 0.192352,
+   "mw": 2.521688,
+   "char_len": 0.767,
+   "inertia": 0.12819797791667,
+   "rail_open": false
   },
   "R4M": {
    "kind": "rocket",
@@ -2804,7 +3055,12 @@
    "rocket_impulse": 150,
    "rocket_work_time": 0.8,
    "fuze_mode": "",
-   "category": "rocket"
+   "category": "rocket",
+   "ma": 0.23322,
+   "mw": 2.177036,
+   "char_len": 0.812,
+   "inertia": 1.724,
+   "rail_open": true
   },
   "RS-82": {
    "kind": "rocket",
@@ -2827,7 +3083,12 @@
    "rocket_impulse": 153.0612244898,
    "rocket_work_time": 0.5,
    "fuze_mode": "",
-   "category": "rocket"
+   "category": "rocket",
+   "ma": 0.23322,
+   "mw": 2.177036,
+   "char_len": 0.55,
+   "inertia": 1.724,
+   "rail_open": false
   },
   "90-1 90mm Rocket (HE)": {
    "kind": "rocket",
@@ -2850,7 +3111,12 @@
    "rocket_impulse": 200,
    "rocket_work_time": 1.6,
    "fuze_mode": "",
-   "category": "rocket"
+   "category": "rocket",
+   "ma": 0.50851,
+   "mw": 3.28844,
+   "char_len": 1.25,
+   "inertia": 1.9010416666667,
+   "rail_open": false
   },
   "S-24A (21) - 180 kg, cumulative unguided rocket": {
    "kind": "rocket",
@@ -2873,7 +3139,12 @@
    "rocket_impulse": 180,
    "rocket_work_time": 1.5,
    "fuze_mode": "",
-   "category": "rocket"
+   "category": "rocket",
+   "ma": 0.1720553,
+   "mw": 6.106276,
+   "char_len": 2.2,
+   "inertia": 72.801,
+   "rail_open": true
   },
   "S-24B (21) - 180 kg, fragmented unguided rocket": {
    "kind": "rocket",
@@ -2896,7 +3167,12 @@
    "rocket_impulse": 180,
    "rocket_work_time": 1.5,
    "fuze_mode": "",
-   "category": "rocket"
+   "category": "rocket",
+   "ma": 0.1720553,
+   "mw": 6.106276,
+   "char_len": 2.2,
+   "inertia": 72.801,
+   "rail_open": true
   },
   "S-25": {
    "kind": "rocket",
@@ -2919,7 +3195,12 @@
    "rocket_impulse": 205,
    "rocket_work_time": 2.35,
    "fuze_mode": "",
-   "category": "rocket"
+   "category": "rocket",
+   "ma": 0.192352,
+   "mw": 2.521688,
+   "char_len": 3.56,
+   "inertia": 390.76933333333,
+   "rail_open": false
   },
   "S-5M - unguided rocket 57mm": {
    "kind": "rocket",
@@ -2942,7 +3223,13 @@
    "rocket_impulse": 180,
    "rocket_work_time": 0.675,
    "fuze_mode": "",
-   "category": "rocket"
+   "category": "rocket",
+   "ma": 0.124698,
+   "mw": 1.4351299,
+   "char_len": 0.882,
+   "inertia": 0.186,
+   "tube_s": 1.2,
+   "rail_open": false
   },
   "S-5M1 HE-FRAG FFAR": {
    "kind": "rocket",
@@ -2965,7 +3252,13 @@
    "rocket_impulse": 180,
    "rocket_work_time": 0.675,
    "fuze_mode": "",
-   "category": "rocket"
+   "category": "rocket",
+   "ma": 0.131698,
+   "mw": 1.4351299,
+   "char_len": 0.987,
+   "inertia": 0.4313938,
+   "tube_s": 1.2,
+   "rail_open": false
   },
   "S-5MO HE-FRAG FFAR": {
    "kind": "rocket",
@@ -2988,7 +3281,13 @@
    "rocket_impulse": 180,
    "rocket_work_time": 0.675,
    "fuze_mode": "",
-   "category": "rocket"
+   "category": "rocket",
+   "ma": 0.131698,
+   "mw": 1.4351299,
+   "char_len": 0.987,
+   "inertia": 0.4313938,
+   "tube_s": 1.2,
+   "rail_open": false
   },
   "9M55": {
    "kind": "rocket",
@@ -3011,7 +3310,12 @@
    "rocket_impulse": 220,
    "rocket_work_time": 3,
    "fuze_mode": "",
-   "category": "rocket"
+   "category": "rocket",
+   "ma": 0.192352,
+   "mw": 2.521688,
+   "char_len": 7.6,
+   "inertia": 3898.8,
+   "rail_open": false
   },
   "SNEB-68": {
    "kind": "rocket",
@@ -3035,7 +3339,12 @@
    "rocket_work_time": 0.8,
    "fuze_mode": "",
    "launcher_key": "MATRA F1",
-   "category": "rocket"
+   "category": "rocket",
+   "ma": 0.23322,
+   "mw": 2.177036,
+   "char_len": 0.786,
+   "inertia": 0.200474802,
+   "rail_open": false
   },
   "SNEB Type 259E F1B IL": {
    "kind": "rocket",
@@ -3058,7 +3367,12 @@
    "rocket_impulse": 230,
    "rocket_work_time": 0.8,
    "fuze_mode": "",
-   "category": "rocket"
+   "category": "rocket",
+   "ma": 0.23322,
+   "mw": 2.177036,
+   "char_len": 0.845,
+   "inertia": 0.45578595833333,
+   "rail_open": false
   },
   "SNEB Type 259E H1 IL": {
    "kind": "rocket",
@@ -3081,7 +3395,12 @@
    "rocket_impulse": 230,
    "rocket_work_time": 0.8,
    "fuze_mode": "",
-   "category": "rocket"
+   "category": "rocket",
+   "ma": 0.23322,
+   "mw": 2.177036,
+   "char_len": 0.845,
+   "inertia": 0.45578595833333,
+   "rail_open": false
   },
   "Tiny Tim (Corsair) - 569 kg, unguided rocket": {
    "kind": "rocket",
@@ -3104,7 +3423,12 @@
    "rocket_impulse": 360,
    "rocket_work_time": 3,
    "fuze_mode": "",
-   "category": "rocket"
+   "category": "rocket",
+   "ma": 0.5,
+   "mw": 4.0,
+   "char_len": 3.12,
+   "inertia": 460.0,
+   "rail_open": true
   },
   "9M27": {
    "kind": "rocket",
@@ -3127,7 +3451,12 @@
    "rocket_impulse": 180,
    "rocket_work_time": 2,
    "fuze_mode": "",
-   "category": "rocket"
+   "category": "rocket",
+   "ma": 0.192352,
+   "mw": 2.521688,
+   "char_len": 5.178,
+   "inertia": 625.606,
+   "rail_open": false
   },
   "WGr21": {
    "kind": "rocket",
@@ -3150,7 +3479,12 @@
    "rocket_impulse": 170,
    "rocket_work_time": 0.8,
    "fuze_mode": "",
-   "category": "rocket"
+   "category": "rocket",
+   "ma": 0.1720553,
+   "mw": 6.106276,
+   "char_len": 1.26,
+   "inertia": 96.5145,
+   "rail_open": false
   },
   "Zuni Mk24": {
    "kind": "rocket",
@@ -3173,7 +3507,12 @@
    "rocket_impulse": 210,
    "rocket_work_time": 1.4,
    "fuze_mode": "",
-   "category": "rocket"
+   "category": "rocket",
+   "ma": 0.50851,
+   "mw": 3.28844,
+   "char_len": 2.4,
+   "inertia": 27.2784,
+   "rail_open": false
   },
   "RBK-500U": {
    "kind": "bomb",
@@ -3387,7 +3726,11 @@
     0.0,
     -6.0,
     0.0
-   ]
+   ],
+   "ma": 0.03,
+   "mw": 0.3,
+   "char_len": 0.0762,
+   "inertia": 0.001
   },
   "CBU-38/A": {
    "kind": "bomb",
@@ -3413,7 +3756,11 @@
     0.0,
     -10.0,
     0.0
-   ]
+   ],
+   "ma": 0.03,
+   "mw": 0.3,
+   "char_len": 0.254,
+   "inertia": 0.09
   },
   "Beer Bomb": {
    "kind": "bomb",
@@ -3434,7 +3781,11 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "ma": 0.05,
+   "mw": 0.001,
+   "char_len": 0.675,
+   "inertia": 3.796875
   },
   "CBU-2B/A": {
    "kind": "bomb",
@@ -3470,7 +3821,11 @@
    "fuze_mode": "time",
    "category": "cluster",
    "fixed_dispenser": true,
-   "dispenser_eject_velocity": []
+   "dispenser_eject_velocity": [],
+   "ma": 0.03,
+   "mw": 0.3,
+   "char_len": 0.09525,
+   "inertia": 0.09
   },
   "CBU-2/A": {
    "kind": "bomb",
@@ -3506,7 +3861,11 @@
    "fuze_mode": "time",
    "category": "cluster",
    "fixed_dispenser": true,
-   "dispenser_eject_velocity": []
+   "dispenser_eject_velocity": [],
+   "ma": 0.03,
+   "mw": 0.3,
+   "char_len": 0.09525,
+   "inertia": 0.09
   },
   "CBU-1/A": {
    "kind": "bomb",
@@ -3542,7 +3901,11 @@
    "fuze_mode": "time",
    "category": "cluster",
    "fixed_dispenser": true,
-   "dispenser_eject_velocity": []
+   "dispenser_eject_velocity": [],
+   "ma": 0.03,
+   "mw": 0.3,
+   "char_len": 0.124968,
+   "inertia": 0.09
   },
   "GP250": {
    "kind": "bomb",
@@ -3563,7 +3926,11 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "ma": 2.0,
+   "mw": 3.139597,
+   "char_len": 0.66,
+   "inertia": 246.0375
   },
   "GP500": {
    "kind": "bomb",
@@ -3584,7 +3951,11 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "ma": 2.0,
+   "mw": 3.139597,
+   "char_len": 1.778,
+   "inertia": 246.0375
   },
   "MC250": {
    "kind": "bomb",
@@ -3605,7 +3976,11 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "ma": 2.0,
+   "mw": 3.139597,
+   "char_len": 1.384,
+   "inertia": 15.857872
   },
   "MC500": {
    "kind": "bomb",
@@ -3626,7 +4001,11 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "ma": 2.0,
+   "mw": 3.139597,
+   "char_len": 1.468,
+   "inertia": 40.640160933333
   },
   "FAB-100SV": {
    "kind": "bomb",
@@ -3647,7 +4026,11 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "ma": 0.68,
+   "mw": 1.116,
+   "char_len": 0.9,
+   "inertia": 6.75
   },
   "Blue Smoke Grenade": {
    "kind": "bomb",
@@ -3668,7 +4051,11 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "ma": 0.42,
+   "mw": 0.1,
+   "char_len": 0.2,
+   "inertia": 0.0016
   },
   "Green Smoke Grenade": {
    "kind": "bomb",
@@ -3689,7 +4076,11 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "ma": 0.42,
+   "mw": 0.1,
+   "char_len": 0.2,
+   "inertia": 0.0016
   },
   "Red Smoke Grenade": {
    "kind": "bomb",
@@ -3710,7 +4101,11 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "ma": 0.42,
+   "mw": 0.1,
+   "char_len": 0.2,
+   "inertia": 0.0016
   },
   "Violet Smoke Grenade": {
    "kind": "bomb",
@@ -3731,7 +4126,11 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "ma": 0.42,
+   "mw": 0.1,
+   "char_len": 0.2,
+   "inertia": 0.0016
   },
   "White Smoke Grenade": {
    "kind": "bomb",
@@ -3752,7 +4151,11 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "ma": 0.42,
+   "mw": 0.1,
+   "char_len": 0.2,
+   "inertia": 0.0016
   },
   "Yellow Smoke Grenade": {
    "kind": "bomb",
@@ -3773,7 +4176,11 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "ma": 0.42,
+   "mw": 0.1,
+   "char_len": 0.2,
+   "inertia": 0.0016
   },
   "SC250": {
    "kind": "bomb",
@@ -3836,7 +4243,11 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "ma": 0.42,
+   "mw": 5.04,
+   "char_len": 3.365,
+   "inertia": 443.4929
   },
   "RN-28 - 260 kg, nuclear bomb, free fall": {
    "kind": "bomb",
@@ -3857,7 +4268,11 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "ma": 0.27,
+   "mw": 2.73,
+   "char_len": 2.65,
+   "inertia": 152.1541
   },
   "BLG-66 AC": {
    "kind": "bomb",
@@ -3901,7 +4316,11 @@
    "fuze_mode": "fixed",
    "status": "estimated",
    "notes": "DCS 固定时序：1.16 s 起抛、19 批×8；只算首颗",
-   "category": "cluster"
+   "category": "cluster",
+   "ma": 0.23,
+   "mw": 2.33,
+   "char_len": 3.3,
+   "inertia": 272.25
   },
   "RBK-250 AO-1Sch (first batch)": {
    "kind": "bomb",
@@ -4054,7 +4473,30 @@
    "notes": "DCS ballistics_db",
    "chute_cut_time": 0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "cx0": [
+    0.49,
+    0.49,
+    0.49,
+    0.49,
+    0.52,
+    0.85,
+    0.94,
+    0.89,
+    0.83,
+    0.765,
+    0.72,
+    0.685,
+    0.66,
+    0.63,
+    0.6,
+    0.58
+   ],
+   "ma": 0.131698,
+   "mw": 1.4351299,
+   "char_len": 1.21,
+   "inertia": 1.40919625,
+   "rail_open": false
   },
   "LUU_2B": {
    "kind": "bomb",
@@ -4075,7 +4517,11 @@
    "notes": "DCS ballistics_db",
    "chute_cut_time": 243,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "ma": 0.68,
+   "mw": 5.6,
+   "char_len": 0.91,
+   "inertia": 0.93851333333333
   },
   "M257_FLARE": {
    "kind": "bomb",
@@ -4096,7 +4542,12 @@
    "notes": "DCS ballistics_db",
    "chute_cut_time": 123,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "ma": 0.23322,
+   "mw": 2.177036,
+   "char_len": 1.8,
+   "inertia": 3.024,
+   "rail_open": false
   },
   "M485_FLARE": {
    "kind": "bomb",
@@ -4117,7 +4568,11 @@
    "notes": "DCS ballistics_db",
    "chute_cut_time": 128,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "ma": 0.68,
+   "mw": 5.6,
+   "char_len": 0.212,
+   "inertia": 0.01498133333333
   },
   "LYSBOMB 11086": {
    "kind": "bomb",
@@ -4271,7 +4726,11 @@
    "fuze_mode": "fixed",
    "status": "estimated",
    "notes": "DCS 固定时序：1.16 s 起抛、19 批×8；只算首颗",
-   "category": "cluster"
+   "category": "cluster",
+   "ma": 0.23,
+   "mw": 2.33,
+   "char_len": 3.3,
+   "inertia": 272.25
   },
   "SNEB Type 251 F1B HE": {
    "kind": "rocket",
@@ -4293,7 +4752,12 @@
    "display": "SNEB-68 Type 251（MATRA F1，HE）",
    "short": "SNEB-68 · 251 HE",
    "category": "rocket",
-   "area": 0.00363168
+   "area": 0.00363168,
+   "ma": 0.23322,
+   "mw": 2.177036,
+   "char_len": 0.834,
+   "inertia": 0.24982053,
+   "rail_open": false
   },
   "SNEB Type 253 F1B HEAT": {
    "kind": "rocket",
@@ -4315,7 +4779,12 @@
    "display": "SNEB-68 Type 253（MATRA F1，HEAT）",
    "short": "SNEB-68 · 253 HEAT",
    "category": "rocket",
-   "area": 0.00363168
+   "area": 0.00363168,
+   "ma": 0.23322,
+   "mw": 2.177036,
+   "char_len": 0.911,
+   "inertia": 0.34925842083333,
+   "rail_open": false
   },
   "SNEB Type 256 F1B HE/Frag": {
    "kind": "rocket",
@@ -4337,7 +4806,12 @@
    "display": "SNEB-68 Type 256（MATRA F1，HE/Frag）",
    "short": "SNEB-68 · 256 HE/Frag",
    "category": "rocket",
-   "area": 0.00363168
+   "area": 0.00363168,
+   "ma": 0.23322,
+   "mw": 2.177036,
+   "char_len": 0.936,
+   "inertia": 0.45703008,
+   "rail_open": false
   },
   "SAMP-400 LD": {
    "kind": "bomb",

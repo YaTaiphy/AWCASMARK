@@ -71,19 +71,28 @@ public static class TossSolver
         solution.HeadingErrorDeg = WrapDeg(solution.BearingDeg - state.Heading);
         solution.ClosureMps = Vec3.Dot(state.Vel, unit);
 
-        (Vec3 pos, Vec3 vel, Vec3 thrustDir) = CcipSolver.Release(weapon, state);
-
-        Impact impact = CcipBallistics.Simulate(
-            pos, vel, weapon,
-            ground: null,
-            flatGround: settings.TargetAltitudeM,
-            thrustDir: thrustDir,
-            dt: dt,
-            maxTime: MaxTossTime,
-            wind: null,
-            atmosphere: atmosphere,
-            fuze: fuze,
-            windAt: settings.Wind != null && !settings.Wind.IsZero ? settings.Wind.At : (Func<double, Vec3>)null);
+        Impact impact;
+        if (weapon.IsRocket)
+        {
+            impact = CcipShot.Rocket(state, weapon, null, settings.TargetAltitudeM, atmosphere, fuze);
+        }
+        else
+        {
+            (Vec3 pos, Vec3 vel, Vec3 thrustDir) = CcipSolver.Release(weapon, state);
+            impact = weapon.Kind == "gun"
+                ? CcipShot.Gun(pos, vel, thrustDir, weapon, null, settings.TargetAltitudeM, atmosphere)
+                : CcipBallistics.Simulate(
+                    pos, vel, weapon,
+                    ground: null,
+                    flatGround: settings.TargetAltitudeM,
+                    thrustDir: thrustDir,
+                    dt: dt,
+                    maxTime: MaxTossTime,
+                    wind: null,
+                    atmosphere: atmosphere,
+                    fuze: fuze,
+                    windAt: settings.Wind != null && !settings.Wind.IsZero ? settings.Wind.At : (Func<double, Vec3>)null);
+        }
 
         if (!impact.Hit)
         {
