@@ -26,6 +26,7 @@ public sealed class CcipPage : Control
     private readonly GroupBox _weaponGroup;
     private readonly ThemeComboBox _weaponCombo;
     private readonly Label _weaponStatus;
+    private readonly ThemeButton _detectButton;
     private readonly GroupBox _cameraGroup;
     private readonly Label _fovLabel;
     private readonly TextBox _fovBox;
@@ -106,8 +107,11 @@ public sealed class CcipPage : Control
         _weaponCombo.AutoCompleteSource = AutoCompleteSource.ListItems;
         _weaponCombo.SelectedIndexChanged += (_, _) => OnWeaponChanged();
         _weaponStatus = Theme.MakeLabel("", Theme.CaptionColor, 8.25f);
+        _detectButton = Theme.MakeButton("检测挂载", 90);
+        _detectButton.Click += (_, _) => DetectPayload();
         _weaponGroup.Controls.Add(_weaponCombo);
         _weaponGroup.Controls.Add(_weaponStatus);
+        _weaponGroup.Controls.Add(_detectButton);
 
         // ---- 相机（仅 CCIP）----
         _cameraGroup = Theme.MakeGroupBox("相机", 48);
@@ -342,6 +346,43 @@ public sealed class CcipPage : Control
             }
             return 60.0;
         }
+    }
+
+    /// <summary>
+    /// 「检测挂载」：确保预览监听在跑，重新按机型/挂载排序，并把结果写进武器状态行。
+    /// 解决「没点开始就不知道有没有收到挂载」「点了开始武器又不可选」的问题。
+    /// </summary>
+    private void DetectPayload()
+    {
+        try { _runtime.StartPreview(); }
+        catch (Exception ex) { Log.Warn("检测挂载失败: " + ex.Message); }
+
+        _orderSig = "";
+        CcipProtocol.PayloadFrame payload = _runtime.LastPayload;
+        AircraftState state = _runtime.LastState;
+        string aircraft = payload?.Aircraft;
+        if (string.IsNullOrEmpty(aircraft)) aircraft = state?.Aircraft ?? "";
+        int count = payload?.Stations?.Length ?? 0;
+
+        if (count > 0)
+        {
+            _weaponStatus.Text = string.Format(CultureInfo.InvariantCulture,
+                "已检测：{0}，{1} 个挂载", aircraft, count);
+            _weaponStatus.ForeColor = Theme.AccentGreen;
+        }
+        else if (!string.IsNullOrEmpty(aircraft))
+        {
+            _weaponStatus.Text = "已检测：" + aircraft + "（无挂载帧，按机型匹配机炮）";
+            _weaponStatus.ForeColor = Theme.AccentGreen;
+        }
+        else
+        {
+            _weaponStatus.Text = "未收到数据：确认导出脚本已加载、已进入座舱";
+            _weaponStatus.ForeColor = Color.FromArgb(0xff, 0x88, 0x66);
+        }
+
+        ReorderWeapons(aircraft, payload?.Stations?.Select(s => s.Clsid).ToArray() ?? Array.Empty<string>());
+        OnWeaponChanged();
     }
 
     private void OnWeaponChanged()
@@ -680,18 +721,13 @@ public sealed class CcipPage : Control
     private void ApplyStatus(CcipStatus status)
     {
         if (IsDisposed) return;
-        if (!status.Running && !_running)
-        {
-            // 预览帧：只关心挂载
-            if (status.PayloadClsids != null && status.PayloadClsids.Length > 0)
-            {
-                ReorderWeapons(status.PayloadAircraft, status.PayloadClsids);
-            }
-            return;
-        }
 
-        // 服务器导出了挂载 → 把当前机型的机炮和挂载的武器排到最前面
-        if (status.Running) ReorderWeapons(status.PayloadAircraft, status.PayloadClsids);
+        // 没点开始也要按机型/挂载排序（预览帧只带这两样）
+        string aircraft = !string.IsNullOrEmpty(status.PayloadAircraft) ? status.PayloadAircraft : status.Aircraft;
+        string[] clsids = status.PayloadClsids ?? Array.Empty<string>();
+        ReorderWeapons(aircraft, clsids);
+
+        if (!status.Running && !_running) return;
 
         if (status.Mode == CcipMode.Toss)
         {
@@ -1041,7 +1077,8 @@ public sealed class CcipPage : Control
         int y = S(2);
 
         PlaceGroup(_weaponGroup, ref y, innerWidth, 62);
-        _weaponCombo.SetBounds(S(10), S(16), Math.Min(S(280), innerWidth - S(20)), S(24));
+        _weaponCombo.SetBounds(S(10), S(16), Math.Max(S(140), innerWidth - S(120)), S(24));
+        _detectButton.SetBounds(innerWidth - S(102), S(15), S(90), S(24));
         _weaponStatus.SetBounds(S(10), S(40), innerWidth - S(20), S(18));
 
         if (_mode == CcipMode.Ccip)

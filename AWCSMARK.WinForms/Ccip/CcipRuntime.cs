@@ -23,6 +23,8 @@ public sealed class CcipStatus
     public TossStatus Toss;
     /// <summary>当前挂载的机型（MSP 帧）。</summary>
     public string PayloadAircraft = "";
+    /// <summary>当前机型（MSA/状态帧；没有挂载帧时也能按机型匹配机炮）。</summary>
+    public string Aircraft = "";
     /// <summary>当前挂载的 CLSID 列表（MSP 帧；空 = 服务器没导出）。</summary>
     public string[] PayloadClsids = Array.Empty<string>();
 }
@@ -149,6 +151,7 @@ public sealed class CcipRuntime : IDisposable
             Running = false,
             Mode = _mode,
             PayloadAircraft = payload.Aircraft ?? "",
+            Aircraft = payload.Aircraft ?? _aircraft ?? "",
             PayloadClsids = payload.Stations?.Select(s => s.Clsid).ToArray() ?? Array.Empty<string>(),
         };
         try { StatusChanged?.Invoke(this, status); }
@@ -843,6 +846,7 @@ public sealed class CcipRuntime : IDisposable
             Toss = _mode == CcipMode.Toss ? _tossStatus : null,
             PayloadAircraft = _payload?.Aircraft ?? "",
             PayloadClsids = _payload?.Stations?.Select(s => s.Clsid).ToArray() ?? Array.Empty<string>(),
+            Aircraft = _aircraft ?? "",
         };
         try { StatusChanged?.Invoke(this, status); }
         catch (Exception ex) { Log.Error("CCIP 状态回调异常", ex); }
