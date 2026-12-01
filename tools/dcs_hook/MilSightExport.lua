@@ -482,9 +482,100 @@ local PAYLOAD_HZ = 1
 local payload_seq = 0
 local last_payload = -1e9
 local last_payload_key = ""
+local payload_probe_done = false
+local payload_empty_logged = false
+
+-- 一次性诊断：把 LoGetPayloadInfo 的存在性/结构写进 dcs.log，方便定位「收不到挂载」。
+local function payload_probe()
+    if payload_probe_done then return end
+    payload_probe_done = true
+    local fn = nil
+    if type(LoGetPayloadInfo) == "function" then
+        fn = LoGetPayloadInfo
+    elseif type(Export) == "table" and type(Export.LoGetPayloadInfo) == "function" then
+        fn = Export.LoGetPayloadInfo
+    end
+    local msg = "payload probe: LoGetPayloadInfo=" .. type(LoGetPayloadInfo)
+    if fn == nil then
+        dcs_log(log and log.INFO or 1, msg .. " (no api)")
+        return
+    end
+    local ok, info = pcall(fn)
+    msg = msg .. " ok=" .. tostring(ok) .. " type=" .. type(info)
+    if ok and type(info) == "table" then
+        local keys = {}
+        for k, v in pairs(info) do keys[#keys + 1] = tostring(k) .. ":" .. type(v) end
+        msg = msg .. " keys={" .. table.concat(keys, ",") .. "}"
+        if type(info.Stations) == "table" then
+            msg = msg .. " stations=" .. tostring(#info.Stations)
+            local first = info.Stations[1]
+            if type(first) == "table" then
+                local sk = {}
+                for k, v in pairs(first) do sk[#sk + 1] = tostring(k) .. "=" .. tostring(v) end
+                msg = msg .. " first={" .. table.concat(sk, ",") .. "}"
+            end
+        end
+    end
+    dcs_log(log and log.INFO or 1, msg)
+end
+
+local last_payload_diag = -1e9
+local function payload_diag(msg)
+    local t = 0
+    local ok, mt = pcall(LoGetModelTime)
+    if ok and type(mt) == "number" then t = mt end
+    if t - last_payload_diag < 10 and t >= last_payload_diag then return end
+    last_payload_diag = t
+    dcs_log(log and log.INFO or 1, msg)
+end
+
+-- 备用通道：LoGetPayloadInfo 返回 nil 时，去任务脚本环境问 Unit.getPayload。
+local function mission_payload()
+    if type(net) ~= "table" or type(net.dostring_in) ~= "function" then
+        return nil, "no net"
+    end
+    local name = nil
+    local sok, sd = pcall(LoGetSelfData)
+    if sok and type(sd) == "table" and type(sd.Name) == "string" and sd.Name ~= "" then
+        name = sd.Name
+    else
+        local pok, id = pcall(LoGetPlayerPlaneId)
+        if pok and type(id) == "number" then
+            local ook, obj = pcall(LoGetObjectById, id)
+            if ook and type(obj) == "table" and type(obj.Name) == "string" then name = obj.Name end
+        end
+    end
+    if not name then return nil, "no unit name" end
+    local script = string.format([[
+local u = Unit.getByName(%q)
+if not u then return "" end
+local ok, p = pcall(Unit.getPayload, u)
+if not ok or type(p) ~= "table" then return "" end
+local out = {}
+for _, st in ipairs(p.pylons or {}) do
+  local c = tonumber(st.count) or 0
+  if st.CLSID and c > 0 then out[#out+1] = tostring(st.CLSID) .. "|" .. tostring(c) end
+end
+return table.concat(out, ",")
+]], name)
+    local ok, res = pcall(net.dostring_in, "mission", script)
+    if not ok or type(res) ~= "string" or res == "" then
+        return nil, "mission empty"
+    end
+    return res, nil
+end
 
 local function send_payload()
+    payload_probe()
     if type(LoGetPayloadInfo) ~= "function" then return end
+    -- 等飞机真正刷出来再问（任务加载瞬间会返回 nil）
+    local sok, sd = pcall(LoGetSelfData)
+    if not sok or type(sd) ~= "table" or type(sd.Position) ~= "table" then return end
+    local ok0, info0 = pcall(LoGetPayloadInfo)
+    if not ok0 or type(info0) ~= "table" then
+        payload_diag("payload: LoGetPayloadInfo -> " .. type(info0) .. "（飞机已存在，仍为空）")
+        return
+    end
     local ok, info = pcall(LoGetPayloadInfo)
     if not ok or type(info) ~= "table" or type(info.Stations) ~= "table" then return end
 
@@ -502,6 +593,15 @@ local function send_payload()
                 and type(count) == "number" and count > 0 then
             parts[#parts + 1] = string.gsub(clsid, ",", " ") .. "|" .. tostring(count)
             key_parts[#key_parts + 1] = clsid
+        end
+    end
+    if #parts == 0 then
+        local res, why = mission_payload()
+        if res then
+            for token in string.gmatch(res, "[^,]+") do parts[#parts + 1] = token end
+            if #parts > 0 then payload_diag("payload: 任务脚本通道 N=" .. #parts) end
+        else
+            payload_diag("payload: 任务脚本通道不可用（" .. tostring(why) .. "）")
         end
     end
     if #parts == 0 then return end

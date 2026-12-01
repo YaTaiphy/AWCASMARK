@@ -28,6 +28,8 @@ CLSID_ANY_RE = re.compile(r'""\s*([^"]+)"')
 COMMENT_RE = re.compile(r"--\s*(.+?)\s*$")
 NAME_RE = re.compile(r'(?:displayName|display_name|user_name|name)\s*=\s*(?:_\()?"([^"]+)"')
 DECLARE_RE = re.compile(r"declare_weapon\s*\(")
+# UnitPayloads 里的写法：{ "CBU-38/A", "{GD_F100_CBU-38/A}" }
+PAIR_RE = re.compile(r'"([^"]{2,60})"\s*,\s*"(\{[^"]+\})"')
 
 
 def norm(text: str) -> str:
@@ -100,6 +102,12 @@ def main() -> int:
             key = match(cm.group(1))
             if key:
                 mapping[clsid] = key
+
+        # UnitPayloads 的 { "名字", "{CLSID}" } 写法
+        for pair in PAIR_RE.finditer(text):
+            key = match(pair.group(1))
+            if key:
+                mapping.setdefault(pair.group(2), key)
 
         # declare_weapon 块：CLSID 与 name 同块
         for decl in DECLARE_RE.finditer(text):
