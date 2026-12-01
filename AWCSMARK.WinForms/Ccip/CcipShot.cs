@@ -10,7 +10,7 @@ namespace AWCSMARK.Ccip;
 /// </list>
 /// 输入仍只用现有导出帧（位置/速度/姿态/QNH），不新增字段。
 /// </summary>
-internal static class CcipShot
+public static class CcipShot
 {
     private const double G = CcipBallistics.DcsGravity;
 
@@ -105,6 +105,11 @@ internal static class CcipShot
         double[] cx0 = weapon.Cx0;
         double[] cx5 = weapon.Cx;
 
+        // 四元数姿态（BabyFoxSight 的 _q_* 模型）：q 的 b1 = 弹体轴
+        bool attitude = weapon.Ma > 0.0 && weapon.Mw > 0.0 && weapon.CharLen > 0.0 && weapon.Inertia > 0.0;
+        Quat q = Quat.FromAxis(nose);
+        double oy = 0.0, oz = 0.0;
+
         var result = new Impact { Hit = false, Pos = pos, T = 0.0, Speed = 0.0, Steps = 0, MaxMach = 0.0 };
         const double dt = 0.01;
         double time = 0.0;
@@ -114,7 +119,7 @@ internal static class CcipShot
         while (time < 120.0)
         {
             steps++;
-            Vec3 b1 = nose;
+            Vec3 b1 = attitude ? q.Rot(new Vec3(1.0, 0.0, 0.0)) : nose;
             double m = dry + fuel;
             Vec3 air = vel;
             double speed = air.Length;
@@ -123,13 +128,31 @@ internal static class CcipShot
             if (mach > result.MaxMach) result.MaxMach = mach;
 
             Vec3 acc = new Vec3(0.0, -G, 0.0);
+            double rho = atmosphere.Density(pos.Y);
             if (speed > 1e-9 && area > 0.0)
             {
                 double cx = cx0 != null && cx0.Length >= 16 ? Cx0(mach, cx0) : CcipBallistics.CxInterp(mach, cx5);
-                double rho = atmosphere.Density(pos.Y);
                 double drag = 0.5 * rho * speed * area * cx / m;
                 acc = acc - air * drag;
             }
+
+            // 风标效应：弹体轴朝气流方向转
+            if (attitude && speed > 1e-9 && area > 0.0)
+            {
+                Vec3 b2 = q.Rot(new Vec3(0.0, 1.0, 0.0));
+                Vec3 b3 = q.Rot(new Vec3(0.0, 0.0, 1.0));
+                double damping = weapon.Mw * weapon.CharLen /
+                    Math.Sqrt(speed * speed + Math.Pow(weapon.CharLen * Math.Sqrt(oy * oy + oz * oz), 2.0));
+                double ts = 0.5 * rho * speed * speed * area * weapon.CharLen;
+                double ty = (-weapon.Ma * Vec3.Dot(air, b3) / speed - damping * oy) * ts / weapon.Inertia;
+                double tz = (weapon.Ma * Vec3.Dot(air, b2) / speed - damping * oz) * ts / weapon.Inertia;
+                oy += ty * dt;
+                oz += tz * dt;
+                Quat dq = Quat.Mul(q, new Quat(0.0, 0.0, oy, oz));
+                q = Quat.Norm(q + dq * (0.5 * dt));
+                b1 = q.Rot(new Vec3(1.0, 0.0, 0.0));
+            }
+
             if (fuel > 1e-12 && thrust > 0.0)
             {
                 acc = acc + b1 * (thrust / m);
@@ -222,5 +245,58 @@ internal static class CcipShot
             if (h.HasValue) return h;
         }
         return fallback;
+    }
+}
+
+/// <summary>四元数 (w,x,y,z)，与 BabyFoxSight 的 _q_* 一致。</summary>
+internal readonly struct Quat
+{
+    public readonly double W;
+    public readonly double X;
+    public readonly double Y;
+    public readonly double Z;
+
+    public Quat(double w, double x, double y, double z)
+    {
+        W = w;
+        X = x;
+        Y = y;
+        Z = z;
+    }
+
+    public static Quat operator +(Quat a, Quat b) => new Quat(a.W + b.W, a.X + b.X, a.Y + b.Y, a.Z + b.Z);
+    public static Quat operator *(Quat a, double s) => new Quat(a.W * s, a.X * s, a.Y * s, a.Z * s);
+
+    public static Quat Mul(Quat a, Quat b) => new Quat(
+        a.W * b.W - a.X * b.X - a.Y * b.Y - a.Z * b.Z,
+        a.W * b.X + a.X * b.W + a.Y * b.Z - a.Z * b.Y,
+        a.W * b.Y - a.X * b.Z + a.Y * b.W + a.Z * b.X,
+        a.W * b.Z + a.X * b.Y - a.Y * b.X + a.Z * b.W);
+
+    public static Quat Conj(Quat q) => new Quat(q.W, -q.X, -q.Y, -q.Z);
+
+    public static Quat Norm(Quat q)
+    {
+        double n = Math.Sqrt(q.W * q.W + q.X * q.X + q.Y * q.Y + q.Z * q.Z);
+        return n < 1e-12 ? new Quat(1.0, 0.0, 0.0, 0.0) : new Quat(q.W / n, q.X / n, q.Y / n, q.Z / n);
+    }
+
+    public Vec3 Rot(Vec3 v)
+    {
+        Quat r = Mul(Mul(this, new Quat(0.0, v.X, v.Y, v.Z)), Conj(this));
+        return new Vec3(r.X, r.Y, r.Z);
+    }
+
+    public static Quat FromAxis(Vec3 axis)
+    {
+        double n = axis.Length;
+        if (n < 1e-12) return new Quat(1.0, 0.0, 0.0, 0.0);
+        double ang = Math.Acos(Math.Clamp(axis.X / n, -1.0, 1.0));
+        if (ang < 1e-9) return new Quat(1.0, 0.0, 0.0, 0.0);
+        double cy = -axis.Z / n, cz = axis.Y / n;
+        double cn = Math.Sqrt(cy * cy + cz * cz);
+        if (cn < 1e-9) return new Quat(0.0, 1.0, 0.0, 0.0);
+        double s = Math.Sin(ang * 0.5);
+        return new Quat(Math.Cos(ang * 0.5), 0.0, cy / cn * s, cz / cn * s);
     }
 }

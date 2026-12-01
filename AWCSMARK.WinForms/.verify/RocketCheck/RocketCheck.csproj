@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <PlatformTarget>x64</PlatformTarget>
+    <AssemblyName>RocketCheck</AssemblyName>
+    <RootNamespace>RocketCheck</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\AWCSMARK.WinForms.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\Ccip\weapons.json" Link="Ccip\weapons.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>
