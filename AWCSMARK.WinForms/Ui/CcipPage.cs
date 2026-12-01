@@ -857,7 +857,7 @@ public sealed class CcipPage : Control
         if (_weaponCombo.SelectedIndex < 0 && _weaponCombo.Items.Count > 0) _weaponCombo.SelectedIndex = 0;
     }
 
-    /// <summary>CLSID 里是否含武器名（只对可读 CLSID 有效；纯 GUID 匹配不到）。</summary>
+    /// <summary>CLSID 是否对应这把武器：先查 DCS 挖出来的映射表，再退回可读名字匹配。</summary>
     private static bool MatchesClsid(Weapon weapon, string[] clsids)
     {
         if (clsids == null || clsids.Length == 0) return false;
@@ -865,6 +865,11 @@ public sealed class CcipPage : Control
         string shortName = Norm(weapon.Short);
         foreach (string clsid in clsids)
         {
+            string mapped = PayloadMap.WeaponKeyFor(clsid);
+            if (mapped != null && string.Equals(mapped, weapon.Key, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
             string token = Norm(clsid);
             if (token.Length < 4) continue;
             if (key.Length >= 3 && token.Contains(key)) return true;

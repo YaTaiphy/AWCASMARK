@@ -714,7 +714,8 @@ internal static class Program
         Pump(2);
         // 不点开始：只靠常驻监听（预览）拿挂载
         SendFrame("MSA,F-16C_50");
-        SendFrame("MSP,1,F-16C_50,{LAU_131x3_HYDRA_70_M151}|3,{Mk-82}|6");
+        // 真实 F-16 的 Mk-82 CLSID 是 GUID，只能靠 DCS 挖出来的映射表认出来
+        SendFrame("MSP,1,F-16C_50,{BCE4E030-38E9-423E-98ED-24BE3DA87C32}|6,{LAU_131x3_HYDRA_70_M151}|3");
         Pump(30);
 
         object combo = GetField(page, "_weaponCombo");

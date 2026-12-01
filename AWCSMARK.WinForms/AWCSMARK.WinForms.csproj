@@ -12,7 +12,7 @@
     <ApplicationVisualStyles>true</ApplicationVisualStyles>
     <ApplicationUseCompatibleTextRendering>false</ApplicationUseCompatibleTextRendering>
     <SatelliteResourceLanguages>zh-Hans</SatelliteResourceLanguages>
-    <Version>4.5.0</Version>
+    <Version>4.5.1</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <ApplicationIcon>app.ico</ApplicationIcon>
     <Company>AWCSMARK</Company>
@@ -23,9 +23,7 @@
   <ItemGroup>
     <EmbeddedResource Include="Ccip\weapons.json" />
     <EmbeddedResource Include="Ccip\launcher_profiles.json" />
+    <EmbeddedResource Include="Ccip\payload_map.json" />
   </ItemGroup>
 
 </Project>
-
-
-
