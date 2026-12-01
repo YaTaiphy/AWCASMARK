@@ -21,6 +21,10 @@ public sealed class CcipStatus
     public CcipMode Mode = CcipMode.Ccip;
     /// <summary>抛投状态（仅抛投模式）。</summary>
     public TossStatus Toss;
+    /// <summary>当前挂载的机型（MSP 帧）。</summary>
+    public string PayloadAircraft = "";
+    /// <summary>当前挂载的 CLSID 列表（MSP 帧；空 = 服务器没导出）。</summary>
+    public string[] PayloadClsids = Array.Empty<string>();
 }
 
 /// <summary>
@@ -55,9 +59,11 @@ public sealed class CcipRuntime : IDisposable
 
     private UdpListener _listener;
     private System.Windows.Forms.Timer _timer;
+    private System.Windows.Forms.Timer _previewTimer;
     private CcipOverlay _overlay;
 
     private AircraftState _state;
+    private CcipProtocol.PayloadFrame _payload;
     private Atmosphere _atmosphere = Atmosphere.Standard;
     private TerrainField _terrain = new();
     private string _aircraft = "";
@@ -100,6 +106,54 @@ public sealed class CcipRuntime : IDisposable
 
     /// <summary>开始：开 42700 监听、建叠加层、起 60 Hz 定时器。</summary>
     private FuzeSettings _fuze = new FuzeSettings();
+
+    /// <summary>
+    /// 预览模式：只开 42700 监听（不解算、不开叠加层），用来在「开始」之前拿到当前挂载，
+    /// 让页面把挂载武器排到前面。与 Start 共用同一个监听。
+    /// </summary>
+    public void StartPreview()
+    {
+        if (_disposed) return;
+        if (_listener == null)
+        {
+            _listener = new UdpListener(Port);
+            _listener.MessageReceived += OnMessage;
+            try
+            {
+                _listener.Start();
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("CCIP 预览监听启动失败（端口被占用？）: " + ex.Message);
+                _listener.MessageReceived -= OnMessage;
+                _listener = null;
+                return;
+            }
+        }
+        if (_previewTimer == null)
+        {
+            _previewTimer = new System.Windows.Forms.Timer { Interval = 1000 };
+            _previewTimer.Tick += (_, _) => PublishPreview();
+            _previewTimer.Start();
+        }
+    }
+
+    private void PublishPreview()
+    {
+        if (_running || _disposed) return;
+        CcipProtocol.PayloadFrame payload;
+        lock (_sync) payload = _payload;
+        if (payload == null) return;
+        var status = new CcipStatus
+        {
+            Running = false,
+            Mode = _mode,
+            PayloadAircraft = payload.Aircraft ?? "",
+            PayloadClsids = payload.Stations?.Select(s => s.Clsid).ToArray() ?? Array.Empty<string>(),
+        };
+        try { StatusChanged?.Invoke(this, status); }
+        catch (Exception) { }
+    }
 
     public void Start(Weapon weapon, double fovDeg, FuzeSettings fuze = null,
                       CcipMode mode = CcipMode.Ccip, TossSettings toss = null)
@@ -153,17 +207,20 @@ public sealed class CcipRuntime : IDisposable
             catch (Exception ex) { Log.Warn("抛投叠加层跟随失败: " + ex.Message); }
         }
 
-        _listener = new UdpListener(Port);
-        _listener.MessageReceived += OnMessage;
-        try
+        if (_listener == null)
         {
-            _listener.Start();
-        }
-        catch (Exception ex)
-        {
-            Log.Error("CCIP UDP 监听启动失败", ex);
-            _reason = "UDP 42700 启动失败：" + ex.Message;
-            _warning = true;
+            _listener = new UdpListener(Port);
+            _listener.MessageReceived += OnMessage;
+            try
+            {
+                _listener.Start();
+            }
+            catch (Exception ex)
+            {
+                Log.Error("CCIP UDP 监听启动失败", ex);
+                _reason = "UDP 42700 启动失败：" + ex.Message;
+                _warning = true;
+            }
         }
 
         _timer = new System.Windows.Forms.Timer { Interval = 16 };
@@ -211,7 +268,11 @@ public sealed class CcipRuntime : IDisposable
             _overlay = null;
         }
 
-        lock (_sync) _state = null;
+        lock (_sync)
+        {
+            _state = null;
+            _payload = null;
+        }
         Log.Info("CCIP 停止");
         Publish();
     }
@@ -239,7 +300,8 @@ public sealed class CcipRuntime : IDisposable
 
     private void OnMessage(object sender, string line)
     {
-        if (!_running) return;
+        // 预览模式（未开始）也要收：至少要把 MSP 挂载解析出来
+        if (!_running && _previewTimer == null) return;
         try
         {
             object parsed = CcipProtocol.ParseLine(line, _aircraft);
@@ -260,6 +322,9 @@ public sealed class CcipRuntime : IDisposable
                         break;
                     case CcipProtocol.AtmosphereFrame air:
                         _atmosphere = air.Build();
+                        break;
+                    case CcipProtocol.PayloadFrame payload:
+                        _payload = payload;
                         break;
                     case CcipProtocol.AircraftChange change:
                         _aircraft = change.Name;
@@ -423,6 +488,12 @@ public sealed class CcipRuntime : IDisposable
     public AircraftState LastState
     {
         get { lock (_sync) return _state; }
+    }
+
+    /// <summary>最近一帧挂载（页面用来把当前挂载排到前面）。</summary>
+    public CcipProtocol.PayloadFrame LastPayload
+    {
+        get { lock (_sync) return _payload; }
     }
 
     private void TickToss(AircraftState state)
@@ -770,6 +841,8 @@ public sealed class CcipRuntime : IDisposable
             FovSource = _running ? _liveFovSource : "",
             Mode = _mode,
             Toss = _mode == CcipMode.Toss ? _tossStatus : null,
+            PayloadAircraft = _payload?.Aircraft ?? "",
+            PayloadClsids = _payload?.Stations?.Select(s => s.Clsid).ToArray() ?? Array.Empty<string>(),
         };
         try { StatusChanged?.Invoke(this, status); }
         catch (Exception ex) { Log.Error("CCIP 状态回调异常", ex); }
@@ -779,6 +852,12 @@ public sealed class CcipRuntime : IDisposable
     {
         if (_disposed) return;
         _disposed = true;
+        if (_previewTimer != null)
+        {
+            _previewTimer.Stop();
+            _previewTimer.Dispose();
+            _previewTimer = null;
+        }
         Stop();
     }
 }

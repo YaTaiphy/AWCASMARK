@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using AWCSMARK.Ccip;
 using AWCSMARK.Core;
 
@@ -65,6 +66,8 @@ public sealed class CcipPage : Control
     private CcipMode _mode = CcipMode.Ccip;
     private bool _altUnitFeet;
     private bool _wheelFilterAdded;
+    private bool _reordering;
+    private string _orderSig = "";
 
     public CcipPage(AppConfig config)
     {
@@ -246,6 +249,9 @@ public sealed class CcipPage : Control
         LoadWeapons();
         ApplyConfig();
         ApplyModeVisibility();
+
+        // 常驻监听：开始之前就能拿到当前挂载，把挂载武器排到前面
+        try { _runtime.StartPreview(); } catch (Exception ex) { Log.Warn("挂载预览启动失败: " + ex.Message); }
     }
 
     /// <summary>当前是否在跑（供主窗口判断，比如切简要模式前先停）。</summary>
@@ -340,6 +346,7 @@ public sealed class CcipPage : Control
 
     private void OnWeaponChanged()
     {
+        if (_reordering) return;
         Weapon weapon = CurrentWeapon;
         if (weapon == null)
         {
@@ -673,7 +680,18 @@ public sealed class CcipPage : Control
     private void ApplyStatus(CcipStatus status)
     {
         if (IsDisposed) return;
-        if (!status.Running && !_running) return;
+        if (!status.Running && !_running)
+        {
+            // 预览帧：只关心挂载
+            if (status.PayloadClsids != null && status.PayloadClsids.Length > 0)
+            {
+                ReorderWeapons(status.PayloadAircraft, status.PayloadClsids);
+            }
+            return;
+        }
+
+        // 服务器导出了挂载 → 把当前机型的机炮和挂载的武器排到最前面
+        if (status.Running) ReorderWeapons(status.PayloadAircraft, status.PayloadClsids);
 
         if (status.Mode == CcipMode.Toss)
         {
@@ -772,6 +790,98 @@ public sealed class CcipPage : Control
         _diagnostic.ForeColor = toss.Fire || note == "现在拉！"
             ? Theme.AccentGreen
             : (toss.DiagnosticWarn ? Color.FromArgb(0xff, 0x88, 0x66) : Theme.CaptionColor);
+    }
+
+    // =========================================================================
+    // 当前挂载优先
+    // =========================================================================
+
+    /// <summary>
+    /// 按「当前机型的机炮 → 当前挂载（CLSID 匹配）→ 其它」重排下拉框。
+    /// 挂载没变就完全不重建；选中项按 Key 还原。
+    /// </summary>
+    private void ReorderWeapons(string aircraft, string[] clsids)
+    {
+        if (_reordering || _weapons.Count == 0) return;
+        string signature = (aircraft ?? "") + "|" + string.Join(";", clsids ?? Array.Empty<string>());
+        if (signature == _orderSig) return;
+        _orderSig = signature;
+
+        string keep = CurrentWeapon?.Key ?? "";
+        var ranked = new List<(int Rank, WeaponItem Item)>();
+        foreach (Weapon weapon in _weapons)
+        {
+            int rank = 2;
+            if (rank > 0 && weapon.Aircraft.Length > 0 && !string.IsNullOrEmpty(aircraft) &&
+                Norm(weapon.Aircraft) == Norm(aircraft))
+            {
+                rank = 0;
+            }
+            if (rank > 1 && MatchesClsid(weapon, clsids)) rank = 1;
+            ranked.Add((rank, new WeaponItem(weapon) { Priority = rank <= 1 }));
+        }
+
+        _reordering = true;
+        try
+        {
+            _weaponCombo.BeginUpdate();
+            _weaponCombo.Items.Clear();
+            foreach ((int _, WeaponItem item) in ranked.OrderBy(r => r.Rank))
+            {
+                _weaponCombo.Items.Add(item);
+            }
+            _weaponCombo.EndUpdate();
+            RestoreWeaponSelection(keep);
+        }
+        finally
+        {
+            _reordering = false;
+        }
+        OnWeaponChanged();
+    }
+
+    private void RestoreWeaponSelection(string key)
+    {
+        if (!string.IsNullOrEmpty(key))
+        {
+            for (int i = 0; i < _weaponCombo.Items.Count; i++)
+            {
+                if (_weaponCombo.Items[i] is WeaponItem item &&
+                    string.Equals(item.Weapon.Key, key, StringComparison.OrdinalIgnoreCase))
+                {
+                    _weaponCombo.SelectedIndex = i;
+                    return;
+                }
+            }
+        }
+        if (_weaponCombo.SelectedIndex < 0 && _weaponCombo.Items.Count > 0) _weaponCombo.SelectedIndex = 0;
+    }
+
+    /// <summary>CLSID 里是否含武器名（只对可读 CLSID 有效；纯 GUID 匹配不到）。</summary>
+    private static bool MatchesClsid(Weapon weapon, string[] clsids)
+    {
+        if (clsids == null || clsids.Length == 0) return false;
+        string key = Norm(weapon.Key);
+        string shortName = Norm(weapon.Short);
+        foreach (string clsid in clsids)
+        {
+            string token = Norm(clsid);
+            if (token.Length < 4) continue;
+            if (key.Length >= 3 && token.Contains(key)) return true;
+            if (shortName.Length >= 4 && token.Contains(shortName)) return true;
+        }
+        return false;
+    }
+
+    private static string Norm(string value)
+    {
+        if (string.IsNullOrEmpty(value)) return "";
+        var sb = new StringBuilder(value.Length);
+        foreach (char c in value)
+        {
+            if (char.IsLetterOrDigit(c)) sb.Append(char.ToLowerInvariant(c));
+        }
+        return sb.ToString();
     }
 
     // =========================================================================
@@ -1098,6 +1208,8 @@ public sealed class CcipPage : Control
     {
         public WeaponItem(Weapon weapon) => Weapon = weapon;
         public Weapon Weapon { get; }
+        /// <summary>当前挂载/当前机型机炮：显示 ★ 并排在最前。</summary>
+        public bool Priority { get; init; }
 
         public override string ToString()
         {
@@ -1110,7 +1222,7 @@ public sealed class CcipPage : Control
                 _ => "炸弹",
             };
             string name = string.IsNullOrWhiteSpace(Weapon.Short) ? Weapon.Key : Weapon.Short;
-            return $"{name}（{category}·{status}）";
+            return (Priority ? "★ " : "") + $"{name}（{category}·{status}）";
         }
     }
 }

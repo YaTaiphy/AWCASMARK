@@ -198,6 +198,9 @@ public static class CcipProtocol
             case "ATM":
                 return ParseAtmosphere(parts);
 
+            case "MSP":
+                return ParsePayload(parts);
+
             default:
                 return null;
         }
@@ -279,6 +282,14 @@ public static class CcipProtocol
         return state;
     }
 
+    /// <summary>MSP 帧：当前挂载（LoGetPayloadInfo）。</summary>
+    public sealed class PayloadFrame
+    {
+        public int Seq;
+        public string Aircraft = "";
+        public (string Clsid, int Count)[] Stations = Array.Empty<(string, int)>();
+    }
+
     /// <summary>解析 MST 帧的字段数组（parts[0] == "MST"）。</summary>
     public static TerrainStrip ParseStrip(string[] parts)
     {
@@ -338,6 +349,34 @@ public static class CcipProtocol
             Source = parts.Length > 6 ? parts[6].Trim() : "",
         };
         if (frame.QnhPa == null && frame.TemperatureK == null) return null;
+        return frame;
+    }
+
+    /// <summary>MSP,seq,aircraft,clsid|count,...</summary>
+    private static PayloadFrame ParsePayload(string[] parts)
+    {
+        if (parts == null || parts.Length < 4) return null;
+        var frame = new PayloadFrame
+        {
+            Seq = (int)(Num(parts[1]) ?? 0.0),
+            Aircraft = parts[2].Trim(),
+        };
+        var stations = new List<(string, int)>();
+        for (int i = 3; i < parts.Length; i++)
+        {
+            string field = parts[i].Trim();
+            if (field.Length == 0) continue;
+            int bar = field.LastIndexOf('|');
+            if (bar <= 0) continue;
+            string clsid = field.Substring(0, bar).Trim();
+            if (!int.TryParse(field.Substring(bar + 1), NumberStyles.Integer,
+                              CultureInfo.InvariantCulture, out int count) || count <= 0)
+            {
+                continue;
+            }
+            stations.Add((clsid, count));
+        }
+        frame.Stations = stations.ToArray();
         return frame;
     }
 

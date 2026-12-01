@@ -72,10 +72,10 @@ def make_bomb(key):
 out = []
 for key, pos, vel, agl in CASES:
     bomb = make_bomb(key)
-    # 我们的 C# 点质量模型没有 getCy 升/侧力（生产路线 wfmnurs 也不用它，
-    # 而是 6DOF 姿态），所以火箭对照时关掉，否则差 10% 以上。
+    # 我们的点质量模型没有 getCy 升/侧力（生产路线 wfmnurs 用 6DOF 姿态代替），
+    # 对照时统一关掉，只比积分器与数据。
     res = bd.simulate_dcs_dropin(pos, vel, (0.0, 0.0, 0.0), bomb, agl,
-                                 dt=0.01, max_time=60.0, use_getcy=not bomb.is_rocket)
+                                 dt=0.01, max_time=60.0, use_getcy=False)
     out.append({
         "weapon": key, "pos": list(pos), "vel": list(vel), "agl": agl,
         "x": float(res.x), "y": float(res.y), "z": float(res.z),

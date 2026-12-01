@@ -69,6 +69,19 @@ public sealed class Weapon
     /// <summary>集束弹子弹药（按质心近似，无散布）。</summary>
     public ClusterSpec Cluster;
 
+    /// <summary>机炮炮口相对机体参考点的偏移 m（前/上/右），来自 DCS 炮位安装表。</summary>
+    public double BoreOffsetX;
+    public double BoreOffsetY;
+    public double BoreOffsetZ;
+    /// <summary>炮口方向（机体系 前/上/右），空 = 沿机头。</summary>
+    public double[] BoreDir;
+    /// <summary>固定布撒器（投放瞬间有弹射速度）。</summary>
+    public bool FixedDispenser;
+    /// <summary>布撒弹射速度（机体系 前/上/右，m/s）。</summary>
+    public double[] DispenserEject;
+    /// <summary>该武器所属机型（机炮用；空 = 通用）。</summary>
+    public string Aircraft = "";
+
     /// <summary>弹体横截面积：优先 DCS 的 area，否则 π/4·caliber²。</summary>
     public double Area => AreaOverride > 0.0 ? AreaOverride : Math.PI / 4.0 * Caliber * Caliber;
 
@@ -272,6 +285,13 @@ public static class WeaponDb
             BurnDv = GetDouble(item, "burn_dv", 0.0),
             MuzzleVelocity = GetDouble(item, "muzzle_velocity", 0.0),
             BoreOffsetM = GetDouble(item, "bore_offset_m", 0.0),
+            BoreOffsetX = GetDouble(item, "bore_offset_x", 0.0),
+            BoreOffsetY = GetDouble(item, "bore_offset_y", 0.0),
+            BoreOffsetZ = GetDouble(item, "bore_offset_z", 0.0),
+            BoreDir = GetNumbers(item, "bore_direction_body"),
+            FixedDispenser = GetBool(item, "fixed_dispenser", false),
+            DispenserEject = GetNumbers(item, "dispenser_eject_velocity"),
+            Aircraft = GetString(item, "aircraft", ""),
             Notes = GetString(item, "notes", ""),
         };
 
@@ -347,6 +367,28 @@ public static class WeaponDb
         if (!TryGet(item, name, out JsonElement value)) return fallback;
         if (value.ValueKind == JsonValueKind.String) return value.GetString();
         return value.ToString();
+    }
+
+    private static bool GetBool(JsonElement item, string name, bool fallback)
+    {
+        if (!TryGet(item, name, out JsonElement value)) return fallback;
+        if (value.ValueKind == JsonValueKind.True) return true;
+        if (value.ValueKind == JsonValueKind.False) return false;
+        return bool.TryParse(value.ToString(), out bool parsed) ? parsed : fallback;
+    }
+
+    private static double[] GetNumbers(JsonElement item, string name)
+    {
+        if (!TryGet(item, name, out JsonElement value) || value.ValueKind != JsonValueKind.Array)
+        {
+            return null;
+        }
+        var list = new List<double>(value.GetArrayLength());
+        foreach (JsonElement element in value.EnumerateArray())
+        {
+            list.Add(ToDouble(element, 0.0));
+        }
+        return list.ToArray();
     }
 
     private static double ToDouble(JsonElement value, double fallback)

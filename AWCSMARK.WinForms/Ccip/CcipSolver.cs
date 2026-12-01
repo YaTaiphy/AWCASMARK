@@ -152,9 +152,20 @@ public static class CcipSolver
         Vec3 vel = state.Vel;
         if (weapon.Kind == "gun")
         {
+            // 炮口偏移 + 炮口方向都来自 DCS 的炮位安装表（机体系 前/上/右）
+            Vec3 dir = fwd;
+            if (weapon.BoreDir != null && weapon.BoreDir.Length >= 3)
+            {
+                Vec3 custom = fwd * weapon.BoreDir[0] + up * weapon.BoreDir[1] + right * weapon.BoreDir[2];
+                if (custom.Length > 1e-6) dir = custom.Normalized();
+            }
+            if (weapon.BoreOffsetX != 0.0 || weapon.BoreOffsetY != 0.0 || weapon.BoreOffsetZ != 0.0)
+            {
+                pos = pos + fwd * weapon.BoreOffsetX + up * weapon.BoreOffsetY + right * weapon.BoreOffsetZ;
+            }
             // 炮弹沿炮膛方向离开，已经带着飞机速度
-            vel = vel + fwd * weapon.MuzzleVelocity;
-            return (pos, vel, fwd);
+            vel = vel + dir * weapon.MuzzleVelocity;
+            return (pos, vel, dir);
         }
         if (weapon.IsRocket)
         {
@@ -167,6 +178,13 @@ public static class CcipSolver
                 if (launcher.ReleaseS > 0.0) pos = pos + vel * launcher.ReleaseS;
                 return (pos, vel, dir);
             }
+        }
+        // 固定布撒器：投放瞬间带一个弹射速度（机体系 前/上/右），例如 CBU-38/A 向下 10 m/s
+        if (weapon.FixedDispenser && weapon.DispenserEject != null && weapon.DispenserEject.Length >= 3)
+        {
+            vel = vel + fwd * weapon.DispenserEject[0]
+                      + up * weapon.DispenserEject[1]
+                      + right * weapon.DispenserEject[2];
         }
         return (pos, vel, fwd);
     }

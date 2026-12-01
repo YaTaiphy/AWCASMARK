@@ -476,8 +476,45 @@ local function send_atmosphere()
         source))
 end
 
-local function send_strip()
-    local ok, sd, pos = read_self()
+-- 当前挂载：LoGetPayloadInfo() 给每站的 CLSID + 数量；1 Hz，内容变化才发。
+-- 接收端用它把「当前挂载的武器」排到下拉框最前面；拿不到就退回手动选。
+local PAYLOAD_HZ = 1
+local payload_seq = 0
+local last_payload = -1e9
+local last_payload_key = ""
+
+local function send_payload()
+    if type(LoGetPayloadInfo) ~= "function" then return end
+    local ok, info = pcall(LoGetPayloadInfo)
+    if not ok or type(info) ~= "table" or type(info.Stations) ~= "table" then return end
+
+    local aircraft = ""
+    local sok, sd = pcall(LoGetSelfData)
+    if sok and type(sd) == "table" and type(sd.TypeName) == "string" then
+        aircraft = string.gsub(sd.TypeName, ",", " ")
+    end
+
+    local parts, key_parts = {}, {}
+    for _, st in ipairs(info.Stations) do
+        local clsid = type(st) == "table" and st.CLSID or nil
+        local count = type(st) == "table" and st.count or 0
+        if type(clsid) == "string" and clsid ~= ""
+                and type(count) == "number" and count > 0 then
+            parts[#parts + 1] = string.gsub(clsid, ",", " ") .. "|" .. tostring(count)
+            key_parts[#key_parts + 1] = clsid
+        end
+    end
+    if #parts == 0 then return end
+
+    local key = aircraft .. "#" .. table.concat(key_parts, ",")
+    if key == last_payload_key then return end
+    last_payload_key = key
+
+    payload_seq = payload_seq + 1
+    send("MSP," .. tostring(payload_seq) .. "," .. aircraft .. "," .. table.concat(parts, ","))
+end
+
+local function send_strip()    local ok, sd, pos = read_self()
     if not ok then return end
     local vx, vz = 0, 0
     local vok, vel = pcall(LoGetVectorVelocity)
@@ -548,6 +585,10 @@ function LuaExportAfterNextFrame()
     if t - last_atm >= 1.0 / ATM_HZ then
         last_atm = t
         pcall(send_atmosphere)
+    end
+    if t - last_payload >= 1.0 / PAYLOAD_HZ then
+        last_payload = t
+        pcall(send_payload)
     end
     if t - last_rate_log >= RATE_LOG_INTERVAL then
         last_rate_log = t

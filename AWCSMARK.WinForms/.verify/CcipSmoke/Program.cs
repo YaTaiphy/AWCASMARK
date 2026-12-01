@@ -66,6 +66,10 @@ internal static class Program
             {
                 RunTossRenderCheck();
             }
+            else if (mode == "payload")
+            {
+                RunPayloadCheck();
+            }
             else
             {
                 RunRuntimeCheck();
@@ -683,6 +687,53 @@ internal static class Program
         overlay.Close();
         _fake.Close();
         Application.DoEvents();
+    }
+
+    /// <summary>挂载帧 → 下拉框把当前机型的机炮排到第一。</summary>
+    private static void RunPayloadCheck()
+    {
+        _fake = new FakeDcsForm { Text = "Digital Combat Simulator" };
+        _fake.Show();
+        _fake.Bounds = new Rectangle(140, 140, 1000, 620);
+
+        AppConfig config = AppConfig.Instance;
+        config.LoadFromDisk();
+        config.CcipWeapon = "MK-82";
+        config.CcipMode = "ccip";
+
+        var form = new MainForm(config);
+        form.Show();
+
+        object check = GetField(form, "_ccipCheck");
+        check.GetType().GetProperty("Checked")?.SetValue(check, true);
+        Pump(6);
+
+        object page = GetField(form, "_ccipPage");
+        object mode = GetField(page, "_modeCombo");
+        mode.GetType().GetProperty("SelectedIndex")?.SetValue(mode, 0);
+        Pump(2);
+        // 不点开始：只靠常驻监听（预览）拿挂载
+        SendFrame("MSA,F-16C_50");
+        SendFrame("MSP,1,F-16C_50,{LAU_131x3_HYDRA_70_M151}|3,{Mk-82}|6");
+        Pump(30);
+
+        object combo = GetField(page, "_weaponCombo");
+        var items = (System.Collections.IList)combo.GetType().GetProperty("Items")?.GetValue(combo);
+        Diag.AppendLine("combo_count=" + (items?.Count ?? -1));
+        if (items != null)
+        {
+            for (int i = 0; i < Math.Min(4, items.Count); i++)
+            {
+                Diag.AppendLine("item" + i + "=" + items[i]);
+            }
+        }
+        var selected = combo.GetType().GetProperty("SelectedItem")?.GetValue(combo);
+        Diag.AppendLine("selected_item=" + selected);
+        SaveWindow(form.Handle, "page_payload.png");
+
+        form.Close();
+        Application.DoEvents();
+        _fake.Close();
     }
 
     private static void SetText(object page, string field, string text)
