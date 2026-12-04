@@ -742,6 +742,9 @@ public sealed class CcipPage : Control
 
         if (!status.Running && !_running) return;
 
+        // 「当前 FOV」在 CCIP / 抛投两种模式下都要刷新
+        ApplyFovLabel(status);
+
         if (status.Mode == CcipMode.Toss)
         {
             ApplyTossStatus(status.Toss);
@@ -754,29 +757,30 @@ public sealed class CcipPage : Control
             : Theme.AccentGreen;
         _line2.Text = status.Line2 ?? "";
         _line2.ForeColor = Theme.CaptionColor;
+    }
 
-        // 相机分组里的「当前 FOV」实时刷新：游戏实时值绿色，手填兜底灰色
-        if (status.Running)
+    /// <summary>「当前 FOV」文本：游戏实时值绿色，手填兜底灰色。</summary>
+    private void ApplyFovLabel(CcipStatus status)
+    {
+        if (!status.Running) return;
+
+        if (!status.FovDeg.HasValue)
         {
-            if (status.FovDeg.HasValue)
-            {
-                double live = status.FovDeg.Value;
-                string source = status.FovSource == "hook" ? "游戏"
-                    : status.FovSource == "export" ? "导出"
-                    : "手填";
-                bool authoritative = status.FovSource != "manual";
-                _fovUnit.Text = authoritative && Math.Abs(CurrentFov - live) >= 0.5
-                    ? string.Format(CultureInfo.InvariantCulture,
-                        "当前 {0:F1}°（{1}，已覆盖手填 {2:F0}）", live, source, CurrentFov)
-                    : string.Format(CultureInfo.InvariantCulture, "当前 {0:F1}°（{1}）", live, source);
-                _fovUnit.ForeColor = authoritative ? Theme.AccentGreen : Theme.CaptionColor;
-            }
-            else
-            {
-                _fovUnit.Text = "当前 FOV —（等待数据）";
-                _fovUnit.ForeColor = Theme.CaptionColor;
-            }
+            _fovUnit.Text = "当前 FOV —（等待数据）";
+            _fovUnit.ForeColor = Theme.CaptionColor;
+            return;
         }
+
+        double live = status.FovDeg.Value;
+        string source = status.FovSource == "hook" ? "游戏"
+            : status.FovSource == "export" ? "导出"
+            : "手填";
+        bool authoritative = status.FovSource != "manual";
+        _fovUnit.Text = authoritative && Math.Abs(CurrentFov - live) >= 0.5
+            ? string.Format(CultureInfo.InvariantCulture,
+                "当前 {0:F1}°（{1}，已覆盖手填 {2:F0}）", live, source, CurrentFov)
+            : string.Format(CultureInfo.InvariantCulture, "当前 {0:F1}°（{1}）", live, source);
+        _fovUnit.ForeColor = authoritative ? Theme.AccentGreen : Theme.CaptionColor;
     }
 
     private void ApplyTossStatus(TossStatus toss)

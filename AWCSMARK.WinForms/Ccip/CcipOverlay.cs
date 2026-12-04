@@ -103,6 +103,12 @@ public sealed class CcipOverlay : Form
     private bool _tossValid;
     private bool _tossPullCue;
     private bool _tossBlink;
+    private bool _tossAnchored;
+    private float _tossAnchorX;
+    private float _tossAnchorY;
+
+    /// <summary>抛投仪表当前是否锚在速度矢量（false = 退回屏幕中心）。</summary>
+    public bool TossAnchored => _tossAnchored;
 
     public CcipOverlay()
     {
@@ -167,10 +173,15 @@ public sealed class CcipOverlay : Form
 
     /// <summary>
     /// 抛投方位/倒数仪表：
-    /// 竖直中线 = 机头正前方，顶部三角 = 目标方位（±5° 满量程），
+    /// 竖直中线 = 速度矢量（HUD 的 FPV），顶部三角 = 目标方位（±5° 满量程），
     /// 水平移动的点 = 剩余秒数（20 px/s，到中心即投放）。
+    /// <para>
+    /// <paramref name="anchorX"/>/<paramref name="anchorY"/> 是 DCS 客户区里的锚点像素
+    /// （由调用方用相机把速度矢量投影得到）。为空时退回客户区中心——即"钉在屏幕正中"，
+    /// 用头瞄偏转视角后它会离开 HUD，所以能算 FPV 时一定要传。
+    /// </para>
     /// </summary>
-    public void UpdateToss(TossStatus toss)
+    public void UpdateToss(TossStatus toss, double? anchorX = null, double? anchorY = null)
     {
         if (IsDisposed) return;
 
@@ -188,7 +199,14 @@ public sealed class CcipOverlay : Form
         bool blink = toss?.BlinkOn ?? false;
         string text = TossText(toss, countdown, past);
 
+        bool anchored = anchorX.HasValue && anchorY.HasValue &&
+                        double.IsFinite(anchorX.Value) && double.IsFinite(anchorY.Value);
+        float ax = anchored ? (float)anchorX.Value : _client.Width / 2f;
+        float ay = anchored ? (float)anchorY.Value : _client.Height / 2f;
+
         bool same = _tossDrawn && _visible &&
+                    Math.Abs(ax - _tossAnchorX) < 1.0 &&
+                    Math.Abs(ay - _tossAnchorY) < 1.0 &&
                     Math.Abs(heading - _tossHeading) < 0.1 &&
                     SameCountdown(countdown, _tossCountdown) &&
                     text == _tossText && fire == _tossFire && past == _tossPast &&
@@ -196,6 +214,9 @@ public sealed class CcipOverlay : Form
         if (same) return;
 
         _tossDrawn = true;
+        _tossAnchored = anchored;
+        _tossAnchorX = ax;
+        _tossAnchorY = ay;
         _tossHeading = heading;
         _tossCountdown = countdown;
         _tossText = text;
@@ -206,9 +227,14 @@ public sealed class CcipOverlay : Form
         _tossBlink = blink;
 
         RenderToss(heading, countdown, fire, past, valid, text, pullCue && blink);
-        int left = _client.Left + (_client.Width - WinW) / 2;
-        int top = _client.Top + (_client.Height - WinH) / 2;
-        MoveAndPush(left, top);
+
+        // 仪表内的绘制基准点 (TossCenterX, TossCenterY) 落到锚点上
+        int left = _client.Left + (int)Math.Round(ax - TossCenterX);
+        int top = _client.Top + (int)Math.Round(ay - TossCenterY);
+        // 不允许小窗越出 DCS 客户区（否则会盖到别的窗口上）
+        int maxLeft = Math.Max(_client.Left, _client.Right - WinW);
+        int maxTop = Math.Max(_client.Top, _client.Bottom - WinH);
+        MoveAndPush(Math.Clamp(left, _client.Left, maxLeft), Math.Clamp(top, _client.Top, maxTop));
         _visible = true;
     }
 

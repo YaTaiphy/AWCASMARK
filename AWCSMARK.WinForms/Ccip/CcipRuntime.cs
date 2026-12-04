@@ -326,6 +326,54 @@ public sealed class CcipRuntime : IDisposable
         }
     }
 
+    /// <summary>
+    /// 建当前相机，并同步页面显示的「当前 FOV」。
+    /// CCIP 和抛投两个模式都要走这里，否则抛投模式下 FOV 显示会停在手填值。
+    /// </summary>
+    private CcipCamera LiveCamera(AircraftState state)
+    {
+        CcipCamera camera = state != null
+            ? CcipCamera.FromState(state, _fovDeg, FreshHookFov())
+            : null;
+
+        if (camera != null && camera.Source != "none")
+        {
+            _liveFov = camera.FovDeg;
+            _liveFovSource = camera.Source;
+            _liveFovKnown = true;
+        }
+        else
+        {
+            _liveFov = _fovDeg;
+            _liveFovSource = "manual";
+            _liveFovKnown = false;
+        }
+        return camera;
+    }
+
+    /// <summary>
+    /// 抛投仪表的锚点：把速度矢量（HUD 的 FPV）用相机投影成客户区像素。
+    /// 速度太小、没有相机位姿、或 FPV 已经转出视野时返回 null——
+    /// 此时叠加层退回屏幕中心，宁可位置保守也不把仪表甩到屏幕外。
+    /// </summary>
+    private (double X, double Y)? TossAnchor(AircraftState state, CcipCamera camera)
+    {
+        if (state == null || camera == null || !camera.Usable) return null;
+        if (_overlay == null || _overlay.ViewWidth <= 0 || _overlay.ViewHeight <= 0) return null;
+
+        Vec3 velocity = state.Vel;
+        double speed = velocity.Length;
+        if (!(speed > 30.0)) return null;      // 悬停/极低速没有有意义的 FPV
+
+        // 只取方向：把点放在相机前方 1000 m 处
+        Vec3 point = camera.Pos + velocity * (1000.0 / speed);
+        var projected = camera.Project(point, _overlay.ViewWidth, _overlay.ViewHeight);
+        if (projected == null) return null;
+        if (!camera.InView(projected.Value.X, projected.Value.Y, _overlay.ViewWidth, _overlay.ViewHeight))
+            return null;
+        return projected;
+    }
+
     private static double ClampFov(double fovDeg)
     {
         if (double.IsNaN(fovDeg) || fovDeg < 10.0) return 60.0;
@@ -429,20 +477,7 @@ public sealed class CcipRuntime : IDisposable
         }
 
         // 相机 + 当前 FOV：用外推后的状态，页面上的「当前 FOV」实时跟着视角变
-        double? hookFov = FreshHookFov();
-        CcipCamera camera = solveState != null ? CcipCamera.FromState(solveState, _fovDeg, hookFov) : null;
-        if (camera != null && (camera.Source == "hook" || camera.Source == "export" || camera.Source == "manual"))
-        {
-            _liveFov = camera.FovDeg;
-            _liveFovSource = camera.Source;
-            _liveFovKnown = true;
-        }
-        else
-        {
-            _liveFov = _fovDeg;
-            _liveFovSource = "manual";
-            _liveFovKnown = false;
-        }
+        CcipCamera camera = LiveCamera(solveState);
 
         if (state == null)
         {
@@ -568,6 +603,10 @@ public sealed class CcipRuntime : IDisposable
 
         UpdateKinematics(solveState);
 
+        // 仪表锚点 = 速度矢量（FPV）投影；拿不到就交给叠加层用屏幕中心兜底
+        CcipCamera camera = LiveCamera(solveState);
+        var anchor = TossAnchor(solveState, camera);
+
         TossWindow window = WindowFor(solveState);
         TossSolution solution = TossSolver.Solve(solveState, _weapon, _toss, _atmosphere, _fuze);
 
@@ -603,7 +642,7 @@ public sealed class CcipRuntime : IDisposable
 
         _tossStatus = BuildTossStatus(solveState, solution, window, countdown);
         _warning = _tossStatus.DiagnosticWarn;
-        _overlay?.UpdateToss(_tossStatus);
+        _overlay?.UpdateToss(_tossStatus, anchor?.X, anchor?.Y);
     }
 
     /// <summary>从相邻两帧估加速度（给短时外推用，不做长期积分）。</summary>

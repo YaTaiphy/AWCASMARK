@@ -66,6 +66,10 @@ internal static class Program
             {
                 RunTossRenderCheck();
             }
+            else if (mode == "tossanchor")
+            {
+                RunTossAnchorCheck();
+            }
             else if (mode == "payload")
             {
                 RunPayloadCheck();
@@ -694,6 +698,68 @@ internal static class Program
     }
 
     /// <summary>挂载帧 → 下拉框把当前机型的机炮排到第一。</summary>
+    // =====================================================================
+    // 抛投仪表锚点：有 FPV 时小窗跟着锚点走；没有锚点时回屏幕中心；贴边不越界
+    // =====================================================================
+    private static void RunTossAnchorCheck()
+    {
+        _fake = new FakeDcsForm { Text = "Digital Combat Simulator" };
+        _fake.Show();
+        _fake.Bounds = new Rectangle(100, 80, 1200, 800);
+        Pump(3);
+
+        var overlay = new CcipOverlay();
+        overlay.FollowDcs(force: true);
+        Pump(2);
+
+        Rectangle client = _fake.RectangleToScreen(_fake.ClientRectangle);
+        int clientW = overlay.ViewWidth;
+        int clientH = overlay.ViewHeight;
+        Diag.AppendLine("client=" + clientW + "x" + clientH + " at " + client);
+
+        var toss = new TossStatus
+        {
+            HasState = true, Valid = true, RangeM = 7000, HeadingErrorDeg = 0.0,
+            AlongErrorM = -700, CrossErrorM = 3, Countdown = 3.0, Phase = "pull",
+        };
+
+        // 无锚点 → 屏幕中心（TossCenterX/Y = 170/55）
+        overlay.UpdateToss(toss);
+        Pump(2);
+        double cx = overlay.Left - client.Left + 170.0;
+        double cy = overlay.Top - client.Top + 55.0;
+        Diag.AppendLine("center=" + cx.ToString("F1") + "," + cy.ToString("F1"));
+        Check("无锚点时居中", Math.Abs(cx - clientW / 2.0) <= 1.0 && Math.Abs(cy - clientH / 2.0) <= 1.0);
+        Check("TossAnchored=false", !overlay.TossAnchored);
+
+        // 有锚点（中心右 200、上 120）→ 仪表跟过去
+        double ax = clientW * 0.5 + 200.0;
+        double ay = clientH * 0.5 - 120.0;
+        overlay.UpdateToss(toss, ax, ay);
+        Pump(2);
+        double gx = overlay.Left - client.Left + 170.0;
+        double gy = overlay.Top - client.Top + 55.0;
+        Diag.AppendLine("fpv=" + gx.ToString("F1") + "," + gy.ToString("F1")
+            + " expect=" + ax.ToString("F1") + "," + ay.ToString("F1"));
+        Check("锚点跟随 FPV", Math.Abs(gx - ax) <= 1.0 && Math.Abs(gy - ay) <= 1.0);
+        Check("TossAnchored=true", overlay.TossAnchored);
+
+        // 锚点贴左上角 → 小窗被夹在客户区内，不越界
+        overlay.UpdateToss(toss, 5.0, 5.0);
+        Pump(2);
+        Diag.AppendLine("edge=" + overlay.Left + "," + overlay.Top + " size=" + overlay.Width + "x" + overlay.Height);
+        Check("贴边不越出客户区",
+            overlay.Left >= client.Left && overlay.Top >= client.Top &&
+            overlay.Left + overlay.Width <= client.Right &&
+            overlay.Top + overlay.Height <= client.Bottom);
+
+        overlay.Close();
+        _fake.Close();
+        Application.DoEvents();
+        Console.WriteLine(Diag.ToString());
+        Console.WriteLine(Diag.ToString().Contains("FAIL") ? "TOSS ANCHOR FAILED" : "TOSS ANCHOR OK");
+    }
+
     private static void RunPayloadCheck()
     {
         _fake = new FakeDcsForm { Text = "Digital Combat Simulator" };
