@@ -300,8 +300,10 @@ public sealed class CcipRuntime : IDisposable
     /// </summary>
     public void SetHookFov(double? fovDeg)
     {
+        double? previous;
         lock (_sync)
         {
+            previous = _hookFov;
             if (fovDeg.HasValue && fovDeg.Value >= 10.0 && fovDeg.Value <= 170.0)
             {
                 _hookFov = fovDeg.Value;
@@ -312,6 +314,13 @@ public sealed class CcipRuntime : IDisposable
                 _hookFov = null;
                 _hookFovAt = DateTime.MinValue;
             }
+        }
+
+        // 只在数值真的变了时记一条，方便现场确认「游戏 FOV 已接管」
+        if (fovDeg.HasValue &&
+            (!previous.HasValue || Math.Abs(previous.Value - fovDeg.Value) >= 0.05))
+        {
+            Log.Info(string.Format(CultureInfo.InvariantCulture, "Hook FOV: {0:F1}°", fovDeg.Value));
         }
     }
 

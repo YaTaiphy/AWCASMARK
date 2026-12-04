@@ -48,6 +48,9 @@ public sealed class HookSource : IDisposable
 
     public bool Alive => _alive;
 
+    /// <summary>轮询是否在跑（投弹页切换时要靠它判断要不要重新拉起）。</summary>
+    public bool Running => _timer.Enabled;
+
     public string Path => _path;
 
     /// <summary>当前使用的读取器（供测试/诊断查看 offset）。</summary>
@@ -103,12 +106,19 @@ public sealed class HookSource : IDisposable
             MessageReceived?.Invoke(this, msg);
         }
 
-        // 实时 FOV：钩子每 ~5 s 重发一次，这里 15 s 内都算新鲜；失效要通知一次退回手填
+        // 实时 FOV：钩子每 ~5 s 重发一次，15 s 内算新鲜。
+        // 必须「每个 tick 都送一次」：CcipRuntime 收到才刷新自己的时间戳，
+        // 只在值变化时送的话，FOV 长期不变时会被判过期、静默退回手填。
         double? fov = _reader.TryGetFov(15.0, out double liveFov) ? liveFov : (double?)null;
-        if (fov != _fov)
+        if (fov.HasValue)
         {
             _fov = fov;
             FovChanged?.Invoke(this, fov);
+        }
+        else if (_fov.HasValue)
+        {
+            _fov = null;
+            FovChanged?.Invoke(this, null);
         }
 
         bool alive = _reader.IsAlive(_heartbeatTimeout);

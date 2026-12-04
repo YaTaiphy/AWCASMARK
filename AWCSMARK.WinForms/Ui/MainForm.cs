@@ -603,6 +603,11 @@ public sealed class MainForm : Form
         {
             _ccipPage.BringToFront();
             _jesterPanel.Visible = false;
+
+            // 投弹页要用钩子里的实时 FOV（DCS.getCurrentFOV）。
+            // 钩子消息源原本只在主「开始」时启动，只开投弹页的路径拿不到 FOV，
+            // 状态行就会一直显示手填值 —— 所以这里确保它也跑起来。
+            if (_hookSource == null || !_hookSource.Running) StartHookSource();
         }
         else
         {
