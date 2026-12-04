@@ -70,6 +70,10 @@ internal static class Program
             {
                 RunPayloadCheck();
             }
+            else if (mode == "fov")
+            {
+                RunFovCheck();
+            }
             else
             {
                 RunRuntimeCheck();
@@ -99,7 +103,7 @@ internal static class Program
         config.LoadFromDisk();
 
         var weapons = WeaponDb.Load();
-        Weapon mk82 = weapons.First(w => w.Key == "Mk-82");
+        Weapon mk82 = weapons.First(w => w.Key == "MK-82");
 
         _fake.Activate();
         Application.DoEvents();
@@ -746,6 +750,59 @@ internal static class Program
     private static void Check(string name, bool ok)
     {
         Diag.AppendLine((ok ? "PASS  " : "FAIL  ") + name);
+    }
+
+    // =====================================================================
+    // FOV：Hook 的 F 行 → HookLogReader → CcipCamera 优先级
+    // =====================================================================
+    private static void RunFovCheck()
+    {
+        long now = (long)(DateTime.UtcNow - DateTime.UnixEpoch).TotalSeconds;
+        string path = Path.Combine(Path.GetTempPath(), "awcs_fov_" + Guid.NewGuid().ToString("N") + ".log");
+        File.WriteAllText(path,
+            "H\t" + now + "\t12.5\n" +
+            "F\t" + now + "\t98.00\n" +
+            "F\t" + now + "\t300.00\n" +          // 越界值必须被丢弃
+            "M\t" + now + "\ttrigger\thello\n", new UTF8Encoding(false));
+
+        var reader = new AWCSMARK.Dcs.HookLogReader(path, 120);
+        var messages = reader.Poll();
+
+        Check("F 行不进消息队列（只剩 1 条 M）", messages.Count == 1);
+        Check("FOV 取到 98", reader.TryGetFov(15.0, out double fov) && Math.Abs(fov - 98.0) < 0.01);
+        Check("越界 FOV 被忽略", reader.LastFov.HasValue && Math.Abs(reader.LastFov.Value - 98.0) < 0.01);
+        Check("过期判定", !reader.TryGetFov(-1.0, out _));
+        Check("心跳仍然有效 lastBeat=" + reader.LastHeartbeat.ToString("F0", CultureInfo.InvariantCulture)
+            + " now=" + now + " msgs=" + messages.Count, reader.IsAlive(120));
+
+        // 相机优先级：hook > export > manual；越界 hook 被忽略
+        var state = new AircraftState
+        {
+            CamPos = new Vec3(0, 0, 0),
+            CamFwd = new Vec3(1, 0, 0),
+            CamUp = new Vec3(0, 1, 0),
+            CamRight = new Vec3(0, 0, 1),
+            CamFov = 95.0,
+        };
+        CcipCamera hookCam = CcipCamera.FromState(state, 60.0, 98.0);
+        Check("hook 优先于 export", hookCam.Source == "hook" && Math.Abs(hookCam.FovDeg - 98.0) < 1e-9);
+        CcipCamera exportCam = CcipCamera.FromState(state, 60.0, null);
+        Check("没有 hook 时用 export", exportCam.Source == "export" && Math.Abs(exportCam.FovDeg - 95.0) < 1e-9);
+        var noFov = new AircraftState
+        {
+            CamPos = new Vec3(0, 0, 0),
+            CamFwd = new Vec3(1, 0, 0),
+            CamUp = new Vec3(0, 1, 0),
+            CamRight = new Vec3(0, 0, 1),
+        };
+        CcipCamera manualCam = CcipCamera.FromState(noFov, 60.0, null);
+        Check("都没有时用手填", manualCam.Source == "manual" && Math.Abs(manualCam.FovDeg - 60.0) < 1e-9);
+        CcipCamera badHook = CcipCamera.FromState(state, 60.0, 5.0);
+        Check("越界 hook 退回 export", badHook.Source == "export");
+
+        File.Delete(path);
+        Console.WriteLine(Diag.ToString());
+        Console.WriteLine(Diag.ToString().Contains("FAIL") ? "FOV CHECK FAILED" : "FOV CHECK OK");
     }
 
     private static string DescribeFov(CcipStatus status) =>

@@ -30,6 +30,13 @@ public sealed class Rotation : HookRecord
 {
 }
 
+/// <summary>实时 FOV 采样（Hook 侧 DCS.getCurrentFOV，单位度、水平视场）。</summary>
+public sealed class FovSample : HookRecord
+{
+    /// <summary>水平视场（度）。</summary>
+    public double Fov { get; set; }
+}
+
 /// <summary>钩子日志的行协议（对应 Python protocol.py）。</summary>
 public static class Protocol
 {
@@ -115,6 +122,17 @@ public static class Protocol
         }
 
         if (tag == "R") return new Rotation();
+
+        // F <epoch> <fov>
+        if (tag == "F" && parts.Length >= 3)
+        {
+            long? ts = ToInt(parts[1]);
+            if (ts == null) return null;
+            if (!double.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out double fov))
+                return null;
+            if (double.IsNaN(fov) || double.IsInfinity(fov)) return null;
+            return new FovSample { Ts = ts.Value, Fov = fov };
+        }
 
         return null;
     }

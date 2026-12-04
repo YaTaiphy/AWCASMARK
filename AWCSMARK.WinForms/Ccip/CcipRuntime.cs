@@ -13,9 +13,9 @@ public sealed class CcipStatus
     public string Line1 = "";
     public string Line2 = "";
     public bool Warning;
-    /// <summary>当前实际用于投影的 FOV（导出值优先，缺失时是手填值）。</summary>
+    /// <summary>当前实际用于投影的 FOV（Hook 实时值优先，其次导出值，缺失时是手填值）。</summary>
     public double? FovDeg;
-    /// <summary>export = 游戏导出值；manual = 手填兜底。</summary>
+    /// <summary>hook = Hook 实时值；export = 游戏导出值；manual = 手填兜底。</summary>
     public string FovSource = "";
     /// <summary>当前模式；抛投模式下 <see cref="Toss"/> 非空。</summary>
     public CcipMode Mode = CcipMode.Ccip;
@@ -80,6 +80,10 @@ public sealed class CcipRuntime : IDisposable
     private double _liveFov;
     private string _liveFovSource = "manual";
     private bool _liveFovKnown;
+
+    /// <summary>Hook 送来的实时 FOV（度）；null = 没有可用值。</summary>
+    private double? _hookFov;
+    private DateTime _hookFovAt = DateTime.MinValue;
 
     private CcipMode _mode = CcipMode.Ccip;
     private TossSettings _toss;
@@ -290,6 +294,38 @@ public sealed class CcipRuntime : IDisposable
         _fovDeg = ClampFov(fovDeg);
     }
 
+    /// <summary>
+    /// Hook 送来的实时 FOV（<c>DCS.getCurrentFOV</c>，水平、度）。传 null 表示失效，
+    /// 之后投影退回导出值/手填值。只在有新鲜值时才覆盖，避免旧值卡住。
+    /// </summary>
+    public void SetHookFov(double? fovDeg)
+    {
+        lock (_sync)
+        {
+            if (fovDeg.HasValue && fovDeg.Value >= 10.0 && fovDeg.Value <= 170.0)
+            {
+                _hookFov = fovDeg.Value;
+                _hookFovAt = DateTime.UtcNow;
+            }
+            else
+            {
+                _hookFov = null;
+                _hookFovAt = DateTime.MinValue;
+            }
+        }
+    }
+
+    /// <summary>新鲜（≤15 s）的 Hook FOV；过期返回 null。</summary>
+    private double? FreshHookFov()
+    {
+        lock (_sync)
+        {
+            if (!_hookFov.HasValue) return null;
+            if ((DateTime.UtcNow - _hookFovAt).TotalSeconds > 15.0) return null;
+            return _hookFov;
+        }
+    }
+
     private static double ClampFov(double fovDeg)
     {
         if (double.IsNaN(fovDeg) || fovDeg < 10.0) return 60.0;
@@ -393,8 +429,9 @@ public sealed class CcipRuntime : IDisposable
         }
 
         // 相机 + 当前 FOV：用外推后的状态，页面上的「当前 FOV」实时跟着视角变
-        CcipCamera camera = solveState != null ? CcipCamera.FromState(solveState, _fovDeg) : null;
-        if (camera != null && (camera.Source == "export" || camera.Source == "manual"))
+        double? hookFov = FreshHookFov();
+        CcipCamera camera = solveState != null ? CcipCamera.FromState(solveState, _fovDeg, hookFov) : null;
+        if (camera != null && (camera.Source == "hook" || camera.Source == "export" || camera.Source == "manual"))
         {
             _liveFov = camera.FovDeg;
             _liveFovSource = camera.Source;

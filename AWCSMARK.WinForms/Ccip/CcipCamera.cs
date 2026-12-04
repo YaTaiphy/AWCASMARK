@@ -6,8 +6,8 @@ namespace AWCSMARK.Ccip;
 /// 相机模型与世界→屏幕投影（对应 <c>milsight.camera.Camera</c>）。
 /// <para>
 /// 位姿来自 DCS 的 <c>LoGetCameraPosition</c>（p = 位置, x = 前, y = 上, z = 右，米）。
-/// FOV 优先用游戏导出的值（<see cref="AircraftState.CamFov"/>，Lua 侧已把弧度归一成度），
-/// 缺失或超出合理范围时退回界面手填值；位姿缺失就不可用，绝不凭空编一个相机。
+/// FOV 优先用 Hook 实时值（<c>DCS.getCurrentFOV</c>，水平、度），其次游戏导出的值
+/// （<see cref="AircraftState.CamFov"/>），再次界面手填；位姿缺失就不可用，绝不凭空编一个相机。
 /// </para>
 /// </summary>
 public sealed class CcipCamera
@@ -41,10 +41,11 @@ public sealed class CcipCamera
 
     /// <summary>
     /// 从导出的相机字段建相机：位姿（CamPos/CamFwd/CamUp/CamRight）必须有。
-    /// FOV 优先取导出的 <see cref="AircraftState.CamFov"/>（10°~170° 才认），
-    /// 否则用 <paramref name="manualFovDeg"/> 兜底。位姿缺失 → <see cref="Source"/> = "none"。
+    /// FOV 优先级：Hook 实时值（<paramref name="hookFovDeg"/>）→ 导出的
+    /// <see cref="AircraftState.CamFov"/>（10°~170° 才认）→ 手填 <paramref name="manualFovDeg"/>。
+    /// 位姿缺失 → <see cref="Source"/> = "none"。
     /// </summary>
-    public static CcipCamera FromState(AircraftState state, double manualFovDeg)
+    public static CcipCamera FromState(AircraftState state, double manualFovDeg, double? hookFovDeg = null)
     {
         var camera = new CcipCamera
         {
@@ -66,9 +67,17 @@ public sealed class CcipCamera
         camera.Right = state.CamRight.Value.Normalized();
         camera.Source = "manual";
 
-        // 游戏导出的 FOV 优先（Lua 侧已按水平视角、度为单位归一化）
+        // FOV 优先级：Hook 实时值 → Export 导出值 → 手填兜底
+        // Hook 值是 DCS.getCurrentFOV()（水平、度），随缩放实时变，且现版本 Export
+        // 侧根本没有 FOV 字段（LoGetCameraPosition 只返回 p/x/y/z），所以它是主力。
+        double? hook = hookFovDeg;
         double? exported = state.CamFov;
-        if (exported.HasValue && exported.Value >= 10.0 && exported.Value <= 170.0)
+        if (hook.HasValue && hook.Value >= 10.0 && hook.Value <= 170.0)
+        {
+            camera.FovDeg = hook.Value;
+            camera.Source = "hook";
+        }
+        else if (exported.HasValue && exported.Value >= 10.0 && exported.Value <= 170.0)
         {
             camera.FovDeg = exported.Value;
             camera.Source = "export";

@@ -472,6 +472,65 @@ local function probeSessionStart()
     end
 end
 
+-- ============================================================================
+-- 实时 FOV（供 CCIP 投影用）
+--
+-- Hook 环境里 DCS.getCurrentFOV() 可用（实测 61 Hz 回调、返回水平视场、单位度）。
+-- 传输复用 messages.log：值变化 >0.05° 或满 5 s 时写一行
+--     F <epoch> <fov>
+-- 消费端：HookLogReader 把 F 行单独收进 LastFov，不进消息队列、不参与去重。
+-- 采样按帧计数（每 12 帧 ≈ 5 Hz），不额外引入时钟；拿不到就什么都不写，
+-- 程序端自然退回手填 FOV。
+-- ============================================================================
+local FOV_SAMPLE_EVERY = 12          -- 每 12 帧取一次（61 Hz 回调 ≈ 5 Hz）
+local FOV_RESEND_SECONDS = 5         -- 值没变也每 5 s 重发一次，便于程序中途启动
+local fovFrameCount = 0
+local fovLastValue = nil
+local fovLastSentAt = -1e9
+local fovGetFn = nil
+local fovGetChecked = false
+
+local function fovGetter()
+    if fovGetChecked then return fovGetFn end
+    fovGetChecked = true
+    if type(DCS) == 'table' and type(DCS.getCurrentFOV) == 'function' then
+        fovGetFn = DCS.getCurrentFOV
+    elseif type(Sim) == 'table' and type(Sim.getCurrentFOV) == 'function' then
+        fovGetFn = Sim.getCurrentFOV
+    end
+    return fovGetFn
+end
+
+local function fovReset()
+    fovFrameCount = 0
+    fovLastValue = nil
+    fovLastSentAt = -1e9
+end
+
+local function publishFov()
+    fovFrameCount = fovFrameCount + 1
+    if fovFrameCount < FOV_SAMPLE_EVERY then return end
+    fovFrameCount = 0
+
+    local getter = fovGetter()
+    if not getter then return end
+
+    local ok, value = pcall(getter)
+    if not ok or type(value) ~= 'number' or value ~= value then return end
+    -- 部分版本内部用弧度
+    if value > 0 and value <= math.pi * 1.05 then value = math.deg(value) end
+    if value < 10.0 or value > 170.0 then return end
+
+    local now = os.time()
+    if fovLastValue and math.abs(value - fovLastValue) < 0.05
+            and now - fovLastSentAt < FOV_RESEND_SECONDS then
+        return
+    end
+    fovLastValue = value
+    fovLastSentAt = now
+    writeLine(string.format('F\t%d\t%.2f', now, value))
+end
+
 local function beat()
     local now = os.time()
     if now - lastBeat < BEAT_INTERVAL then
@@ -491,6 +550,7 @@ local cb = {}
 
 function cb.onSimulationStart()
     probeSessionStart()               -- FOV 探针：只在新任务时重置/重写
+    fovReset()                        -- 实时 FOV：新任务清掉上一局的缓存
     openFile('w')                     -- 每局一个全新的日志
     lastBeat = 0
     beat()
@@ -521,6 +581,7 @@ end
 
 function cb.onSimulationFrame()
     probeFrame()                      -- FOV 探针（关闭时只做一次/秒的开关检查）
+    publishFov()                      -- 实时 FOV：约 5 Hz，值变了才写
     beat()
 end
 

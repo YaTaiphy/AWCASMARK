@@ -69,6 +69,8 @@ public sealed class CcipPage : Control
     private bool _wheelFilterAdded;
     private bool _reordering;
     private string _orderSig = "";
+    /// <summary>钩子送来的游戏实时 FOV（度）；null = 没有。</summary>
+    private double? _hookFov;
 
     public CcipPage(AppConfig config)
     {
@@ -117,7 +119,7 @@ public sealed class CcipPage : Control
         _cameraGroup = Theme.MakeGroupBox("相机", 48);
         _fovLabel = Theme.MakeLabel("FOV", Theme.TextColor, 9f);
         _fovBox = MakeNumBox("60");
-        _fovUnit = Theme.MakeLabel("度（水平视角，手填兜底）", Theme.CaptionColor, 8.25f);
+        _fovUnit = Theme.MakeLabel("度（水平；游戏值优先，手填兜底）", Theme.CaptionColor, 8.25f);
         _fovBox.PlaceholderText = "兜底 FOV";
         _cameraGroup.Controls.Add(_fovLabel);
         _cameraGroup.Controls.Add(_fovBox);
@@ -349,6 +351,16 @@ public sealed class CcipPage : Control
     }
 
     /// <summary>
+    /// 由主窗口把钩子里的实时 FOV（<c>DCS.getCurrentFOV</c>）送进来；null = 失效，
+    /// 之后投影退回导出值 / 手填值。手填框仍然有效，只是被游戏实时值覆盖。
+    /// </summary>
+    public void SetHookFov(double? fovDeg)
+    {
+        _hookFov = fovDeg;
+        _runtime.SetHookFov(fovDeg);
+    }
+
+    /// <summary>
     /// 「检测挂载」：确保预览监听在跑，重新按机型/挂载排序，并把结果写进武器状态行。
     /// 解决「没点开始就不知道有没有收到挂载」「点了开始武器又不可选」的问题。
     /// </summary>
@@ -520,7 +532,7 @@ public sealed class CcipPage : Control
         _running = false;
         _startButton.Text = "开始";
         SetInputsEnabled(true);
-        _fovUnit.Text = "度（水平视角，手填兜底）";
+        _fovUnit.Text = "度（水平；游戏值优先，手填兜底）";
         _fovUnit.ForeColor = Theme.CaptionColor;
         if (_mode == CcipMode.Toss)
         {
@@ -743,15 +755,21 @@ public sealed class CcipPage : Control
         _line2.Text = status.Line2 ?? "";
         _line2.ForeColor = Theme.CaptionColor;
 
-        // 相机分组里的「当前 FOV」实时刷新：导出值绿色，手填兜底灰色
+        // 相机分组里的「当前 FOV」实时刷新：游戏实时值绿色，手填兜底灰色
         if (status.Running)
         {
             if (status.FovDeg.HasValue)
             {
-                bool exported = status.FovSource == "export";
-                _fovUnit.Text = string.Format(CultureInfo.InvariantCulture,
-                    "当前 {0:F1}°（{1}）", status.FovDeg.Value, exported ? "导出" : "手填");
-                _fovUnit.ForeColor = exported ? Theme.AccentGreen : Theme.CaptionColor;
+                double live = status.FovDeg.Value;
+                string source = status.FovSource == "hook" ? "游戏"
+                    : status.FovSource == "export" ? "导出"
+                    : "手填";
+                bool authoritative = status.FovSource != "manual";
+                _fovUnit.Text = authoritative && Math.Abs(CurrentFov - live) >= 0.5
+                    ? string.Format(CultureInfo.InvariantCulture,
+                        "当前 {0:F1}°（{1}，已覆盖手填 {2:F0}）", live, source, CurrentFov)
+                    : string.Format(CultureInfo.InvariantCulture, "当前 {0:F1}°（{1}）", live, source);
+                _fovUnit.ForeColor = authoritative ? Theme.AccentGreen : Theme.CaptionColor;
             }
             else
             {

@@ -30,6 +30,8 @@ public sealed class HookLogReader
     private long _offset;
     private bool _primed;
     private double _lastBeat;
+    private double? _lastFov;
+    private double _lastFovAt;
     private byte[] _head = Array.Empty<byte>();
 
     public HookLogReader(string path, int ttl = 120, int backfillBytes = BackfillBytes,
@@ -46,6 +48,17 @@ public sealed class HookLogReader
 
     /// <summary>最近一次心跳的 epoch 秒（没有心跳时为 0）。</summary>
     public double LastHeartbeat => _lastBeat;
+
+    /// <summary>最近一次收到的实时 FOV（度）；没有时为 null。</summary>
+    public double? LastFov => _lastFov;
+
+    /// <summary>取最近 maxAgeSeconds 秒内的实时 FOV；没收到或已过期返回 false。</summary>
+    public bool TryGetFov(double maxAgeSeconds, out double fov)
+    {
+        fov = _lastFov ?? 0.0;
+        if (!_lastFov.HasValue) return false;
+        return _clock() - _lastFovAt <= maxAgeSeconds;
+    }
 
     /// <summary>当前读取位置（字节）。</summary>
     public long Offset => _offset;
@@ -71,6 +84,8 @@ public sealed class HookLogReader
         _primed = false;
         _head = Array.Empty<byte>();
         _lastBeat = 0.0;
+        _lastFov = null;
+        _lastFovAt = 0.0;
         _seen.Clear();
     }
 
@@ -213,10 +228,24 @@ public sealed class HookLogReader
 
     private void Consume(string line, List<DcsMessage> output)
     {
+        // 防御：写入端若带 BOM（某些编辑器/脚本），首行会变成 "\uFEFFH" 而丢掉心跳
+        if (line.Length > 0 && line[0] == '\uFEFF') line = line.Substring(1);
+
         HookRecord record = Protocol.ParseLine(line);
         if (record == null) return;
 
         double now = _clock();
+
+        if (record is FovSample fov)
+        {
+            // 只认 10°~170°（与 Lua 侧一致）；时间用读端时钟，避免两侧时钟漂移
+            if (fov.Fov >= 10.0 && fov.Fov <= 170.0)
+            {
+                _lastFov = fov.Fov;
+                _lastFovAt = now;
+            }
+            return;
+        }
 
         if (record is Heartbeat heartbeat)
         {

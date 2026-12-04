@@ -21,9 +21,13 @@ public sealed class HookSource : IDisposable
     private bool _everAlive;
     private bool _stalledNotified;
     private double _startedAt;
+    private double? _fov;
 
     /// <summary>一条新的 DCS 消息（心跳/截断不会触发）。</summary>
     public event EventHandler<DcsMessage> MessageReceived;
+
+    /// <summary>实时 FOV 变化（度）；null 表示超时失效，调用方应退回手填值。</summary>
+    public event EventHandler<double?> FovChanged;
 
     /// <summary>存活状态变化。</summary>
     public event EventHandler<bool> AliveChanged;
@@ -61,6 +65,7 @@ public sealed class HookSource : IDisposable
         _alive = false;
         _everAlive = false;
         _stalledNotified = false;
+        _fov = null;
         _startedAt = NowSeconds();
         _timer.Start();
         Log.Info($"钩子消息源启动: {_path}");
@@ -96,6 +101,14 @@ public sealed class HookSource : IDisposable
         foreach (DcsMessage msg in messages)
         {
             MessageReceived?.Invoke(this, msg);
+        }
+
+        // 实时 FOV：钩子每 ~5 s 重发一次，这里 15 s 内都算新鲜；失效要通知一次退回手填
+        double? fov = _reader.TryGetFov(15.0, out double liveFov) ? liveFov : (double?)null;
+        if (fov != _fov)
+        {
+            _fov = fov;
+            FovChanged?.Invoke(this, fov);
         }
 
         bool alive = _reader.IsAlive(_heartbeatTimeout);

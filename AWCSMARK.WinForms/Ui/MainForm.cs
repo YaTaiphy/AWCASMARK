@@ -1361,6 +1361,7 @@ public sealed class MainForm : Form
             _hookSource.MessageReceived += OnDcsMessage;
             _hookSource.AliveChanged += OnHookAliveChanged;
             _hookSource.Stalled += OnHookStalled;
+            _hookSource.FovChanged += OnHookFovChanged;
         }
 
         HookAlive = false;
@@ -1388,6 +1389,19 @@ public sealed class MainForm : Form
             Log.Warn("DCS 钩子失联：检查 Scripts\\Hooks\\awacs_hook.lua 是否已安装、DCS 是否重启过");
             SetHint("（DCS 钩子失联）");
         }
+    }
+
+    /// <summary>钩子实时 FOV（度）变化：转给投弹页，null = 失效退回手填。</summary>
+    private void OnHookFovChanged(object sender, double? fov)
+    {
+        if (IsDisposed || Disposing) return;
+        if (InvokeRequired)
+        {
+            BeginInvoke(new Action<object, double?>(OnHookFovChanged), sender, fov);
+            return;
+        }
+
+        _ccipPage?.SetHookFov(fov);
     }
 
     private void OnHookStalled(object sender, EventArgs e)
