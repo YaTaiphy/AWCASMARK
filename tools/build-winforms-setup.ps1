@@ -8,11 +8,14 @@
 #
 # 用法：
 #   powershell -ExecutionPolicy Bypass -File .\tools\build-winforms-setup.ps1
-#   powershell -ExecutionPolicy Bypass -File .\tools\build-winforms-setup.ps1 -Version 4.3.10 -SkipAppBuild
+#   powershell -ExecutionPolicy Bypass -File .\tools\build-winforms-setup.ps1 -Version 4.6.3 -SkipAppBuild
+#
+# 版本号：不传 -Version 时自动读 AWCSMARK.WinForms.csproj 里的 <Version>，
+# 避免安装包版本和程序版本脱节（历史上出现过安装包停在 4.3.10 的情况）。
 # ============================================================================
 
 param(
-    [string]$Version = "4.3.10",
+    [string]$Version = "",
     [switch]$SkipAppBuild,
     [switch]$SkipSetupBuild
 )
@@ -47,6 +50,12 @@ function Reset-Dir([string]$path) {
 Write-Step "检查环境"
 if (-not (Test-Path $appProject)) { throw "找不到 $appProject" }
 if (-not (Test-Path $setupProject)) { throw "找不到 $setupProject" }
+
+$versionMatch = Select-String -Path $appProject -Pattern 'Version>([0-9][^<]*)<' | Select-Object -First 1
+if (-not $Version -and $versionMatch) { $Version = $versionMatch.Matches[0].Groups[1].Value.Trim() }
+if (-not $Version) { throw "读不到 csproj 里的版本号，请用 -Version 指定" }
+Write-Host ("版本: " + $Version)
+
 $dotnet = (Get-Command dotnet -ErrorAction SilentlyContinue)
 if (-not $dotnet) { throw "找不到 dotnet 命令，请先安装 .NET 9 SDK" }
 Write-Host ("dotnet: " + $dotnet.Source)
