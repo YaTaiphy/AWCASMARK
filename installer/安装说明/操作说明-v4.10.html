@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AWCSMARK v4.10 操作说明</title>
+<style>
+  :root {
+    --bg: #0d0d0d;
+    --surface: #1a1a1a;
+    --border: #333;
+    --text: #cccccc;
+    --text-dim: #888;
+    --accent: #00cc77;
+    --accent-dim: #008844;
+    --warn: #e09030;
+    --danger: #e05050;
+    --blue: #4090d0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.75;
+    max-width: 940px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+  }
+  h1 {
+    font-size: 2em;
+    color: var(--accent);
+    border-bottom: 2px solid var(--accent-dim);
+    padding-bottom: 12px;
+    margin-bottom: 24px;
+  }
+  h2 {
+    font-size: 1.4em;
+    color: #e0e0e0;
+    margin-top: 40px;
+    margin-bottom: 16px;
+    padding-left: 10px;
+    border-left: 4px solid var(--accent);
+  }
+  h3 {
+    font-size: 1.1em;
+    color: #d0d0d0;
+    margin-top: 24px;
+    margin-bottom: 10px;
+  }
+  p { margin-bottom: 12px; }
+  ul, ol { margin: 8px 0 16px 24px; }
+  li { margin-bottom: 6px; }
+  code {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 1px 6px;
+    font-family: "Cascadia Code", "Consolas", monospace;
+    font-size: 0.9em;
+    color: #e0c060;
+  }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 14px 18px;
+    overflow-x: auto;
+    font-family: "Cascadia Code", "Consolas", monospace;
+    font-size: 0.85em;
+    margin-bottom: 16px;
+    line-height: 1.6;
+    color: #c0c0c0;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 20px;
+  }
+  th, td {
+    border: 1px solid var(--border);
+    padding: 9px 12px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    background: var(--surface);
+    color: var(--accent);
+    font-weight: 600;
+    font-size: 0.9em;
+  }
+  td { font-size: 0.92em; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+  .note {
+    background: rgba(0, 170, 100, 0.08);
+    border: 1px solid var(--accent-dim);
+    border-radius: 6px;
+    padding: 14px 18px;
+    margin-bottom: 16px;
+    color: var(--accent);
+  }
+  .warn {
+    background: rgba(224, 144, 48, 0.08);
+    border: 1px solid var(--warn);
+    border-radius: 6px;
+    padding: 14px 18px;
+    margin-bottom: 16px;
+    color: var(--warn);
+  }
+  .danger {
+    background: rgba(224, 80, 80, 0.08);
+    border: 1px solid var(--danger);
+    border-radius: 6px;
+    padding: 14px 18px;
+    margin-bottom: 16px;
+    color: var(--danger);
+  }
+  .toc { margin-bottom: 36px; }
+  .toc a { color: var(--blue); text-decoration: none; }
+  .toc a:hover { text-decoration: underline; }
+  .toc li { margin-bottom: 4px; }
+  .key { display: inline-block; background: var(--surface); border: 1px solid #555; border-radius: 3px; padding: 2px 8px; font-size: 0.85em; margin: 0 2px; }
+  .badge { display: inline-block; padding: 0 6px; border-radius: 3px; font-size: 0.8em; border: 1px solid var(--border); }
+  .ok { color: var(--accent); border-color: var(--accent-dim); }
+  .est { color: var(--warn); border-color: var(--warn); }
+  .step { counter-increment: step-counter; }
+  .step::before {
+    content: counter(step-counter);
+    display: inline-block;
+    width: 24px; height: 24px;
+    background: var(--accent-dim);
+    color: #fff;
+    border-radius: 50%;
+    text-align: center;
+    line-height: 24px;
+    font-size: 0.8em;
+    font-weight: bold;
+    margin-right: 8px;
+  }
+</style>
+</head>
+<body>
+
+<h1>AWCSMARK v4.10 操作说明</h1>
+
+<p><strong>适用版本：</strong>AWCSMARK_Setup_v4.10.1.exe 及同期源码<br>
+<strong>适用游戏：</strong>DCS World 2.9.x（单人 / 多人均可）<br>
+<strong>运行环境：</strong>Windows 10/11 x64 + .NET 9 Desktop Runtime（安装程序会提示）</p>
+
+<div class="note">
+<strong>v4.10 的核心变化：</strong>弹道数据改为直接使用 <strong>DCS 游戏本体</strong>的
+<code>predefined_fm / predefined_engine / predefined_warhead</code> 与 Lua 里的
+<code>declare_weapon</code> 表，不再依赖第三方拟合库。武器库扩充到 <strong>240 种</strong>，
+全部带中文名与战斗部类别（破甲 / 高爆 / 破片 / 发烟 / 照明），下拉框支持任意位置子串搜索。
+</div>
+
+<h2>目录</h2>
+<ul class="toc">
+  <li><a href="#whatsnew">一、v4.10 更新了什么</a></li>
+  <li><a href="#how">二、程序原理</a></li>
+  <li><a href="#install">三、安装步骤</a></li>
+  <li><a href="#files">四、文件与脚本位置</a></li>
+  <li><a href="#config">五、首次配置</a></li>
+  <li><a href="#radar">六、雷达界面操作</a></li>
+  <li><a href="#ccip">七、投弹 · CCIP（俯冲瞄准）</a></li>
+  <li><a href="#ccrp">八、投弹 · 抛投（CCRP 上抛）</a></li>
+  <li><a href="#weapons">九、武器库与选弹</a></li>
+  <li><a href="#model">十、弹道模型与精度</a></li>
+  <li><a href="#faq">十一、常见问题</a></li>
+  <li><a href="#logs">十二、日志与排查</a></li>
+  <li><a href="#build">十三、构建与验证（开发者）</a></li>
+</ul>
+
+<h2 id="whatsnew">一、v4.10 更新了什么</h2>
+
+<table>
+  <tr><th>版本</th><th>内容</th></tr>
+  <tr>
+    <td><strong>4.10.1</strong></td>
+    <td>武器下拉框输入不再被覆盖（之前每输入一个字符就被清空）；搜索改为<strong>任意位置子串匹配</strong>；挂载弹种自动排到最前并标 ★</td>
+  </tr>
+  <tr>
+    <td><strong>4.10.0</strong></td>
+    <td>补齐 <strong>S-8TsM 七色发烟弹</strong> 与 <strong>S-8OFP2 破片弹</strong>；全部 240 种武器加中文名 + 战斗部类别；S-5/SNEB 各型号质量按游戏公式重算</td>
+  </tr>
+  <tr>
+    <td><strong>4.9.x</strong></td>
+    <td>火箭/炸弹参数改为游戏原始数据：16 点 <code>Cx0</code>、<code>engine.total_mass + warhead.mass</code> 的逐型号质量；修正 FAB-250 / RBK-250 / RBK-500 / BLG-66 质量</td>
+  </tr>
+  <tr>
+    <td><strong>4.8.x</strong></td>
+    <td>CCRP 抛投（最优角 / 释放倒计时 / FPV 提示）；偏航角在所有分支都有值；停止后仍可地图取点</td>
+  </tr>
+  <tr>
+    <td><strong>4.7</strong></td>
+    <td>CCIP 页、准星叠加层、UDP 42700 导出（MilSightExport.lua）</td>
+  </tr>
+  <tr>
+    <td><strong>4.2 – 4.6</strong></td>
+    <td>C# / .NET 9 WinForms 重写（内存占用从 72 MB 降到 54 MB）、安装程序、F-4E 杰哥联动</td>
+  </tr>
+</table>
+
+<h2 id="how">二、程序原理</h2>
+
+<h3>2.1 雷达（预警机通报）</h3>
+<pre>
+DCS 任务脚本 / AWACS 无线电
+      │  trigger.action.outText(...) / 语音字幕
+      ▼  GUI Lua 回调（官方 API）
+awacs_hook.lua（Saved Games\...\Scripts\Hooks\）
+      │  追加写入（每局截断、1 MB 上限、5 s 心跳）
+      ▼
+%LOCALAPPDATA%\AWACSMARK\messages.log
+      │  每 200 ms 只读新增字节
+      ▼
+AWCSMARK.exe
+  ├─ 协议解析（消息 / 心跳 / 截断）
+  ├─ 格式路由：auto / SPS 面板 / 传统中文 / 传统英文 / BSC
+  ├─ 文本解析：方位、距离、高度、速度、航向、接敌状态
+  ├─ 坐标换算：相对本机（BRA）或靶眼（Bullseye）→ 绝对坐标
+  └─ 雷达绘制（标记按残留时间淡出）
+</pre>
+
+<h3>2.2 投弹（CCIP / CCRP）</h3>
+<pre>
+DCS 导出脚本 MilSightExport.lua（Saved Games\...\Scripts\）
+      │  UDP 42700，60 Hz
+      │  MSA 机型 / MSP 挂载 / MST 姿态 / ATM 大气 / MSH 抬头显示
+      ▼
+AWCSMARK.exe
+  ├─ 帧龄外推（≤250 ms）→ 当前机位/姿态
+  ├─ 取武器库参数（weapons.json，来自游戏数据）
+  ├─ 6DOF 火箭 / 点质量炸弹 + 集束子弹药
+  ├─ CCIP：算落点 → 屏幕投影 → 准星叠加层
+  └─ CCRP：算最优俯仰角 + 释放倒计时
+</pre>
+
+<h2 id="install">三、安装步骤</h2>
+
+<div class="note">
+推荐直接用安装程序 <code>AWCSMARK_Setup_v4.10.1.exe</code>：程序本体、钩子脚本、Export 挂载行、
+（可选）杰哥 mod 都会一次装好。下面是手动安装方式，便于排查。
+</div>
+
+<ol style="list-style:none; margin-left:0; counter-reset: step-counter;">
+  <li class="step"><strong>运行安装程序</strong><br>
+    双击 <code>AWCSMARK_Setup_v4.10.1.exe</code>。默认装到
+    <code>%LOCALAPPDATA%\Programs\AWCSMARK</code>（不需要管理员权限）。<br>
+    <span style="color:var(--text-dim)">若机器没有 .NET 9 Desktop Runtime，安装程序会给出下载提示。</span>
+  </li>
+
+  <li class="step"><strong>选择“保存的游戏”目录</strong><br>
+    安装程序会自动识别，识别不到时手动选。通常是
+    <code>C:\Users\用户名\Saved Games\DCS</code>，也可能被重定向到别的盘（例如
+    <code>F:\C盘转移\Saved Games\DCS</code>）或叫 <code>DCS.openbeta</code>。<br>
+    <span style="color:var(--text-dim)">判断办法：在 DCS 里截一张图，看哪个文件夹新增了 <code>ScreenShots</code>。</span>
+  </li>
+
+  <li class="step"><strong>安装钩子与导出脚本</strong><br>
+    安装程序会写入三样东西（已存在会先备份 <code>.bak</code>）：
+    <ul>
+      <li><code>Scripts\Hooks\awacs_hook.lua</code>　雷达消息源</li>
+      <li><code>Scripts\AWCSMARK.lua</code>　本机飞行数据（UDP 12345）</li>
+      <li><code>Scripts\MilSightExport.lua</code>　投弹数据（UDP 42700）</li>
+      <li><code>Scripts\Export.lua</code>　追加/去重挂载上面两个脚本</li>
+    </ul>
+  </li>
+
+  <li class="step"><strong>重启 DCS</strong><br>
+    钩子与 Export 脚本只在游戏启动时加载，<strong>装完必须完全退出并重启游戏</strong>。
+  </li>
+
+  <li class="step"><strong>（可选）安装 F-4E 杰哥 mod</strong><br>
+    安装时勾选，或事后运行 <code>tools\install-jester.ps1</code>。详见
+    <a href="#radar" style="color:var(--accent)">六、雷达界面操作</a>。
+  </li>
+</ol>
+
+<div class="warn">
+<strong>不要独占全屏。</strong>投弹准星是置顶透明窗口，DCS 用「窗口化」或「无边框窗口」才能看到；
+独占全屏下准星会被游戏盖住。
+</div>
+
+<h2 id="files">四、文件与脚本位置</h2>
+
+<table>
+  <tr><th>文件</th><th>位置</th><th>说明</th></tr>
+  <tr><td><code>AWCSMARK.exe</code></td><td>安装目录（默认 <code>%LOCALAPPDATA%\Programs\AWCSMARK</code>）</td><td>主程序</td></tr>
+  <tr><td><code>Ccip\weapons.json</code></td><td>程序目录</td><td>武器库（240 种，含中文名/战斗部/弹道参数）</td></tr>
+  <tr><td><code>awacs_hook.lua</code></td><td><code>&lt;保存的游戏&gt;\Scripts\Hooks\</code></td><td>雷达消息源</td></tr>
+  <tr><td><code>AWCSMARK.lua</code></td><td><code>&lt;保存的游戏&gt;\Scripts\</code></td><td>本机数据 UDP 12345</td></tr>
+  <tr><td><code>MilSightExport.lua</code></td><td><code>&lt;保存的游戏&gt;\Scripts\</code></td><td>投弹数据 UDP 42700（自动串联 Tacview 等已有导出）</td></tr>
+  <tr><td><code>Export.lua</code></td><td><code>&lt;保存的游戏&gt;\Scripts\</code></td><td>挂载上面两个脚本（安装程序自动去重）</td></tr>
+  <tr><td><code>messages.log</code></td><td><code>%LOCALAPPDATA%\AWACSMARK\</code></td><td>钩子写入的文字日志（自动）</td></tr>
+  <tr><td><code>AWACASConfig.json</code></td><td><code>%LOCALAPPDATA%\</code></td><td>程序设置（自动）</td></tr>
+  <tr><td><code>logs\app.log</code></td><td>程序目录</td><td>运行日志（排查用，自动轮转）</td></tr>
+  <tr><td><code>cmd.txt</code></td><td><code>&lt;保存的游戏&gt;\DCS_F4E\jester\mods\awacsmart\</code></td><td>杰哥指向指令（自动生成）</td></tr>
+</table>
+
+<h2 id="config">五、首次配置</h2>
+
+<p>点工具栏 <span class="key">信息查看</span> 打开设置，确认后关闭即保存。</p>
+
+<table>
+  <tr><th>设置项</th><th>作用</th><th>建议</th></tr>
+  <tr><td><strong>呼号</strong></td><td>预警机呼叫你的数字代号</td><td>只填数字；SPS / 传统服常用 <code>128</code></td></tr>
+  <tr><td><strong>靶眼坐标</strong></td><td>任务里 Bullseye 的 X / Z</td><td>牛眼通报必需；CCRP 页也有「靶眼」取样按钮</td></tr>
+  <tr><td><strong>预警机通报单位</strong></td><td>auto / km / nm</td><td>SPS、BSC 面板自带单位；传统中文/英文通报没有单位，必须手选</td></tr>
+  <tr><td><strong>消息格式</strong></td><td>auto / SPS / 传统中文 / 传统英文 / BSC</td><td>默认 auto（按文本特征自动识别）</td></tr>
+  <tr><td><strong>敌机残留时间</strong></td><td>标记在雷达上保留的秒数</td><td>默认 90</td></tr>
+  <tr><td><strong>消息保留窗口</strong></td><td>只读最近 N 秒的通报</td><td>默认 120，应 ≥ 残留时间</td></tr>
+  <tr><td><strong>雷达字号</strong></td><td>小 / 标准 / 大 / 特大</td><td>默认 1.2×</td></tr>
+  <tr><td><strong>显示选项</strong></td><td>敌机 / 队友 / 默认服务器</td><td>按需</td></tr>
+  <tr><td><strong>Jester 联动</strong></td><td>F-4E 杰哥 mod 路径</td><td>用杰哥才需要填</td></tr>
+</table>
+
+<h2 id="radar">六、雷达界面操作</h2>
+
+<h3>6.1 工具栏</h3>
+<table>
+  <tr><th>控件</th><th>作用</th></tr>
+  <tr><td><span class="key">简要</span></td><td>无边框全屏雷达，可拖动 / 调尺寸，适合叠在游戏画面上</td></tr>
+  <tr><td><span class="key">开始</span></td><td>启动 UDP 监听与钩子日志读取</td></tr>
+  <tr><td><span class="key">信息查看</span></td><td>设置对话框 + 当前状态信息</td></tr>
+  <tr><td><span class="key">模式</span></td><td>中心（绝对方位）/ 直对（机头向上）/ 中心直对</td></tr>
+  <tr><td><span class="key">单位</span></td><td>km / nm，雷达比例尺</td></tr>
+  <tr><td><span class="key">置顶</span></td><td>窗口置顶（投弹时建议<strong>不要</strong>勾，交给准星层）</td></tr>
+  <tr><td><span class="key">数据</span></td><td>显示本机飞行数据面板</td></tr>
+  <tr><td><span class="key">杰哥</span></td><td>F-4E 联动浮层</td></tr>
+  <tr><td><span class="key">投弹</span></td><td>切到 CCIP / 抛投 页（雷达仍在后台收报文）</td></tr>
+</table>
+
+<h3>6.2 雷达读数</h3>
+<ul>
+  <li><strong>敌机标记</strong>：位置 + 高度（整数米）+ 航向箭头；颜色随残留时间淡出</li>
+  <li><strong>接敌状态</strong>：HOT（迎头）/ COLD（追击）/ FLANK（侧对）</li>
+  <li><strong>友机</strong>：蓝色标记（来自队友同步服务）</li>
+</ul>
+
+<h3>6.3 杰哥（F-4E）联动</h3>
+<ol>
+  <li>勾选 <span class="key">杰哥</span>，出现浮层；</li>
+  <li>在雷达上单击一个敌机标记（只选中，不发送）；</li>
+  <li>点「指向」→ 把方位/距离/高度差写进 <code>cmd.txt</code>，Jester 把扫描区指过去并自主扫描 90 s；</li>
+  <li>「锁定」对当前指向目标发起锁定；「归中」取消。</li>
+</ol>
+<p>目标超出雷达量程时会自动调档（5–200 NM）；装了 A/A+ 时首次指向会自动切到 PILOT 避免抢雷达。</p>
+
+<h2 id="ccip">七、投弹 · CCIP（俯冲瞄准）</h2>
+
+<p>勾选 <span class="key">投弹</span>，模式选 <strong>CCIP（俯冲瞄准）</strong>。</p>
+
+<h3>7.1 操作顺序</h3>
+<ol style="list-style:none; margin-left:0; counter-reset: step-counter;">
+  <li class="step"><strong>选弹</strong>　下拉框里输入关键词（见第九章），选中后状态行会显示中文名与状态。</li>
+  <li class="step"><strong>确认挂载</strong>　点 <span class="key">检测挂载</span> 让程序从 MSP 帧认出当前挂载的弹种；挂载弹会排在最前并标 ★。</li>
+  <li class="step"><strong>FOV</strong>　优先用游戏导出值；拿不到时用手填值兜底（水平 FOV，单位度）。</li>
+  <li class="step"><strong>引信</strong>　炸弹可设「时间（秒）」或「高度（米）」空爆；火箭 / 机炮没有引信项。</li>
+  <li class="step"><strong>开始</strong>　监听 UDP 42700 并绘制准星；再点一次变「停止」。</li>
+  <li class="step"><strong>投弹</strong>　准星落在目标上时投下即可；准星位置会随姿态/高度实时更新。</li>
+</ol>
+
+<h3>7.2 屏幕上的信息</h3>
+<table>
+  <tr><th>显示</th><th>含义</th></tr>
+  <tr><td>准星（十字/圆点）</td><td>当前弹道落点在屏幕上的投影</td></tr>
+  <tr><td>落点距离 / 飞行时间</td><td>页面底部两行文字（<code>_line1</code> / <code>_line2</code>）</td></tr>
+  <tr><td>「当前 xx°（导出/手填）」</td><td>当前使用的 FOV 及来源</td></tr>
+  <tr><td>「当前选择不是炸弹，结果仅供参考」</td><td>火箭 / 机炮的准星提示</td></tr>
+</table>
+
+<h3>7.3 地图取点</h3>
+<p>点 <span class="key">地图取点</span>，按提示在 F10 地图里把目标拖到屏幕中心，再点「取样」，
+把该坐标作为目标点（用于对照落点误差 / CCRP）。</p>
+
+<h2 id="ccrp">八、投弹 · 抛投（CCRP 上抛）</h2>
+
+<p>模式选 <strong>抛投（上抛投弹）</strong>。用于低空上抛投掷（如核弹 / 布撒器）。</p>
+
+<table>
+  <tr><th>显示 / 控件</th><th>含义</th></tr>
+  <tr><td><strong>最优角</strong></td><td>让弹道正好命中目标的拉起俯仰角（1D 反解，只取低分支）</td></tr>
+  <tr><td><span class="key">填入</span></td><td>把最优角填进「参考」输入框，方便对照 HUD</td></tr>
+  <tr><td><strong>释放倒计时</strong></td><td>按当前姿态，距「该投弹」还有多少秒 / 多少米</td></tr>
+  <tr><td><strong>FPV 提示</strong></td><td>速度矢量与目标的关系（抬头 / 低头）</td></tr>
+  <tr><td><strong>偏航角</strong></td><td>目标方位与本机航向差；正 = 目标在右</td></tr>
+  <tr><td><span class="key">以当前位置为目标</span></td><td>把本机当前地面投影设为靶点（测试用）</td></tr>
+  <tr><td><span class="key">靶眼</span></td><td>从靶眼坐标算目标点</td></tr>
+</table>
+
+<div class="note">
+CCRP 解算失败时会显示「无解」并给出原因（超出包线 / 角度不够 / 高度太低）。
+保持平飞、对准方位、按倒计时拉起到最优角即可。
+</div>
+
+<h2 id="weapons">九、武器库与选弹</h2>
+
+<h3>9.1 武器库概况</h3>
+<table>
+  <tr><th>项</th><th>说明</th></tr>
+  <tr><td>总数</td><td><strong>240 种</strong>（炸弹 / 集束 / 火箭 / 机炮）</td></tr>
+  <tr><td>数据来源</td><td>DCS 游戏本体：<code>predefined_fm</code>、<code>predefined_engine</code>、<code>predefined_warhead</code>、Lua <code>declare_weapon</code></td></tr>
+  <tr><td>中文名</td><td>每个武器带 <code>zh</code> 字段，如「S-8KOM 80毫米火箭弹（破甲/破片）」</td></tr>
+  <tr><td>战斗部类别</td><td><code>heat</code> 破甲 / <code>he</code> 高爆 / <code>frag</code> 破片 / <code>smoke</code> 发烟 / <code>illum</code> 照明 / <code>practice</code> 训练</td></tr>
+  <tr><td>状态</td><td><span class="badge ok">已校验</span> 有实弹/Tacview 对照；<span class="badge est">估算</span> 仅按游戏数据推算</td></tr>
+</table>
+
+<h3>9.2 下拉框搜索</h3>
+<p>下拉框支持<strong>任意位置子串</strong>匹配（不区分大小写），可以混用多个关键词（空格分隔）：</p>
+<pre>
+ofp2            → S-8OFP2 80毫米破片火箭弹（MPP）
+发烟            → S-8TsM 七色发烟弹
+破甲            → S-5KO / S-8KOM / SNEB 253 / Hydra M282 …
+s-8 发烟        → 同时命中型号与类别
+Su-25           → 当前机型可挂的全部弹药（★ 优先）
+</pre>
+<ul>
+  <li>排序：★ 当前挂载 → 火箭 → 炸弹 → 集束 → 机炮，同类别按口径从大到小；</li>
+  <li>清空输入恢复全量 240 条；</li>
+  <li>输入过程中文本不会被重置（4.10.1 修复）。</li>
+</ul>
+
+<h3>9.3 常见火箭弹对照</h3>
+<table>
+  <tr><th>型号</th><th>战斗部</th><th>质量</th><th>备注</th></tr>
+  <tr><td>S-8KOM</td><td>破甲 / 破片</td><td>10.75 kg</td><td>Su-25 主用对地弹</td></tr>
+  <tr><td>S-8OFP2</td><td>破片（MPP）</td><td>16.7 kg</td><td>冲量 235，比 KOM 重</td></tr>
+  <tr><td>S-8TsM（7 色）</td><td>发烟</td><td>10.55 kg</td><td>标记 / 指示</td></tr>
+  <tr><td>S-8OM</td><td>照明</td><td>11.55 kg</td><td>15 s 后抛撒照明弹</td></tr>
+  <tr><td>S-5M / S-5KO</td><td>高爆 / 破甲</td><td>3.925 / 4.46 kg</td><td>米格-21 / Su-25 早期</td></tr>
+  <tr><td>SNEB 251 / 253 / 256</td><td>高爆 / 破甲 / 破片</td><td>4.31 / 5.05 / 6.26 kg</td><td>幻影 F1 的 MATRA F1 吊舱</td></tr>
+</table>
+
+<h2 id="model">十、弹道模型与精度</h2>
+
+<h3>10.1 模型要点</h3>
+<table>
+  <tr><th>项</th><th>做法</th></tr>
+  <tr><td>大气</td><td>导出脚本每秒发 <code>ATM</code>（QNH / 温度）；缺失时回退 ISA</td></tr>
+  <tr><td>阻力</td><td><code>CdA = area · Cx(M)</code>；<strong>火箭优先用 16 点实测 <code>Cx0</code> 表</strong>，炸弹用 5 参数 <code>cx_coeff</code></td></tr>
+  <tr><td>火箭推力</td><td><code>F = impulse · fuel_mass / work_time</code>（按游戏数据）</td></tr>
+  <tr><td>火箭质量</td><td><code>engine.total_mass + warhead.mass</code>（逐型号，不共用基础表）</td></tr>
+  <tr><td>积分</td><td>固定 <code>dt = 0.01</code>，半隐式欧拉；6DOF 火箭含风标姿态与发射管段</td></tr>
+  <tr><td>集束弹</td><td>只算首颗子弹药落点（按质心，不含散布），状态标 <span class="badge est">估算</span></td></tr>
+</table>
+
+<h3>10.2 精度对照（Tacview 实测回放）</h3>
+<table>
+  <tr><th>案例</th><th>模型</th><th>实测</th><th>误差</th></tr>
+  <tr><td>S-8KOM（Su-25，10.5 km）</td><td>10369 m</td><td>10500 m</td><td class="ok">−1.3%</td></tr>
+  <tr><td>SNEB Type 251（幻影 F1，11.2 km）</td><td>10839 m</td><td>11198 m</td><td>−3.2%</td></tr>
+  <tr><td>S-5M（Su-25，7.3 km）</td><td>7205 m</td><td>7268 m</td><td class="ok">−0.9%</td></tr>
+</table>
+
+<div class="warn">
+<strong>制导 / 滑翔炸弹</strong>（GBU、JDAM、JSOW、KAB 等）在 DCS 里是 AFM 6DOF 气动模型，
+本程序的点质量模型不能复现其升力/舵面行为，<strong>这类弹的准星仅供参考</strong>。
+</div>
+
+<h2 id="faq">十一、常见问题</h2>
+
+<table>
+  <tr><th>现象</th><th>排查</th></tr>
+  <tr><td>雷达没有任何敌机</td><td>钩子是否安装？装完是否重启 DCS？<code>messages.log</code> 里有没有 <code>H</code> 心跳</td></tr>
+  <tr><td>所有敌机挤在中心</td><td>本机 UDP 数据没收到：<code>Export.lua</code> 是否挂了 <code>AWCSMARK.lua</code></td></tr>
+  <tr><td>传统预警机距离明显不对</td><td>设置里单位选 <code>auto</code> 但传统通报无单位，需要手选 km / nm</td></tr>
+  <tr><td>牛眼标记整体偏移</td><td>靶眼坐标填错或与任务不一致</td></tr>
+  <tr><td>看不到准星叠加层</td><td>DCS 必须窗口化 / 无边框窗口，不能独占全屏</td></tr>
+  <tr><td>准星落点偏</td><td>先确认<strong>下拉里选的弹 = 实际挂的弹</strong>（4.10.1 起挂载弹自动 ★ 排最前）</td></tr>
+  <tr><td>下拉框搜不到</td><td>输入任意片段即可（型号 / 中文类别 / 机型）；清空可看全部</td></tr>
+  <tr><td>CCRP 显示无解</td><td>超出包线（太远/太近）、俯仰不够、高度太低；按倒计时拉到最优角</td></tr>
+  <tr><td>程序打不开 / 报 .NET</td><td>装 .NET 9 Desktop Runtime（安装程序会提示）</td></tr>
+</table>
+
+<h2 id="logs">十二、日志与排查</h2>
+<table>
+  <tr><th>日志</th><th>位置</th><th>看什么</th></tr>
+  <tr><td>钩子消息</td><td><code>%LOCALAPPDATA%\AWACSMARK\messages.log</code></td><td>是否有新行、<code>H</code> 心跳是否在更新</td></tr>
+  <tr><td>程序日志</td><td><code>&lt;程序目录&gt;\logs\app.log</code></td><td>解析失败、UDP 帧、解算异常、每 5 分钟的 <code>[mem]</code> 体检</td></tr>
+  <tr><td>杰哥指令</td><td><code>&lt;保存的游戏&gt;\DCS_F4E\jester\mods\awacsmart\awacsmart.log</code></td><td><code>zone / req / cx / desired / current</code></td></tr>
+</table>
+
+<h2 id="build">十三、构建与验证（开发者）</h2>
+
+<pre>
+# 构建程序
+dotnet build AWCSMARK.WinForms\AWCSMARK.WinForms.csproj -c Release
+
+# 构建安装包（产出 dist\AWCSMARK_Setup_v4.10.1.exe）
+powershell -ExecutionPolicy Bypass -File tools\build-winforms-setup.ps1
+
+# 回归
+.verify\BombParity     159 例（炸弹落点对照）
+.verify\Physics        12 例（炸弹/高阻/火箭）
+.verify\RocketCheck    火箭 wfmnurs 对照
+.verify\Perf\PerfCheck tacview / cluster / ccrp / ccrpsweep
+.verify\CcipSmoke      runtime / tosspage / tossstart / pickstop / weaponsearch
+.verify\UiSmoke        UI 冒烟
+</pre>
+
+<h3>武器库同步</h3>
+<pre>
+python tools\sync_weapons.py          # 从参考库 + 游戏数据生成 weapons.json
+python .verify\dcs_dump\parse_weapdump.py   # 解析游戏 dump（predefined_fm/engine/warhead）
+</pre>
+
+<div class="note">
+游戏数据 dump 方式：把 <code>.verify\dcs_dump\dump_bombs.lua</code> 的思路（沙箱运行游戏 Lua）
+或 hook 脚本放进 DCS，导出 <code>weapdump.txt</code> 后解析。当前题库数据版本：2026-12-05。
+</div>
+
+<p style="margin-top:40px; color:var(--text-dim); font-size:0.85em;">
+AWCSMARK v4.10.1 · 文档更新 2026-12-05 · 内部项目，仅供 DCS World 模拟飞行使用
+</p>
+
+</body>
+</html>

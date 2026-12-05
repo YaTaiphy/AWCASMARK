@@ -1,4 +1,4 @@
-﻿# ============================================================================
+# ============================================================================
 # AWCSMARK（.NET WinForms 版）打包脚本
 #
 #   1) 发布程序本体（framework-dependent 单文件，需要目标机装 .NET 9 桌面运行时）
@@ -108,6 +108,9 @@ Copy-Item (Join-Path $luaSrc 'jester\init\awacsmart\*.lua') $jesterInit -Force
 $docsPayload = Join-Path $payloadRoot 'docs'
 New-Item -ItemType Directory -Force -Path $docsPayload | Out-Null
 Copy-Item (Join-Path $docsSrc '安装说明.html') $docsPayload -Force
+if (Test-Path (Join-Path $docsSrc '操作说明-v4.10.html')) {
+    Copy-Item (Join-Path $docsSrc '操作说明-v4.10.html') $docsPayload -Force
+}
 
 Write-Step "压缩 payload.zip"
 if (Test-Path $payloadZip) { Remove-Item -LiteralPath $payloadZip -Force }
@@ -145,6 +148,9 @@ Copy-Item $setupExe $distExe -Force
 $distDocs = Join-Path $dist '安装说明'
 Reset-Dir $distDocs
 Copy-Item (Join-Path $docsSrc '安装说明.html') $distDocs -Force
+if (Test-Path (Join-Path $docsSrc '操作说明-v4.10.html')) {
+    Copy-Item (Join-Path $docsSrc '操作说明-v4.10.html') $distDocs -Force
+}
 $distLua = Join-Path $distDocs 'lua'
 $distJester = Join-Path $distLua 'jester\awacsmart'
 $distJesterInit = Join-Path $distLua 'jester\init\awacsmart'

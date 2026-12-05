@@ -25,10 +25,10 @@
 <body>
 
 <h1>AWCSMARK 安装说明</h1>
-<p class="muted">版本 4.3.10 · .NET WinForms 版 · 2026-11</p>
+<p class="muted">版本 4.10.1 · .NET WinForms 版 · 2026-12</p>
 
 <div class="ok">
-  这个文件夹里有两样东西：<code>AWCSMARK_Setup_v4.3.10.exe</code>（一键安装程序）和
+  这个文件夹里有两样东西：<code>AWCSMARK_Setup_v4.10.1.exe</code>（一键安装程序）和
   <code>安装说明</code>（本文档 + 需要手工复制的 Lua 脚本）。
 </div>
 
@@ -44,7 +44,7 @@
 
 <h2>二、一键安装（推荐）</h2>
 <ol>
-  <li>双击 <code>AWCSMARK_Setup_v4.3.10.exe</code>。</li>
+  <li>双击 <code>AWCSMARK_Setup_v4.10.1.exe</code>。</li>
   <li>看到 <b>✓ 已检测到 .NET 9 桌面运行时</b> 才能继续；否则先点“下载 .NET 9 桌面运行时”。</li>
   <li>确认安装位置（默认 <code>%LOCALAPPDATA%\Programs\AWCSMARK</code>，不需要管理员权限）。</li>
   <li>按需勾选：
@@ -103,14 +103,43 @@ local selfMILSIGHTlfs=require('lfs');pcall(function() dofile(selfMILSIGHTlfs.wri
       <code>%LOCALAPPDATA%\AWACSMARK\messages.log</code>。</li>
 </ol>
 
-<h2>五、CCIP 辅助投弹（投弹页）</h2>
-<p>主界面左上角勾选 <b>投弹</b>，雷达区会整块换成 CCIP 页（雷达仍在后台收报文，取消勾选就切回来）。</p>
+<h2>五、投弹页（CCIP / CCRP）</h2>
+<p>主界面左上角勾选 <b>投弹</b>，雷达区会整块换成投弹页（雷达仍在后台收报文，取消勾选就切回来）。
+页面顶部「模式」可选 <b>CCIP（俯冲瞄准）</b> 或 <b>抛投（上抛投弹，即 CCRP）</b>。</p>
+
+<h3>5.1 选弹（240 种，带中文名）</h3>
+<ul>
+  <li>下拉框可直接输入<strong>任意片段</strong>搜索：<code>ofp2</code>、<code>发烟</code>、<code>破甲</code>、<code>Su-25</code>，
+      多个关键词用空格分隔；清空输入恢复全部。</li>
+  <li>每项显示「中文名（类别·状态）」，例如
+      <code>S-8OFP2 80毫米破片火箭弹（MPP）（火箭·估算）</code>。</li>
+  <li>当前挂载的弹种会自动排到最前并标 ★（点「检测挂载」刷新）。</li>
+  <li>状态：<b>已校验</b> = 有 Tacview 实测对照；<b>估算</b> = 仅按游戏数据推算。</li>
+</ul>
+
+<h3>5.2 CCIP（俯冲瞄准）</h3>
 <ol>
-  <li>在「武器」里选炸弹（下拉里标了状态：已验证 / 已标定 / 估算 / 未标定）；F-100D 的 M117 也在列表里（估算）。</li>
-  <li><b>FOV</b>：开始后程序优先用游戏导出的当前 FOV（相机对准哪里、缩放多少就是多少）；这里填的值是导出值缺失时的<b>兜底</b>。运行中 FOV 输入框右侧会实时显示「当前 xx°（导出/手填）」。</li>
-  <li>点 <b>开始</b>：程序开始监听 <code>UDP 42700</code>，在 DCS 画面上叠加落点准星；按钮变成 <b>停止</b>。</li>
-  <li>点 <b>停止</b>：关闭监听和叠加层，准星消失。</li>
+  <li>选弹 → 点「检测挂载」确认挂载。</li>
+  <li><b>FOV</b>：开始后优先用游戏导出的当前 FOV；这里填的值是导出值缺失时的<b>兜底</b>，
+      运行中右侧会显示「当前 xx°（导出/手填）」。</li>
+  <li>炸弹可设引信（时间 / 高度）；火箭、机炮没有引信项。</li>
+  <li>点 <b>开始</b>：监听 <code>UDP 42700</code>，在 DCS 画面上叠加落点准星；按钮变成 <b>停止</b>。</li>
+  <li>准星压住目标时投弹即可。</li>
 </ol>
+
+<h3>5.3 抛投（CCRP 上抛）</h3>
+<ul>
+  <li>页面显示<b>最优角</b>（能命中的拉起俯仰角）、<b>释放倒计时</b>、<b>FPV 提示</b>、<b>偏航角</b>；</li>
+  <li>点「填入」把最优角写进参考框，方便对照 HUD；</li>
+  <li>「地图取点」/「靶眼」用于指定目标坐标；「以当前位置为目标」仅测试用。</li>
+</ul>
+
+<h3>5.4 武器数据来源</h3>
+<p>弹道参数直接取自 DCS 本体（<code>predefined_fm</code> / <code>predefined_engine</code> /
+<code>predefined_warhead</code> 与 Lua <code>declare_weapon</code>），
+火箭质量按 <code>engine.total_mass + warhead.mass</code> 逐型号计算，
+阻力优先用 16 点实测 <code>Cx0</code> 表。所以同一族不同战斗部的射程本来就不同
+（例如 SNEB 251/253/256 分别是 4.31 / 5.05 / 6.26 kg）。</p>
 
 <div class="warn">
   <b>DCS 必须用「窗口化」或「无边框全屏」</b>。独占全屏时任何叠加层都画不上去，准星会看不见（页面会提示“未找到 DCS 窗口”）。
@@ -139,9 +168,16 @@ local selfMILSIGHTlfs=require('lfs');pcall(function() dofile(selfMILSIGHTlfs.wri
 
 <h3>准星偏 / 打不准</h3>
 <ul>
+  <li>先确认<b>下拉里选的弹 = 实际挂的弹</b>（4.10.1 起挂载弹会自动 ★ 排最前）；选错弹会偏得很明显；</li>
   <li>FOV 填的是<b>水平视角</b>，和游戏里当前视角一致（改过缩放要重填）；</li>
-  <li>武器状态「估算 / 未标定」时本来就有误差；只有 SAMP-400 LD 是 24 条真实弹道验证过的；</li>
-  <li>大坡度、侧风、山区地形都会带来偏差，页面会标注「平地」时请留意。</li>
+  <li>制导/滑翔炸弹（GBU、JDAM、JSOW、KAB）在游戏里是 AFM 气动模型，本程序的点质量模型不能复现其升力/舵面行为，准星仅供参考；</li>
+  <li>大坡度、侧风、山区地形都会带来偏差，页面标注「平地」时请留意。</li>
+</ul>
+
+<h3>武器下拉搜不到 / 输入被清空</h3>
+<ul>
+  <li>4.10.1 起支持任意位置子串：直接输 <code>ofp2</code>、<code>发烟</code>、<code>破甲</code> 即可；</li>
+  <li>输入过程中文本不会被重置；清空输入恢复全部 240 条。</li>
 </ul>
 
 <h2>六、卸载</h2>

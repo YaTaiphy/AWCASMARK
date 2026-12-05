@@ -1,7 +1,11 @@
 # AWCSMARK.WinForms
 
-AWCSMARK 的 **C# / .NET 9 WinForms** 版本，与仓库根目录的 Python 版功能对齐：
-读取 DCS 钩子日志里预警机通报 → 解析成敌机标记 → 画雷达 → 点击目标让 F-4E 的 Jester 把雷达指过去。
+AWCSMARK 的 **C# / .NET 9 WinForms** 实现（当前版本 **4.10.1**，取代根目录的 Python / PySide6 版本）。
+
+两块功能：
+
+- **雷达**：读 DCS 钩子日志里的预警机通报 → 解析敌机标记 → 绘制雷达 → 点击目标让 F-4E 的 Jester 把雷达指过去；
+- **投弹**：读 UDP 42700 的姿态/挂载/大气 → 用游戏本体的弹道数据解算 → CCIP 准星 / CCRP 上抛提示。
 
 选择 WinForms 的原因（实测，见 `../分析-C++与dotnet重写可行性.md`）：
 
@@ -21,32 +25,32 @@ dotnet run -c Release
 
 # 单文件发布（需要目标机装 .NET 9 Desktop Runtime）
 dotnet publish -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o publish
-# → publish\AWCSMARK.exe（约 300 KB）
 
 # 自包含发布（目标机不用装运行时，体积约 150 MB）
 dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o publish-self
 ```
 
-环境：.NET 9 SDK（9.0.305）+ Windows 10/11。无任何 NuGet 依赖，只用系统自带的 WinForms / GDI+ / `System.Text.Json`。
+环境：.NET 9 SDK（9.0.305）+ Windows 10/11。无 NuGet 依赖，只用 WinForms / GDI+ / `System.Text.Json`。
 
 ## 目录
 
 ```
 AWCSMARK.WinForms\
-  Core\        配置（与 Python 共用 AWACASConfig.json）、常量、日志、几何、数据模型
+  Core\        配置（与 Python 版共用 AWACASConfig.json）、常量、日志、几何、数据模型
   Dcs\         钩子行协议、四种通报解析、pipeline、router、日志增量读取
   Radar\       雷达渲染（网格 / 敌我标记 / 数据面板 / 点击命中）
+  Ccip\        CCIP/CCRP 求解、武器库、UDP 42700、准星叠加层、靶点取样
   Jester\      指向参数换算、命令文本协议、cmd.txt 原子写入、Saved Games 路径
   Net\         UDP 本机数据、/team 队友同步、退避线程
-  Ui\          主窗口、雷达控件、杰哥面板、设置对话框、深色主题
-  .verify\     迁移期验证工程（不参与产品编译）：行为对拍、渲染冒烟、UI 冒烟
+  Ui\          主窗口、雷达控件、杰哥面板、投弹页、设置对话框、深色主题
+  .verify\     验证工程（不参与产品编译）
 ```
 
 ## 与 Python 版的关系
 
 **共用**（可以同时装，切着用）：
 
-- 配置：`%LOCALAPPDATA%\AWACASConfig.json`（字段名完全一致，含 `server_mode`→`message_format` 迁移）
+- 配置：`%LOCALAPPDATA%\AWACASConfig.json`
 - 钩子日志：`%LOCALAPPDATA%\AWACSMARK\messages.log`
 - Jester 命令：`<保存的游戏>\DCS_F4E\jester\mods\awacsmart\cmd.txt`
 - UDP 本机数据：`127.0.0.1:12345`，同一套 17 字段 CSV
@@ -62,128 +66,148 @@ AWCSMARK.WinForms\
 | 菜单栏 | 有一条空菜单栏 | 无 |
 | DPI | Qt 逻辑坐标 | 手写 `DeviceDpi/96` 换算（PerMonitorV2） |
 
-## 已知差异 / 待办
-
-- 设置对话框的「基本」页第一次需要点一次「确认」，之后才能开始任务（沿用 Python 版 `_args_ready` 的行为）。
-- 控件外观是自绘近似：`QSS` 的圆角/渐变无法逐像素复刻，下拉箭头由系统绘制后重绘。
-- 雷达文字用 Consolas（中文回落 Microsoft YaHei），与 Qt 默认字族的字宽略有差异。
-- 命中阈值 14px 是渲染层常量，150% 缩放下等效约 9 逻辑像素。
-- `.verify` 下的冒烟工程里 `DrawToBitmap` 不会渲染重叠的杰哥浮层（测试工具限制，真实窗口正常，见 `lead_smoke_jester_pw.png`）。
-
 ## 验证
 
 ```powershell
-# 单元/对拍（迁移期）
-dotnet build .verify\Dcs\Verify.csproj -c Release
-dotnet build .verify\Radar\Verify.csproj -c Release
-dotnet build .verify\Net\Verify.csproj -c Release
+# 弹道对照
+dotnet build .verify\BombParity\BombParity.csproj -c Release    # 159 例炸弹落点
+dotnet build .verify\Physics\Physics.csproj -c Release          # 12 例（炸弹/高阻/火箭）
+dotnet build .verify\RocketCheck\RocketCheck.csproj -c Release  # 火箭 wfmnurs 对照
 
-# 端到端冒烟：真实 MainForm + 真实钩子日志 + 真实 UDP，然后截图
-dotnet build .verify\LeadSmoke\LeadSmoke.csproj -c Release
-.\.verify\LeadSmoke\bin\Release\net9.0-windows\LeadSmoke.exe normal    # 也支持 jester / compact / data
+# 性能/真值
+dotnet build .verify\Perf\PerfCheck.csproj -c Release
+.\.verify\Perf\bin\Release\net9.0-windows\PerfCheck.exe tacview   # Tacview 实测对照
+.\.verify\Perf\bin\Release\net9.0-windows\PerfCheck.exe cluster   # 集束弹
+.\.verify\Perf\bin\Release\net9.0-windows\PerfCheck.exe ccrp      # CCRP 残差
+
+# 端到端冒烟（真实 MainForm + 真实 UDP + 截图）
+dotnet build .verify\CcipSmoke\CcipSmoke.csproj -c Release
+.\.verify\CcipSmoke\bin\Release\net9.0-windows\CcipSmoke.exe runtime 4
+.\.verify\CcipSmoke\bin\Release\net9.0-windows\CcipSmoke.exe weaponsearch
+.\.verify\CcipSmoke\bin\Release\net9.0-windows\CcipSmoke.exe tosspage
+
+# UI 冒烟
+dotnet build .verify\UiSmoke\UiSmoke.csproj -c Release
 ```
 
-`LeadSmoke` 会在自身目录留下 `lead_smoke_<模式>.png` 与 `diag_<模式>.txt`（消息条数、面板状态、DPI）。
+结果写到各工程输出目录的 `ccip_diag.txt` / `diag_*.txt`，失败行以 `FAIL` 开头。
 
-## 界面细节（4.2 起）
+## 武器库（4.10）
 
-- **图标**：`app.ico` 由仓库根目录的 `C.gif` 第一帧生成（16/24/32/48/64/100 多尺寸），已设为 exe 图标，窗口标题栏也跟着用。
-- **高度数字**：雷达上的高度只显示整数（预警机也只报整数），不再带小数点。
-- **雷达字号**：设置 → 基本 → 雷达字号，四档 `小 0.9x / 标准 1.0x / 大 1.2x / 特大 1.4x`，默认 1.2x（比旧版大一档）。
-  配置键 `radar_font_scale`，写进共用的 `AWACASConfig.json`；改完立刻生效，不用重启。
+`Ccip\weapons.json` 共 **240 种**武器，每项含：
+
+```json
+{
+  "kind": "rocket",
+  "display": "S-8OFP2",
+  "short": "S-8OFP2",
+  "zh": "S-8OFP2 80毫米破片火箭弹（MPP）",
+  "warhead_kind": "frag",
+  "mass": 16.7,
+  "caliber": 0.08,
+  "cx": [1, 0.9309214, 0.67, 0.3322673, 2.08],
+  "cx0": [0.49, 0.49, ... 16 点 ...],
+  "ma": 0.131698, "mw": 1.4351299,
+  "char_len": 1.428, "inertia": 2.833,
+  "rocket_fuel_mass": 3.6, "rocket_impulse": 235, "rocket_work_time": 1.55,
+  "source": "dcs_warhead_fm"
+}
+```
+
+数据全部来自 DCS 本体：
+
+```text
+predefined_fm(...)         阻力（16 点 Cx0 / 5 参数 cx_coeff）、口径、Ma/Mw/L/I
+predefined_engine(...)     燃料、冲量、工作时间、总质量
+predefined_warhead(...)    战斗部质量/长度/口径
+declare_weapon(t)          炸弹/集束弹的 fm 表与减速伞参数
+```
+
+质量按游戏 `BatchDeclareRockets` 的公式逐型号计算：
+
+```text
+fm.mass = engine.total_mass + warhead.mass
+fm.L    = engine.length     + warhead.length
+fm.I    = 1/12 · mass · L²
+```
+
+同步脚本：`..\tools\sync_weapons.py`（内置 `GAME_VARIANTS` / `GAME_BOMB_FIX` 两张游戏数据表，
+重跑不会把游戏值覆盖回旧值）。游戏数据 dump 与解析脚本在 `.verify\dcs_dump\`。
+
+## 界面细节
+
+- **图标**：`app.ico` 由仓库根目录的 `C.gif` 第一帧生成（多尺寸），已设为 exe 图标。
+- **雷达字号**：设置 → 基本 → 雷达字号，四档 `小 0.9x / 标准 1.0x / 大 1.2x / 特大 1.4x`，默认 1.2x；
+  配置键 `radar_font_scale`，改完立刻生效。
+- **武器下拉**（4.10.1）：
+  - 任意位置子串搜索（型号 / 中文名 / 战斗部类别 / 机型），空格分隔多关键词；
+  - 排序：★ 当前挂载 → 火箭 → 炸弹 → 集束 → 机炮，同类按口径降序；
+  - 输入文本与光标位置不会被重建菜单冲掉（`_suppressFilter` + 还原 Text）。
 
 ## 打包成安装程序
 
 ```powershell
-# 一次产出：dist\AWCSMARK_Setup_v4.3.10.exe + dist\安装说明\（lua + 使用说明）
+# 产出 dist\AWCSMARK_Setup_v4.10.1.exe + 安装说明\
 powershell -ExecutionPolicy Bypass -File ..\tools\build-winforms-setup.ps1
 ```
 
 安装程序（`installer\AWCASMARK.Setup`）是 self-contained 单文件，没装 .NET 的机器也能打开并提示下载；
-程序本体仍是 framework-dependent（约 3 MB），安装时按需：
+程序本体仍是 framework-dependent（约 3 MB），安装时：
 
 - 复制程序本体到安装目录（默认 `%LOCALAPPDATA%\Programs\AWCSMARK`，无需管理员）
-- 写入 DCS 钩子脚本（`awacs_hook.lua` / `AWCSMARK.lua` / `Export.lua` 挂载行；已存在先备份 `.bak` 再覆盖）
+- 写入 DCS 脚本（`awacs_hook.lua` / `AWCSMARK.lua` / `MilSightExport.lua` / `Export.lua` 挂载行；已存在先备份 `.bak`）
 - 可选安装 F-4E 杰哥 mod（顺便注释 `MissionScripting.lua` 的 `sanitizeModule('io')`，备份 `.awcsmk.bak`）
 - 桌面快捷方式、开始菜单「卸载 AWCSMARK」
 
 静默安装（自测，不动真实存档）：
 
 ```powershell
-dist\AWCSMARK_Setup_v4.3.10.exe --silent --dir="%TEMP%\awc" --saved-games="%TEMP%\sg" --dcs="%TEMP%\dcs" --no-shortcut --jester
+dist\AWCSMARK_Setup_v4.10.1.exe --silent --dir="%TEMP%\awc" --saved-games="%TEMP%\sg" --dcs="%TEMP%\dcs" --no-shortcut --no-jester
 ```
 
-## CCIP 辅助投弹（4.3 新增）
+## CCIP / CCRP 实现要点
 
-左上角多一个「投弹」复选框，勾上后雷达区整块换成 CCIP 页（雷达仍在后台收报文）：
+### 数据链路
 
-- 选炸弹（`Ccip/weapons.json`，带 validated/calibrated/estimated/uncalibrated 状态）、点 **开始**（FOV 优先用游戏导出值，页面填的是缺失时的兜底；运行中会实时显示「当前 xx°（导出/手填）」）。
-- 运行时监听 `UDP 42700`（`MilSightExport.lua`），解算落点并在 DCS 画面上画准星（透明、置顶、点击穿透）；点 **停止** 立即关闭监听和叠加层。
-- **DCS 必须窗口化 / 无边框全屏**，独占全屏看不到叠加层。
-- 弹道模型与参数来自 MilSight（SAMP-400 LD 经 24 条真实弹道验证，落点平均误差 8 m）；机炮/火箭保留在列表里但标「未标定」。
+- `MilSightExport.lua` 以 60 Hz 发 `MSA`（机型）/ `MSP`（挂载）/ `MST`（姿态）/ `ATM`（大气）/ `MSH`（HUD），
+  并**串联**已有的 `LuaExportStart/AfterNextFrame/Stop`（Tacview、AWCSMARK 都在这个链上）；
+- 解算前按帧龄外推（≤250 ms）：`pos += vel × AgeSeconds`，姿态/速度不变；
+- 端到端延迟约 10–25 ms。
 
-DCS 侧脚本：`tools\dcs_hook\MilSightExport.lua` → `<保存的游戏>\DCS\Scripts\`，并在 `Export.lua` 加：
+### 弹道
 
-```lua
-local selfMILSIGHTlfs=require('lfs');pcall(function() dofile(selfMILSIGHTlfs.writedir()..'Scripts/MilSightExport.lua') end)
-```
+- 大气：`ρ = p·0.034/(9.8·T)`（QNH 来自游戏，缺失回退 ISA）；
+- 阻力：`CdA = area · Cx(M)`；**火箭优先用 16 点 `Cx0`**，炸弹用 5 参数 `cx_coeff`；
+- 火箭推力：`F = impulse · fuel_mass / work_time`；6DOF 风标姿态 + 发射管段；
+- 集束弹：只算首颗子弹药（按质心，无散布），状态 `estimated`；
+- 制导/滑翔弹（AFM）不建模，准星仅供参考。
 
-移植的数值一致性用 `.verify/CcipParity` 对拍（1543 个用例，落点/mil/tof 误差 0）。
+### 精度（Tacview 实测）
 
-## 内存（4.3.10）
+| 案例 | 模型 | 实测 | 误差 |
+|---|---|---|---|
+| S-8KOM（Su-25，10.5 km） | 10369 m | 10500 m | −1.3% |
+| SNEB Type 251（幻影 F1，11.2 km） | 10839 m | 11198 m | −3.2% |
+| S-5M（Su-25，7.3 km） | 7205 m | 7268 m | −0.9% |
 
-- 运行中：开始后内存会从 ~16 MB 涨到 **约 34 MB 专用内存 / 88 MB 工作集** 后稳定（雷达 + 数百目标 + 10 Hz 刷新）。
-- 停止后：会做一次压缩 GC，专用内存回落到 ~16 MB（4.3.10 起）。
+## 内存
+
+- 运行中：开始后内存从 ~16 MB 涨到 **约 34 MB 专用内存 / 88 MB 工作集** 后稳定；
+- 停止后：做一次压缩 GC，专用内存回落到 ~16 MB（4.3.10 起）；
 - 体检日志：运行中每 5 分钟往 `logs\app.log` 写一行
-  `[mem] priv=33.7MB ws=88.1MB heap=0.7MB dict=47/0 gdi=88 hnd=442 thr=7`，
-  长时间挂机后看这几项就能区分托管堆 / 原生 / 字典 / 句柄哪一类在涨。
-- 已修：雷达每条文字都 `new StringFormat(StringFormat.GenericTypographic)` 导致每帧漏一个 GDI+ 原生对象。
-### CCIP 导出脚本与 Tacview/预警共存
+  `[mem] priv=33.7MB ws=88.1MB heap=0.7MB dict=47/0 gdi=88 hnd=442 thr=7`。
 
-`MilSightExport.lua` 在 4.3.10 起会**串联**已有的 `LuaExportStart/AfterNextFrame/Stop`（Tacview、AWCSMARK 都在这个链上），
-并且带重复加载守卫；安装器还会把 `Export.lua` 里重复的挂载行去重。所以：
-- 不再需要关心它放在 `Export.lua` 的哪一行；
-- 手工装脚本时也**必须**做同样的串联，否则放最后的脚本会顶掉前面所有导出。
-### 叠加层性能（4.3.10）
+## 已知限制
 
-- 准星叠加层从「整块 DCS 客户区的色键窗口」改成 **340×110 的小窗口 + UpdateLayeredWindow 逐像素 alpha**；
-- 只在准星移动 / 文字变化时更新，单次约 1 ms；
-- `开始` 时会把前台焦点还给 DCS（DCS 在后台会把帧率压到 30 fps）；
-- 建议 DCS 用「无边框窗口」，不要独占全屏；不要勾主窗口的「置顶」。
-### 延迟补偿（4.3.10）
+- 设置对话框「基本」页第一次需要点一次「确认」，之后才能开始任务（沿用 Python 版行为）。
+- 控件外观是自绘近似：QSS 的圆角/渐变无法逐像素复刻。
+- 雷达文字用 Consolas（中文回落 Microsoft YaHei），与 Qt 默认字族字宽略有差异。
+- 命中阈值 14px 是渲染层常量，150% 缩放下等效约 9 逻辑像素。
+- 独占全屏下准星叠加层不可见（置顶透明窗被游戏覆盖）。
+- `.verify` 里 `DrawToBitmap` 不渲染重叠的杰哥浮层（测试工具限制，真实窗口正常）。
 
-- 导出状态帧 **30 Hz → 60 Hz**（`MilSightExport.lua` 的 `STATE_HZ = 60`，跟 DCS 帧率上限）；
-- 解算定时器 **33 ms → 16 ms**；
-- 解算前按帧龄外推：`pos += vel × AgeSeconds`、机载相机同样平移，姿态/速度不变，最多外推 250 ms。
-- 端到端延迟从 35~70 ms 降到约 10~25 ms；**注意**这只消除「滞后」，不消除风/阻力带来的与飞行时间相关的固定偏差。
-### 弹道模型（4.3.10，DCS 同款）
+## 文档
 
-- **大气**：导出脚本每秒发一帧 `ATM`（QNH 来自 `LoGetBasicAtmospherePressure`，温度优先 `Weather.getTemperatureAndPressureAtPoint`，缺失时用 Mach/TAS 反推）；
-  解算用 DCS 公式 `ρ = p·0.034/(9.8·T)`，拿不到任务数据时回退 ISA。
-- **阻力**：`CdA = area · Cx(M)`，`Cx` 用 DCS 的 cx5 Hermite 曲线（`cx_interp`）；
-  `area` 取 DCS 数据库的参考面积（火箭为 0，因此没有阻力项）。
-- **重力/积分**：DCS 积分器同款固定 `g = 9.8`、半隐式欧拉、`dt = 0.01`。
-- **弹药参数**：取自 DCS 弹道数据库（mass/caliber/cd/area/cx），覆盖低阻炸弹、高阻炸弹（开伞延迟/增阻）、火箭（燃料/冲量/燃烧时间）和集束弹。
-- **集束弹**：子弹药按**质心**近似（无散布），状态标为 `estimated`。
-- **验证**：`.verify/Physics` 用 BabyFoxSight 的 DCS 积分器做参考，12 个用例（炸弹/高阻/火箭）通过；
-  允许误差 1.5%（实际差值会打印出来）。
-### 幻影 F1 弹药与发射架（4.3.10）
-
-- 新增弹种：**BLG-66 AC/EG**（集束）、**BAT-120**（伞降高阻）、**BAP-100**（伞 + 助推）、
-  **SNEB-68 Type 251/253/256**（MATRA F1 火箭）。
-- 发射架：移植 BabyFoxSight 的 `nurs_profiles` 全表（60 条 airframe×launcher + 12 个具名吊舱 + 6 个 F-18 吊舱），
-  火箭投放按 `管口位置 + 俯仰 + 出管时间` 计算。
-- 集束：BLG-66 按 DCS 时序（1.16 s 起抛、19 批 ×8、子弹药 0.4 m 伞、永不切伞）建模，
-  按你的要求只算**首颗子弹药**的落点（不做 151 颗散布）。
-- 引信：只使用 DCS 给定的预设（BLG-66 固定时序、BAT-120/BAP-100 固定开伞），**不提供自由输入**。
-- 注意：`weapon_installations` 的火箭吊舱几何已导出（406 个站位，3.8 MB），但尚未接入计算；
-  当前用 `nurs_profiles` 的俯仰/管口/出管时间，MATRA F1 俯仰为 0°。
-### 武器库与引信（4.3.10）
-
-- 武器库扩充到 **188 种**：DCS 弹道库里的全部炸弹/火箭弹（含集束、高阻、火箭），每项带
-  `display`（游戏显示名）、`short`（下拉短名）、`category`（炸弹/集束/火箭/机炮）。
-- 武器下拉框**可输入搜索**（AutoComplete），显示为「短名（类别·状态）」。
-- 集束弹引信：
-  - **BLG-66 AC/EG**：DCS 写死时序（1.16 s 起抛），只读提示，不允许改；
-  - 其它集束弹：可在相机分组里选 **时间（秒）** 或 **高度（米）** 开舱，默认取 DCS 的布撒延时。
-- 集束仍按你的要求只算**首颗子弹药**；状态统一标 `estimated`。
+- 操作手册：[../操作说明-v4.10.html](../操作说明-v4.10.html)
+- 杰哥安装：[../tools/jester/INSTALL.md](../tools/jester/INSTALL.md)
+- 总览：[../readme.md](../readme.md)
