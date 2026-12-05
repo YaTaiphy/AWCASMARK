@@ -193,8 +193,114 @@ def main() -> int:
     if skipped:
         print("guns skipped (no installation/shell):", ", ".join(skipped[:20]))
 
-    print("weapons=%d  area←口径=%d  fixed_dispenser=%d  cluster=%d  guns=%d  unmatched=%d"
-          % (len(weapons), area_fixed, dispenser, cluster_fixed, gun_count, len(unmatched)))
+    # ---- 游戏原始 fm/engine 覆盖 -------------------------------------------
+    # 数据来源：DCS 自身 Lua 接口 predefined_fm()/predefined_engine() 的运行时导出
+    # （Hooks\weapdump_hook.lua -> %LOCALAPPDATA%\AWACSMARK\weapdump.txt，2026-12-05）。
+    # 这些是游戏内部数值，不是拟合结果；BF 的 ballistics_db 里部分火箭质量/口径抄错了
+    # （S-5M 2.87 vs 游戏 4.43、SNEB 4.31 vs 5.05 等），是 CCRP 包线虚高的根因。
+    GAME_FM = {
+        "S5": dict(
+            mass=4.4303515, caliber=0.057,
+            cx0=[0.55, 0.55, 0.55, 0.55, 0.584, 0.95, 1.06, 1.0, 0.93,
+                 0.86, 0.81, 0.77, 0.74, 0.71, 0.68, 0.65],
+            cx=[1, 1.2668931, 0.67, 0.4521834, 2.08],
+            ma=0.131698, mw=1.4351299, char_len=1.081, inertia=0.4313938,
+            fuel_mass=1.13, impulse=185, work_time=0.78,
+        ),
+        "SNEB68": dict(
+            mass=5.05, caliber=0.068,
+            cx0=None,
+            cx=[0.4, 0.89, 0.78, 0.22, 1.83],
+            ma=0.23322, mw=2.177036, char_len=0.911, inertia=0.34925842083333,
+            fuel_mass=1.485, impulse=230, work_time=0.8,
+        ),
+        "Hydra70": dict(
+            mass=9.11, caliber=0.07,
+            cx0=None,
+            cx=[1, 1.5, 0.68, 0.7, 1.75],
+            ma=0.23322, mw=2.177036, char_len=1.339, inertia=1.724,
+            fuel_mass=3.175, impulse=210, work_time=1.1,
+        ),
+        "FFAR_Mk4": dict(
+            mass=4.0, caliber=0.07,
+            cx0=None,
+            cx=[0.4, 0.89, 0.78, 0.22, 1.83],
+            ma=0.23322, mw=2.177036, char_len=1.3, inertia=1.724,
+            fuel_mass=2.7, impulse=200, work_time=1.62,
+        ),
+        "Zuni_WAFAR": dict(
+            mass=57.8, caliber=0.13,
+            cx0=None,
+            cx=[1, 1.5, 0.68, 0.7, 1.75],
+            ma=0.50851, mw=3.28844, char_len=2.4, inertia=27.744,
+            fuel_mass=24.5, impulse=210, work_time=1.4,
+        ),
+        "S13": dict(
+            mass=69.0, caliber=0.122,
+            cx0=None,
+            cx=[1, 0.889005, 0.67, 0.3173064, 2.08],
+            ma=0.50851, mw=3.28844, char_len=2.643, inertia=39.00209,
+            fuel_mass=19.4897, impulse=180, work_time=2.1,
+            impulse_factor=7.5,
+        ),
+        "S25": dict(
+            mass=409.99637, caliber=0.34,
+            cx0=None,
+            cx=[1, 0.8459661, 0.67, 0.3019448, 2.08],
+            ma=0.192352, mw=2.521688, char_len=3.56, inertia=433.01467,
+            fuel_mass=90.0, impulse=205, work_time=2.35,
+        ),
+        "ARF8M3": dict(
+            mass=3.8, caliber=0.05,
+            cx0=None,
+            cx=[1, 0.889005, 0.67, 0.3173064, 2.08],
+            ma=0.131698, mw=1.4351299, char_len=0.927, inertia=0.3913938,
+            fuel_mass=1.1, impulse=180, work_time=1.15,
+        ),
+    }
+
+    KEY_FM = {
+        "S-5": "S5", "S-5KO": "S5", "S-5M - unguided rocket 57mm": "S5",
+        "SNEB-68": "SNEB68", "SNEB Type 251 F1B HE": "SNEB68", "SNEB Type 253 F1B HEAT": "SNEB68",
+        "SNEB Type 256 F1B HE/Frag": "SNEB68", "SNEB Type 259E F1B IL": "SNEB68",
+        "SNEB Type 259E H1 IL": "SNEB68",
+        "M151": "Hydra70", "Hydra 70 M151": "Hydra70", "M156": "Hydra70", "M229": "Hydra70",
+        "M257": "Hydra70", "M259": "Hydra70", "M274": "Hydra70", "Mk 1": "Hydra70",
+        "Mk 5": "Hydra70", "Mk 61": "Hydra70", "WTU-1/B": "Hydra70",
+        "Mk 4 FFAR": "FFAR_Mk4", "Zuni Mk24": "Zuni_WAFAR", "S-13OF": "S13",
+        "S-25": "S25", "S-25-OFM": "S25", "ARF-8": "ARF8M3",
+    }
+
+    game_fm_filled = 0
+    for key, fm_name in KEY_FM.items():
+        entry = weapons.get(key)
+        src = GAME_FM.get(fm_name)
+        if not entry or src is None:
+            continue
+        entry["mass"] = src["mass"]
+        entry["caliber"] = src["caliber"]
+        entry["area"] = round(math.pi / 4.0 * src["caliber"] ** 2, 8)
+        entry["cx"] = list(src["cx"])
+        if src.get("cx0"):
+            entry["cx0"] = list(src["cx0"])
+        else:
+            entry.pop("cx0", None)
+        entry["ma"] = src["ma"]
+        entry["mw"] = src["mw"]
+        entry["char_len"] = src["char_len"]
+        entry["inertia"] = src["inertia"]
+        entry["rocket_fuel_mass"] = src["fuel_mass"]
+        entry["rocket_impulse"] = src["impulse"]
+        entry["rocket_work_time"] = src["work_time"]
+        if src.get("impulse_factor"):
+            entry["rocket_impulse_factor"] = src["impulse_factor"]
+        else:
+            entry.pop("rocket_impulse_factor", None)
+        entry["source"] = "dcs_predefined_fm"
+        game_fm_filled += 1
+
+    print("weapons=%d  area←口径=%d  fixed_dispenser=%d  cluster=%d  guns=%d  unmatched=%d  game_fm=%d"
+          % (len(weapons), area_fixed, dispenser, cluster_fixed, gun_count, len(unmatched), game_fm_filled))
     if unmatched:
         print("unmatched (kept as-is):", ", ".join(unmatched[:40]))
 

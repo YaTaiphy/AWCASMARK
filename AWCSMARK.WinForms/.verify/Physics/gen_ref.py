@@ -52,6 +52,7 @@ def make_bomb(key):
     w = find_weapon(key)
     kwargs = dict(
         cx=list(w["cx"]),
+        cx0=list(w.get("cx0") or []),
         cx_factor=float(w.get("chute_cx_factor", 0.0) or 0.0),
         open_delay=float(w.get("chute_open_delay", 0.0) or 0.0),
         chute_cut_time=float(w.get("chute_cut_time", -1.0) or -1.0),
