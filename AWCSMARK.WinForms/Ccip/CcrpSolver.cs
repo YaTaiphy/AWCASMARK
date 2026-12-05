@@ -100,9 +100,17 @@ public sealed class CcrpSolution
 
     public double LeadS;
 
+    /// <summary>当前朝向与目标方位的偏差（度，正 = 目标在右）。</summary>
+    public double HeadingErrorDeg;
+
+    /// <summary>投放质量 0~100（按落点误差占窗口的比例）。</summary>
+    public double QualityPct;
+    /// <summary>还能保持“可释放”的大致秒数（越接近窗口边缘越小）。</summary>
+    public double WindowS;
+
     /// <summary>当前俯仰（按 reference 取机头或速度矢量），度。</summary>
     public double CurrentPitchDeg;
-    /// <summary>0.1° 级对准。</summary>
+    /// <summary>0.1° 级对准（俯仰 + 朝向）。</summary>
     public bool Aligned;
     /// <summary>12 m / 10 m 可释放窗。</summary>
     public bool CanRelease;
@@ -127,8 +135,8 @@ public static class CcrpSolver
     private const double PitchHi = 60.0;
     private const double DegToRad = Math.PI / 180.0;
 
-    private const double FireAlongM = 12.0;
-    private const double FireCrossM = 10.0;
+    private const double FireAlongM = 15.0;
+    private const double FireCrossM = 12.0;
     private const double AlignTolDeg = 0.1;
     private const double MaxLeadS = 10.0;
 
@@ -256,9 +264,23 @@ public static class CcrpSolver
             solution.MissCrossM = cross;
             solution.Tof = tof;
             solution.SlopeMPerDeg = input.Table?.SlopeAt(pitchDeg) ?? 0.0;
+
+            // 可释放窗：落点误差（沿/横）在窗口内。给一点余量，人手才按得住。
             solution.CanRelease = Math.Abs(along) <= FireAlongM && Math.Abs(cross) <= FireCrossM;
-            double crossAng = Math.Abs(Math.Atan2(cross, Math.Max(range, 1.0))) / DegToRad;
-            solution.Aligned = Math.Abs(solution.CurrentPitchDeg - pitchDeg) < AlignTolDeg && crossAng < AlignTolDeg;
+            double qAlong = 1.0 - Math.Abs(along) / FireAlongM;
+            double qCross = 1.0 - Math.Abs(cross) / FireCrossM;
+            solution.QualityPct = Math.Clamp(Math.Min(qAlong, qCross) * 100.0, 0.0, 100.0);
+
+            double closure = (dx * state.Vel.X + dz * state.Vel.Z) / Math.Max(range, 1e-6);
+            solution.WindowS = solution.CanRelease
+                ? Math.Max(0.0, (FireAlongM - Math.Abs(along)) / Math.Max(5.0, Math.Abs(closure)))
+                : 0.0;
+
+            // LOCK：俯仰与朝向都进 0.1°（这是“完美对准”，不是投放条件）
+            double headingErr = WrapRad(baseHeading - aimHeading) / DegToRad;
+            solution.HeadingErrorDeg = headingErr;
+            solution.Aligned = Math.Abs(solution.CurrentPitchDeg - pitchDeg) < AlignTolDeg
+                               && Math.Abs(headingErr) < AlignTolDeg;
         }
         else
         {
@@ -462,6 +484,13 @@ public static class CcrpSolver
             pitchDeg = p; missX = ex; missZ = ez; return true;
         }
         return false;
+    }
+
+    private static double WrapRad(double v)
+    {
+        while (v > Math.PI) v -= 2.0 * Math.PI;
+        while (v < -Math.PI) v += 2.0 * Math.PI;
+        return v;
     }
 
     /// <summary>按给定俯仰/航向模拟一次，返回命中点。</summary>

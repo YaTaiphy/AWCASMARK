@@ -138,6 +138,7 @@ public sealed class CcipRuntime : IDisposable
     private string _optimalKey = "";
     private bool _wantOptimal;
     private long _ccrpLogAt;
+    private bool _releaseLatch;
     private TossWindow _tossWindow;
     private string _tossWindowKey = "";
     private DateTime _tossWindowAt = DateTime.MinValue;
@@ -817,10 +818,12 @@ public sealed class CcipRuntime : IDisposable
         if (sol.OptimalRangeM > 0.0) _wantOptimal = false;
 
         double curPitch = CurrentReferencePitch(solveState);
-        double crossAng = double.IsFinite(currentRange) && currentRange > 1.0
-            ? Math.Abs(Math.Atan2(sol.MissCrossM, currentRange)) / CcrpDegToRad
-            : 999.0;
-        bool aligned = sol.Valid && !stale && Math.Abs(curPitch - desiredPitch) < 0.1 && crossAng < 0.1;
+        bool aligned = sol.Valid && !stale && Math.Abs(curPitch - desiredPitch) < 0.1 && Math.Abs(sol.HeadingErrorDeg) < 0.1;
+
+        // 投放射击窗加迟滞：进窗就锁住，质量掉到 40% 以下才松手，
+        // 避免 25 Hz 更新下“闪一下又灭”。
+        if (sol.Valid && !stale && sol.CanRelease) _releaseLatch = true;
+        else if (!sol.Valid || stale || sol.QualityPct < 40.0) _releaseLatch = false;
 
         // 长时间无解时把关键数字写进日志（2 s 一条），方便现场定位
         if (!sol.Valid && !sol.Preview && Environment.TickCount64 - _ccrpLogAt > 2000)
@@ -839,11 +842,14 @@ public sealed class CcipRuntime : IDisposable
             Valid = sol.Valid && !stale,
             Preview = sol.Preview,
             Aligned = aligned,
-            CanRelease = sol.CanRelease && !stale,
+            CanRelease = _releaseLatch,
             Reason = stale ? "超出局部修正范围，等待精确解" : (sol.Valid ? "" : sol.Reason),
             Reference = _config.CcrpReference,
             PitchDeg = desiredPitch,
             CurrentPitchDeg = curPitch,
+            HeadingErrorDeg = sol.HeadingErrorDeg,
+            QualityPct = sol.QualityPct,
+            WindowS = sol.WindowS,
             CrossTrackM = sol.CrossTrackM,
             RangeM = double.IsFinite(currentRange) ? currentRange : sol.RangeM,
             EnvLoM = sol.EnvLoM,

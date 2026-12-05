@@ -129,6 +129,13 @@ public sealed class CcrpStatus
     public double LeadS;
     public double Tof;
 
+    /// <summary>朝向与目标方位的偏差（度）。</summary>
+    public double HeadingErrorDeg;
+    /// <summary>投放质量 0~100。</summary>
+    public double QualityPct;
+    /// <summary>还能保持可释放的大致秒数。</summary>
+    public double WindowS;
+
     /// <summary>目标海拔 / 本机海拔（诊断用：目标在头顶上方时会一直无解）。</summary>
     public double TargetAltM;
     public double OwnAltM;

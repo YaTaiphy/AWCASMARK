@@ -850,16 +850,18 @@ public sealed class CcipPage : Control
         else
         {
             _tossLine1.Text = string.Format(CultureInfo.InvariantCulture,
-                "所需俯仰 {0:+0.0;-0.0;0.0}°   横向 {1:+0;-0;0} m   距离 {2:F0} m",
-                c.PitchDeg, c.CrossTrackM, c.RangeM);
+                "所需俯仰 {0:+0.0;-0.0;0.0}°   航向 {1:+0.0;-0.0;0.0}°   距离 {2:F0} m",
+                c.PitchDeg, c.HeadingErrorDeg, c.RangeM);
         }
 
         if (c.Valid && !c.Preview)
         {
-            string tag = c.CanRelease ? "投放！" : (c.Aligned ? "LOCK" : "");
+            string tag = c.CanRelease
+                ? string.Format(CultureInfo.InvariantCulture, "投放！ 窗口≈{0:F1}s", c.WindowS)
+                : (c.Aligned ? "LOCK" : "");
             _tossLine2.Text = string.Format(CultureInfo.InvariantCulture,
-                "当前 {0:+0.0;-0.0;0.0}°   包线 {1:F0}–{2:F0} m   {3}",
-                c.CurrentPitchDeg, c.EnvLoM, c.EnvHiM, tag);
+                "当前 {0:+0.0;-0.0;0.0}°   质量 {1:F0}%   包线 {2:F0}–{3:F0} m   {4}",
+                c.CurrentPitchDeg, c.QualityPct, c.EnvLoM, c.EnvHiM, tag);
             _tossLine2.ForeColor = c.CanRelease ? Theme.AccentGreen : Theme.TextColor;
         }
         else
