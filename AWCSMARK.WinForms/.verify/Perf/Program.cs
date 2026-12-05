@@ -106,7 +106,7 @@ internal static class Program
         var cases = new (string Key, Vec3 Pos, Vec3 Vel, double ActualM)[]
         {
             ("S-8KOM", new Vec3(-209877.3, 2621.4, 523345.8), new Vec3(172.3, 55.9, -90.4), 10500.0),
-            ("SNEB-68", new Vec3(-207078.5, 1403.7, 521899.7), new Vec3(186.3, 62.9, -97.7), 11198.0),
+            ("SNEB Type 251 F1B HE", new Vec3(-207078.5, 1403.7, 521899.7), new Vec3(186.3, 62.9, -97.7), 11198.0),
             ("S-5M - unguided rocket 57mm", new Vec3(-205154.7, 1912.1, 520884.6), new Vec3(178.2, 65.0, -95.0), 7268.0),
         };
 

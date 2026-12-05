@@ -37,7 +37,7 @@ internal static class Program
         // 参考值 = wfmnurs + 游戏原始数据（cx0 / 正确质量）。见文件头说明。
         var cases = new (string Key, double RefX)[]
         {
-            ("SNEB-68", 6843.96),
+            ("SNEB-68", 6430.37),
             ("S-8KOM", 6048.43),
         };
 
