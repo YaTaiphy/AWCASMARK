@@ -227,6 +227,9 @@ public static class CcrpSolver
         double crossTrack = -dx * Math.Sin(baseHeading) + dz * Math.Cos(baseHeading);
         solution.CrossTrackM = crossTrack;
 
+        // 偏航误差与当前俯仰先算好：无解/预引导时状态行也要显示，否则会一直停在 0°
+        solution.HeadingErrorDeg = WrapRad(baseHeading - aimHeading) / DegToRad;
+
         if (input.Table != null && input.Table.IsValid)
         {
             solution.EnvLoM = input.Table.EnvLoM;
@@ -280,10 +283,8 @@ public static class CcrpSolver
             solution.EnvEntryS = 0.0;
 
             // LOCK：俯仰与朝向都进 0.1°（这是“完美对准”，不是投放条件）
-            double headingErr = WrapRad(baseHeading - aimHeading) / DegToRad;
-            solution.HeadingErrorDeg = headingErr;
             solution.Aligned = Math.Abs(solution.CurrentPitchDeg - pitchDeg) < AlignTolDeg
-                               && Math.Abs(headingErr) < AlignTolDeg;
+                               && Math.Abs(solution.HeadingErrorDeg) < AlignTolDeg;
         }
         else
         {
@@ -301,6 +302,8 @@ public static class CcrpSolver
                 {
                     preview.Preview = true;
                     preview.LeadS = lead;
+                    preview.HeadingErrorDeg = solution.HeadingErrorDeg;
+                    preview.CurrentPitchDeg = solution.CurrentPitchDeg;
                     preview.Reason = string.Format(CultureInfo.InvariantCulture, "提前引导 {0:F1} s，尚不可释放", lead);
                     FillOptimal(input, preview);
                     return preview;

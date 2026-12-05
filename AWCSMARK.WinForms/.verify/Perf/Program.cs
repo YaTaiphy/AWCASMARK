@@ -68,6 +68,31 @@ internal static class Program
         }
         Console.WriteLine(FormattableString.Invariant($"valid {ok}/{total} ({100.0 * ok / total:F1}%)"));
         if (firstFail.Length > 0) Console.WriteLine("first fail: " + firstFail);
+
+        // 偏航误差：目标偏出机头时必须非 0（老 bug：只在“有解”分支里赋值，
+        // 无解/预引导时状态行永远是 0.0°）
+        {
+            var st = new AircraftState
+            {
+                Pos = new Vec3(0.0, 1500.0, 0.0),
+                Vel = new Vec3(250.0, 0.0, 0.0),
+                Fwd = new Vec3(1.0, 0.0, 0.0),
+                Up = new Vec3(0.0, 1.0, 0.0),
+                Right = new Vec3(0.0, 0.0, 1.0),
+                Agl = 1500.0, Msl = 1500.0, Ground = 0.0, T = 0.0,
+            };
+            var inp = new CcrpInput
+            {
+                State = st, Weapon = w,
+                TargetX = 4000.0, TargetZ = 3000.0, TargetAlt = 0.0,
+                Reference = "nose",
+            };
+            inp.Table = CcrpSolver.BuildTable(inp, 0.0);
+            CcrpSolution s2 = CcrpSolver.Solve(inp);
+            bool headingOk = Math.Abs(s2.HeadingErrorDeg + 36.9) <= 1.0;
+            Console.WriteLine(FormattableString.Invariant(
+                $"  heading: valid={s2.Valid} yaw={s2.HeadingErrorDeg:F1}° (expect ≈ -36.9°) {(headingOk ? "OK" : "FAIL")}"));
+        }
     }
 
     /// <summary>
