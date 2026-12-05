@@ -136,9 +136,14 @@ public sealed class CcipRuntime : IDisposable
     private CcrpStatus _ccrpStatus;
     private double _ccrpSeed = double.NaN;
     private string _optimalKey = "";
+    private string _seedKey = "";
     private bool _wantOptimal;
     private long _ccrpLogAt;
     private bool _releaseLatch;
+    /// <summary>上一份有效解（短暂无解时保持显示，避免菱形跳到视线角）。</summary>
+    private CcrpSolution _lastValidSolution;
+    private long _lastValidAt;
+    private double? _lastSolPitch;
     private TossWindow _tossWindow;
     private string _tossWindowKey = "";
     private DateTime _tossWindowAt = DateTime.MinValue;
@@ -770,14 +775,20 @@ public sealed class CcipRuntime : IDisposable
             currentRange = Math.Sqrt(ddx * ddx + ddz * ddz);
         }
 
-        // 目标/武器/高度变了 → 重算一次「最优上抛角」
-        string key = (_weapon?.Key ?? "") + "|" + Math.Round(targetX / 10.0) + "|" + Math.Round(targetZ / 10.0)
-                     + "|" + Math.Round((solveState.Msl ?? solveState.Pos.Y) / 100.0);
-        if (key != _optimalKey)
+        // 目标/武器/高度变了 → 重算一次「最优上抛角」。
+        // 注意：**只有目标或武器变化才清种子**；高度变化每次爬升都会触发，
+        // 清种子会让逆解改用表种子，可能跳到另一支解上（菱形瞬移）。
+        string targetKey = (_weapon?.Key ?? "") + "|" + Math.Round(targetX / 10.0) + "|" + Math.Round(targetZ / 10.0);
+        string optimalKey = targetKey + "|" + Math.Round((solveState.Msl ?? solveState.Pos.Y) / 100.0);
+        if (targetKey != _seedKey)
         {
-            _optimalKey = key;
-            _wantOptimal = true;
+            _seedKey = targetKey;
             _ccrpSeed = double.NaN;
+        }
+        if (optimalKey != _optimalKey)
+        {
+            _optimalKey = optimalKey;
+            _wantOptimal = true;
         }
 
         if (_ccrpWorker != null && hasTarget)
@@ -816,6 +827,30 @@ public sealed class CcipRuntime : IDisposable
         }
         if (sol.Valid) _ccrpSeed = sol.PitchDeg;
         if (sol.OptimalRangeM > 0.0) _wantOptimal = false;
+
+        // 俯仰跳变诊断：>10° 视为可疑（分支切换/种子失效），记一条方便排查
+        if (sol.Valid && _lastSolPitch.HasValue && Math.Abs(sol.PitchDeg - _lastSolPitch.Value) > 10.0 &&
+            Environment.TickCount64 - _ccrpLogAt > 1000)
+        {
+            _ccrpLogAt = Environment.TickCount64;
+            Log.Info(string.Format(CultureInfo.InvariantCulture,
+                "CCRP 俯仰跳变 {0:F1}° → {1:F1}°（距离 {2:F0} m，包线 {3:F0}-{4:F0} m）",
+                _lastSolPitch.Value, sol.PitchDeg, currentRange, sol.EnvLoM, sol.EnvHiM));
+        }
+        if (sol.Valid) _lastSolPitch = sol.PitchDeg;
+
+        // 短暂无解（爬升/机动导致某次解算没收敛）沿用上一份有效解 0.5 s，
+        // 避免菱形在“有效解 ↔ 视线角”之间来回瞬移。
+        if (sol.Valid)
+        {
+            _lastValidSolution = sol;
+            _lastValidAt = Environment.TickCount64;
+        }
+        else if (!sol.Preview && _lastValidSolution != null &&
+                 Environment.TickCount64 - _lastValidAt <= 500)
+        {
+            sol = _lastValidSolution;
+        }
 
         double curPitch = CurrentReferencePitch(solveState);
         bool aligned = sol.Valid && !stale && Math.Abs(curPitch - desiredPitch) < 0.1 && Math.Abs(sol.HeadingErrorDeg) < 0.1;

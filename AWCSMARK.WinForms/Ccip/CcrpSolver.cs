@@ -284,6 +284,11 @@ public static class CcrpSolver
         }
         else
         {
+            // 无解时把“视线角”当作引导角：虚线菱形指向目标，而不是指向水平线
+            // （之前 PitchDeg 保持 0，看起来像菱形先卡在地平线上、有解后突然跳上去）。
+            solution.PitchDeg = losPitch;
+            solution.AimHeadingDeg = aimHeading / DegToRad;
+
             double envHi = solution.EnvHiM;
             double closing = (dx * state.Vel.X + dz * state.Vel.Z) / Math.Max(range, 1e-6);
             if (envHi > 1.0 && range > envHi && closing > 1.0)
