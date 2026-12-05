@@ -18,7 +18,56 @@ internal static class Program
         WeaponDb.Load(@"F:\AWCSMARK\AWCSMARK.WinForms\Ccip\weapons.json");
         if (args.Length > 0 && args[0] == "cluster") { ClusterCheck(); return; }
         if (args.Length > 0 && args[0] == "airburst") { AirburstCheck(); return; }
+        if (args.Length > 0 && args[0] == "ccrp") { CcrpCheck(); return; }
         Perf();
+    }
+
+    /// <summary>CCRP 逆解自检：残差（用解出的俯仰重新正向积分）必须 ≤5 m。</summary>
+    private static void CcrpCheck()
+    {
+        Weapon w = WeaponDb.Find("MK-82");
+
+        foreach (double rangeKm in new[] { 2.0, 3.0, 4.0, 5.0, 6.0 })
+        {
+            var state = new AircraftState
+            {
+                Pos = new Vec3(0.0, 1500.0, 0.0),
+                Vel = new Vec3(250.0, 0.0, 0.0),
+                Fwd = new Vec3(1.0, 0.0, 0.0),
+                Up = new Vec3(0.0, 1.0, 0.0),
+                Right = new Vec3(0.0, 0.0, 1.0),
+                Agl = 1500.0, Msl = 1500.0, Ground = 0.0, T = 0.0,
+            };
+            var input = new CcrpInput
+            {
+                State = state,
+                Weapon = w,
+                TargetX = rangeKm * 1000.0,
+                TargetZ = 0.0,
+                TargetAlt = 0.0,
+                Reference = "vel",
+                WantOptimal = true,
+            };
+            input.Table = CcrpSolver.BuildTable(input, 0.0);
+            long t0 = Environment.TickCount64;
+            CcrpSolution sol = CcrpSolver.Solve(input);
+            long ms = Environment.TickCount64 - t0;
+
+            // 用解出的俯仰再正向积一次，量真实残差
+            double residual = double.NaN;
+            if (sol.Valid)
+            {
+                double p = sol.PitchDeg * Math.PI / 180.0;
+                Vec3 dir = new Vec3(Math.Cos(p), Math.Sin(p), 0.0);
+                Impact hit = CcipBallistics.Simulate(state.Pos, dir * 250.0, w,
+                    ground: null, flatGround: 0.0, thrustDir: dir, dt: 0.01, maxTime: 120.0,
+                    wind: null, atmosphere: null, fuze: null, windAt: null);
+                residual = Math.Sqrt(Math.Pow(hit.Pos.X - input.TargetX, 2) + Math.Pow(hit.Pos.Z - input.TargetZ, 2));
+            }
+
+            Console.WriteLine(FormattableString.Invariant(
+                $"  {rangeKm,4:F1} km  pitch={sol.PitchDeg,7:F2}  valid={sol.Valid}  residual={residual,6:F1} m  env={sol.EnvLoM:F0}-{sol.EnvHiM:F0}  slope={sol.SlopeMPerDeg,7:F1}  opt={sol.OptimalPitchDeg,5:F1}°/{sol.OptimalRangeM / 1000.0,5:F2}km  {ms}ms"));
+        }
     }
 
     /// <summary>集束弹落点：与 BabyFoxSight simulate_cluster（零风）对照。</summary>

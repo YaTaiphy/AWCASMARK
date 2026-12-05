@@ -47,6 +47,13 @@ public sealed class CcipPage : Control
     private readonly TextBox _pullBox;
     private readonly TextBox _leadBox;
     private readonly Label _tossHint;
+    // ---- CCRP 控件（抛投模式的引导）----
+    private readonly ComboBox _refCombo;
+    private readonly Button _pickButton;
+    private readonly Label _pickLabel;
+    private readonly Label _optimalLabel;
+    private readonly Button _fillOptimalButton;
+    private CcrpStatus _lastCcrp;
     private readonly GroupBox _windGroup;
     private readonly TextBox _windFrom;
     private readonly TextBox _windSurface;
@@ -169,30 +176,45 @@ public sealed class CcipPage : Control
         _targetGroup.Controls.Add(offsetUnit);
         _targetGroup.Controls.Add(_useHereButton);
 
-        // ---- 抛投参数 ----
-        _tossGroup = Theme.MakeGroupBox("抛投", 74);
-        Label angleLabel = Theme.MakeLabel("上抛角", Theme.CaptionColor, 8.5f);
+        // ---- CCRP（抛投）----
+        _tossGroup = Theme.MakeGroupBox("CCRP（抛投）", 110);
+        Label angleLabel = Theme.MakeLabel("参考上抛角", Theme.CaptionColor, 8.5f);
         _angleBox = MakeNumBox("30");
         Label angleUnit = Theme.MakeLabel("°", Theme.CaptionColor, 8.5f);
-        Label pullLabel = Theme.MakeLabel("拉起高度", Theme.CaptionColor, 8.5f);
+        Label refLabel = Theme.MakeLabel("基准", Theme.CaptionColor, 8.5f);
+
+        _refCombo = Theme.MakeComboBox(96);
+        _refCombo.DropDownStyle = ComboBoxStyle.DropDownList;
+        _refCombo.Items.AddRange(new object[] { "机头", "速度矢量" });
+        _refCombo.SelectedIndex = string.Equals(_config.CcrpReference, "vel", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+        _refCombo.SelectedIndexChanged += (_, _) =>
+        {
+            _config.CcrpReference = _refCombo.SelectedIndex == 1 ? "vel" : "nose";
+            try { _config.SaveToDisk(); } catch (Exception) { }
+        };
+
+        _pickButton = Theme.MakeButton("地图取点", 110);
+        _pickButton.Click += (_, _) => TogglePickTarget();
+        _pickLabel = Theme.MakeLabel("F10 里把目标拖到屏幕中心，再点一次取样", Theme.CaptionColor, 8.25f);
+
+        _optimalLabel = Theme.MakeLabel("最优角 — / 最大射程 —", Theme.CaptionColor, 8.5f);
+        _fillOptimalButton = Theme.MakeButton("填入", 64);
+        _fillOptimalButton.Click += (_, _) => FillOptimalAngle();
+
+        // 退役的控件：保留字段（ReadToss 仍会读），但不挂到界面上
         _pullBox = MakeNumBox("");
-        Label pullUnit = Theme.MakeLabel("m", Theme.CaptionColor, 8.5f);
-        Label leadLabel = Theme.MakeLabel("提前量", Theme.CaptionColor, 8.5f);
         _leadBox = MakeNumBox("0.0");
-        Label leadUnit = Theme.MakeLabel("s", Theme.CaptionColor, 8.5f);
-        _tossHint = Theme.MakeLabel("拉起高度留空=当前高度；提前量=你习惯按下的时间",
-            Theme.CaptionColor, 8.25f);
+        _tossHint = Theme.MakeLabel("", Theme.CaptionColor, 8.25f);
 
         _tossGroup.Controls.Add(angleLabel);
         _tossGroup.Controls.Add(_angleBox);
         _tossGroup.Controls.Add(angleUnit);
-        _tossGroup.Controls.Add(pullLabel);
-        _tossGroup.Controls.Add(_pullBox);
-        _tossGroup.Controls.Add(pullUnit);
-        _tossGroup.Controls.Add(leadLabel);
-        _tossGroup.Controls.Add(_leadBox);
-        _tossGroup.Controls.Add(leadUnit);
-        _tossGroup.Controls.Add(_tossHint);
+        _tossGroup.Controls.Add(refLabel);
+        _tossGroup.Controls.Add(_refCombo);
+        _tossGroup.Controls.Add(_pickButton);
+        _tossGroup.Controls.Add(_pickLabel);
+        _tossGroup.Controls.Add(_optimalLabel);
+        _tossGroup.Controls.Add(_fillOptimalButton);
 
         // ---- 风 ----
         _windGroup = Theme.MakeGroupBox("风（m/s 手填 · 层间插值）", 74);
@@ -753,7 +775,7 @@ public sealed class CcipPage : Control
 
         if (status.Mode == CcipMode.Toss)
         {
-            ApplyTossStatus(status.Toss);
+            ApplyCcrpStatus(status);
             return;
         }
 
@@ -787,6 +809,102 @@ public sealed class CcipPage : Control
                 "当前 {0:F1}°（{1}，已覆盖手填 {2:F0}）", live, source, CurrentFov)
             : string.Format(CultureInfo.InvariantCulture, "当前 {0:F1}°（{1}）", live, source);
         _fovUnit.ForeColor = authoritative ? Theme.AccentGreen : Theme.CaptionColor;
+    }
+
+    /// <summary>CCRP 状态：所需俯仰 / 横向 / LOCK / 可释放 / 包线 / 最优角。</summary>
+    private void ApplyCcrpStatus(CcipStatus status)
+    {
+        CcrpStatus c = status?.Ccrp;
+        _lastCcrp = c;
+
+        if (c == null)
+        {
+            _tossLine1.Text = "等待 CCRP 解算…";
+            _tossLine2.Text = "";
+            _diagnostic.Text = "";
+            return;
+        }
+
+        if (c.Preview)
+        {
+            _tossLine1.Text = string.Format(CultureInfo.InvariantCulture,
+                "提前引导 {0:F1} s（尚不可释放）", c.LeadS);
+        }
+        else if (!c.Valid)
+        {
+            _tossLine1.Text = string.IsNullOrEmpty(c.Reason) ? "求解中…" : c.Reason;
+        }
+        else
+        {
+            _tossLine1.Text = string.Format(CultureInfo.InvariantCulture,
+                "所需俯仰 {0:+0.0;-0.0;0.0}°   横向 {1:+0;-0;0} m   距离 {2:F0} m",
+                c.PitchDeg, c.CrossTrackM, c.RangeM);
+        }
+
+        if (c.Valid && !c.Preview)
+        {
+            string tag = c.CanRelease ? "投放！" : (c.Aligned ? "LOCK" : "");
+            _tossLine2.Text = string.Format(CultureInfo.InvariantCulture,
+                "当前 {0:+0.0;-0.0;0.0}°   包线 {1:F0}–{2:F0} m   {3}",
+                c.CurrentPitchDeg, c.EnvLoM, c.EnvHiM, tag);
+            _tossLine2.ForeColor = c.CanRelease ? Theme.AccentGreen : Theme.TextColor;
+        }
+        else
+        {
+            _tossLine2.Text = c.Reason ?? "";
+            _tossLine2.ForeColor = Theme.TextColor;
+        }
+
+        _diagnostic.Text = c.Preview ? c.Reason : (c.Valid ? "" : c.Reason);
+        _diagnostic.ForeColor = c.Preview ? Color.FromArgb(0xff, 0xcc, 0x66) : Theme.CaptionColor;
+
+        if (c.OptimalRangeM > 0.0)
+        {
+            _optimalLabel.Text = string.Format(CultureInfo.InvariantCulture,
+                "最优 {0:F1}° / 最大射程 {1:F2} km", c.OptimalPitchDeg, c.OptimalRangeM / 1000.0);
+            _optimalLabel.ForeColor = Theme.AccentGreen;
+        }
+    }
+
+    /// <summary>「地图取点」：第一次点进入取点态（显示屏幕中心准心），第二次点取样。</summary>
+    private void TogglePickTarget()
+    {
+        if (!_runtime.IsPickMode)
+        {
+            _runtime.SetPickMode(true);
+            _pickButton.Text = "取样";
+            _pickLabel.Text = "F10 里把目标拖到屏幕中心，再点「取样」";
+            return;
+        }
+
+        _runtime.SetPickMode(false);
+        _pickButton.Text = "地图取点";
+        if (!_runtime.TryPickTarget(out double x, out double z, out double alt))
+        {
+            _pickLabel.Text = "没取到：DCS 数据过期或不在任务里（暂停时请先恢复）";
+            return;
+        }
+
+        _targetX.Text = x.ToString("F0", CultureInfo.InvariantCulture);
+        _targetZ.Text = z.ToString("F0", CultureInfo.InvariantCulture);
+        _targetAlt.Text = alt.ToString("F0", CultureInfo.InvariantCulture);
+        _config.TossTargetX = x;
+        _config.TossTargetZ = z;
+        _config.TossTargetAltM = alt;
+        try { _config.SaveToDisk(); } catch (Exception) { }
+        _pickLabel.Text = string.Format(CultureInfo.InvariantCulture,
+            "已取点 X {0:F0} Z {1:F0} 海拔 {2:F0} m", x, z, alt);
+    }
+
+    /// <summary>把解算出来的最优上抛角填进输入框（只作参考）。</summary>
+    private void FillOptimalAngle()
+    {
+        if (_lastCcrp == null || !(_lastCcrp.OptimalRangeM > 0.0))
+        {
+            _pickLabel.Text = "还没有最优角：等 CCRP 解算出结果";
+            return;
+        }
+        _angleBox.Text = _lastCcrp.OptimalPitchDeg.ToString("F1", CultureInfo.InvariantCulture);
     }
 
     private void ApplyTossStatus(TossStatus toss)
@@ -1168,23 +1286,21 @@ public sealed class CcipPage : Control
             offsetUnit.SetBounds(S(112), S(48), S(14), S(18));
             _useHereButton.SetBounds(S(140), S(44), S(150), S(24));
 
-            PlaceGroup(_tossGroup, ref y, innerWidth, 74);
+            PlaceGroup(_tossGroup, ref y, innerWidth, 110);
             Label angleLabel = (Label)_tossGroup.Controls[0];
             Label angleUnit = (Label)_tossGroup.Controls[2];
-            Label pullLabel = (Label)_tossGroup.Controls[3];
-            Label pullUnit = (Label)_tossGroup.Controls[5];
-            Label leadLabel = (Label)_tossGroup.Controls[6];
-            Label leadUnit = (Label)_tossGroup.Controls[8];
-            angleLabel.SetBounds(S(10), S(20), S(48), S(18));
-            _angleBox.SetBounds(S(60), S(16), S(50), S(24));
-            angleUnit.SetBounds(S(112), S(20), S(14), S(18));
-            pullLabel.SetBounds(S(132), S(20), S(64), S(18));
-            _pullBox.SetBounds(S(198), S(16), S(70), S(24));
-            pullUnit.SetBounds(S(270), S(20), S(14), S(18));
-            leadLabel.SetBounds(S(10), S(52), S(48), S(18));
-            _leadBox.SetBounds(S(60), S(48), S(50), S(24));
-            leadUnit.SetBounds(S(112), S(52), S(14), S(18));
-            _tossHint.SetBounds(S(132), S(52), Math.Max(S(100), innerWidth - S(142)), S(18));
+            Label refLabel = (Label)_tossGroup.Controls[3];
+            angleLabel.SetBounds(S(10), S(20), S(64), S(18));
+            _angleBox.SetBounds(S(76), S(16), S(50), S(24));
+            angleUnit.SetBounds(S(128), S(20), S(14), S(18));
+            refLabel.SetBounds(S(150), S(20), S(34), S(18));
+            _refCombo.SetBounds(S(186), S(16), S(96), S(24));
+
+            _pickButton.SetBounds(S(10), S(48), S(110), S(24));
+            _pickLabel.SetBounds(S(126), S(51), Math.Max(S(120), innerWidth - S(136)), S(18));
+
+            _optimalLabel.SetBounds(S(10), S(82), Math.Max(S(160), innerWidth - S(90)), S(18));
+            _fillOptimalButton.SetBounds(S(10) + Math.Max(S(160), innerWidth - S(90)) + S(6), S(76), S(64), S(24));
 
             PlaceGroup(_windGroup, ref y, innerWidth, 74);
             Label fromLabel = (Label)_windGroup.Controls[0];

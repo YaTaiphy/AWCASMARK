@@ -196,7 +196,7 @@ local _fov_api = nil
 local _fov_api_checked = false
 local _fov_source = ""
 local _camera_logged = false
-local EMPTY_CAMERA = ",,,,,,,,,,,,,"
+local EMPTY_CAMERA = ",,,,,,,,,,,,,,"
 
 -- DCS builds disagree: some return degrees, some radians, some nothing at all.
 local function normalize_fov(value)
@@ -355,12 +355,21 @@ local function read_camera()
             table.concat(keys, ",")))
     end
 
-    return string.format(",%f,%f,%f,%f,%f,%f,%f,%f,%f,%f,%f,%f,%s",
+    -- 第 14 字段：相机位置处的地形高（F10 取点用：地图里 p 就是地图焦点，
+    -- LoGetAltitude(p.x,p.z) 就是该点地形高；驾驶舱视角时是机下地形，无害）
+    local terrain = nil
+    if type(LoGetAltitude) == "function" then
+        local tok, th = pcall(LoGetAltitude, p.x, p.z)
+        if tok and type(th) == "number" and th == th then terrain = th end
+    end
+
+    return string.format(",%f,%f,%f,%f,%f,%f,%f,%f,%f,%f,%f,%f,%s,%s",
         p.x, p.y, p.z,
         x.x, x.y, x.z,
         y.x, y.y, y.z,
         z.x, z.y, z.z,
-        fov and string.format("%.3f", fov) or "")
+        fov and string.format("%.3f", fov) or "",
+        terrain and string.format("%.1f", terrain) or "")
 end
 
 local function send_state()

@@ -27,6 +27,8 @@ public sealed class AircraftState
     public Vec3? CamUp;
     public Vec3? CamRight;
     public double? CamFov;
+    /// <summary>相机位置处的地形高（MS 帧第 14 字段；老脚本没有 → null）。</summary>
+    public double? CamTerrain;
     public string Aircraft = "";
 
     /// <summary>本地收到该帧的时间（UTC）。</summary>
@@ -257,8 +259,9 @@ public static class CcipProtocol
 
         if (parts.Length >= 37)
         {
-            double?[] cam = new double?[13];
-            for (int i = 0; i < 13; i++) cam[i] = Num(parts[24 + i]);
+            double?[] cam = new double?[14];
+            int camCount = Math.Min(14, parts.Length - 24);
+            for (int i = 0; i < camCount; i++) cam[i] = Num(parts[24 + i]);
 
             bool poseOk = true;
             for (int i = 0; i < 12; i++)
@@ -276,6 +279,8 @@ public static class CcipProtocol
                 state.CamUp = new Vec3(cam[6].Value, cam[7].Value, cam[8].Value);
                 state.CamRight = new Vec3(cam[9].Value, cam[10].Value, cam[11].Value);
                 state.CamFov = cam[12];
+                // 第 14 字段（新脚本才有）：相机位置处的地形高，F10 取点用
+                state.CamTerrain = cam[13];
             }
         }
 

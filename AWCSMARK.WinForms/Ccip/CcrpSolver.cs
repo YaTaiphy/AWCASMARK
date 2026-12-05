@@ -1,0 +1,461 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+
+namespace AWCSMARK.Ccip;
+
+/// <summary>CCRP 逆解的一次请求（UI 线程组好、不可变，交给求解线程）。</summary>
+public sealed class CcrpInput
+{
+    public AircraftState State;
+    public Weapon Weapon;
+    public double TargetX;
+    public double TargetZ;
+    public double TargetAlt;
+    /// <summary>nose = 以机头为基准；vel = 以速度矢量为基准。</summary>
+    public string Reference = "nose";
+    public WindProfile Wind;
+    public Atmosphere Atmosphere = Atmosphere.Standard;
+    /// <summary>上一解（做种子，加速收敛）。</summary>
+    public double SeedPitchDeg = double.NaN;
+    /// <summary>俯仰表（可为空；空则本次不建表，只用逆解）。</summary>
+    public CcrpTable Table;
+    /// <summary>是否算「最优上抛角 / 最大射程」。</summary>
+    public bool WantOptimal;
+}
+
+/// <summary>俯仰 → 射程表：固定高度/速度/航向扫出来的包线。</summary>
+public sealed class CcrpTable
+{
+    public double[] PitchDeg = Array.Empty<double>();
+    public double[] RangeM = Array.Empty<double>();
+    public double EnvLoM;
+    public double EnvHiM;
+    public double KeyHeightM;
+    public double KeySpeedMps;
+    public double KeyHeadingRad;
+
+    public bool IsValid => PitchDeg.Length > 0 && EnvHiM > 1.0;
+
+    /// <summary>用相邻两点线性插值求某个俯仰对应的射程。</summary>
+    public double RangeAt(double pitchDeg)
+    {
+        if (PitchDeg.Length == 0) return double.NaN;
+        int i = 0;
+        while (i + 1 < PitchDeg.Length && PitchDeg[i + 1] < pitchDeg) i++;
+        if (i + 1 >= PitchDeg.Length) return RangeM[RangeM.Length - 1];
+        double t = (pitchDeg - PitchDeg[i]) / Math.Max(1e-9, PitchDeg[i + 1] - PitchDeg[i]);
+        return RangeM[i] + (RangeM[i + 1] - RangeM[i]) * Math.Clamp(t, 0.0, 1.0);
+    }
+
+    /// <summary>中心差分 dR/dθ（m/deg）。</summary>
+    public double SlopeAt(double pitchDeg, double stepDeg = 2.5)
+    {
+        double a = RangeAt(pitchDeg - stepDeg);
+        double b = RangeAt(pitchDeg + stepDeg);
+        if (!double.IsFinite(a) || !double.IsFinite(b)) return 0.0;
+        return (b - a) / (2.0 * stepDeg);
+    }
+
+    /// <summary>给定目标距离，挑一个最接近的俯仰做逆解种子。</summary>
+    public double SeedFor(double rangeM)
+    {
+        if (!IsValid) return double.NaN;
+        double best = PitchDeg[0];
+        double bestErr = double.MaxValue;
+        for (int i = 0; i < PitchDeg.Length; i++)
+        {
+            double err = Math.Abs(RangeM[i] - rangeM);
+            if (err < bestErr) { bestErr = err; best = PitchDeg[i]; }
+        }
+        return best;
+    }
+}
+
+/// <summary>CCRP 解（不可变快照；UI 线程只读）。</summary>
+public sealed class CcrpSolution
+{
+    /// <summary>精确解（可用于投放判定）。</summary>
+    public bool Valid;
+    /// <summary>提前引导（只预览，不可释放）。</summary>
+    public bool Preview;
+    public string Reason = "";
+
+    /// <summary>所需俯仰角（度，正 = 抬头）。</summary>
+    public double PitchDeg;
+    public double AimHeadingDeg;
+    public double RangeM;
+    /// <summary>目标相对基准方向的横向偏差（米，正 = 目标在右）。</summary>
+    public double CrossTrackM;
+
+    public double EnvLoM;
+    public double EnvHiM;
+    /// <summary>dR/dθ（m/deg），用于两次精确解之间的局部修正。</summary>
+    public double SlopeMPerDeg;
+
+    /// <summary>当前姿态下投放的脱靶量（沿方位线 / 横向，米）。</summary>
+    public double MissAlongM;
+    public double MissCrossM;
+    public double Tof;
+
+    public double LeadS;
+
+    /// <summary>当前俯仰（按 reference 取机头或速度矢量），度。</summary>
+    public double CurrentPitchDeg;
+    /// <summary>0.1° 级对准。</summary>
+    public bool Aligned;
+    /// <summary>12 m / 10 m 可释放窗。</summary>
+    public bool CanRelease;
+
+    /// <summary>同高度最优上抛角与最大射程（参考值，随请求更新）。</summary>
+    public double OptimalPitchDeg = double.NaN;
+    public double OptimalRangeM = double.NaN;
+
+    public long StampMs;
+}
+
+/// <summary>
+/// CCRP 逆解：求「现在投，需要多大俯仰/航向才命中」。
+/// 误差 = 命中点相对目标的水平 2D 偏差；用 Broyden 迭代，≤12 次弹道。
+/// </summary>
+public static class CcrpSolver
+{
+    public const double TolM = 5.0;
+    public const int MaxEval = 12;
+    private const double TrustDeg = 12.0;
+    private const double PitchLo = -60.0;
+    private const double PitchHi = 60.0;
+    private const double DegToRad = Math.PI / 180.0;
+
+    private const double FireAlongM = 12.0;
+    private const double FireCrossM = 10.0;
+    private const double AlignTolDeg = 0.1;
+    private const double MaxLeadS = 10.0;
+
+    public static CcrpTable BuildTable(CcrpInput input, double headingRad, double stepDeg = 5.0)
+    {
+        var table = new CcrpTable
+        {
+            KeyHeightM = input.State.Msl ?? input.State.Pos.Y,
+            KeySpeedMps = input.State.Speed,
+            KeyHeadingRad = headingRad,
+        };
+        var pitches = new List<double>();
+        var ranges = new List<double>();
+        for (double p = -30.0; p <= 60.0 + 1e-9; p += stepDeg)
+        {
+            if (!Evaluate(input, p, headingRad, out Vec3 impact, out _)) continue;
+            double dx = impact.X - input.State.Pos.X;
+            double dz = impact.Z - input.State.Pos.Z;
+            double r = dx * Math.Cos(headingRad) + dz * Math.Sin(headingRad);
+            if (!double.IsFinite(r) || r <= 0.0) continue;
+            pitches.Add(p);
+            ranges.Add(r);
+        }
+        table.PitchDeg = pitches.ToArray();
+        table.RangeM = ranges.ToArray();
+        if (ranges.Count > 0)
+        {
+            double lo = double.MaxValue, hi = double.MinValue;
+            foreach (double r in ranges) { if (r < lo) lo = r; if (r > hi) hi = r; }
+            table.EnvLoM = lo;
+            table.EnvHiM = hi;
+        }
+        return table;
+    }
+
+    public static CcrpSolution Solve(CcrpInput input)
+    {
+        var solution = new CcrpSolution { StampMs = Environment.TickCount64 };
+
+        if (input?.State == null) { solution.Reason = "无飞机状态"; return solution; }
+        if (input.Weapon == null) { solution.Reason = "未选武器"; return solution; }
+        if (!double.IsFinite(input.TargetX) || !double.IsFinite(input.TargetZ)) { solution.Reason = "无目标"; return solution; }
+
+        AircraftState state = input.State;
+        double dx = input.TargetX - state.Pos.X;
+        double dz = input.TargetZ - state.Pos.Z;
+        double range = Math.Sqrt(dx * dx + dz * dz);
+        solution.RangeM = range;
+        if (!(range > 1.0)) { solution.Reason = "已到达目标"; return solution; }
+
+        bool noseRef = !string.Equals(input.Reference, "vel", StringComparison.OrdinalIgnoreCase);
+        Vec3 fwd = state.Fwd ?? new Vec3(1, 0, 0);
+        double noseHeading = Math.Atan2(fwd.Z, fwd.X);
+        double velHeading = Math.Atan2(state.Vel.Z, state.Vel.X);
+        double baseHeading = noseRef ? noseHeading : velHeading;
+        double aimHeading = Math.Atan2(dz, dx);
+
+        solution.CurrentPitchDeg = noseRef
+            ? Math.Asin(Math.Clamp(fwd.Y, -1.0, 1.0)) / DegToRad
+            : Math.Atan2(state.Vel.Y, Math.Sqrt(state.Vel.X * state.Vel.X + state.Vel.Z * state.Vel.Z)) / DegToRad;
+
+        double crossTrack = -dx * Math.Sin(baseHeading) + dz * Math.Cos(baseHeading);
+        solution.CrossTrackM = crossTrack;
+
+        if (input.Table != null && input.Table.IsValid)
+        {
+            solution.EnvLoM = input.Table.EnvLoM;
+            solution.EnvHiM = input.Table.EnvHiM;
+        }
+
+        // 种子：上一解 → 表里最接近目标的俯仰 → 当前俯仰
+        double seed = double.IsFinite(input.SeedPitchDeg) ? input.SeedPitchDeg : double.NaN;
+        if (!double.IsFinite(seed) && input.Table != null && input.Table.IsValid)
+            seed = input.Table.SeedFor(range);
+        if (!double.IsFinite(seed)) seed = solution.CurrentPitchDeg;
+
+        bool ok = TryInverse(input, seed, aimHeading, out double pitchDeg, out double missX, out double missZ, out double tof);
+        if (!ok)
+        {
+            // 重启一次：低 20° / 表中值
+            if (TryInverse(input, seed - 20.0, aimHeading, out pitchDeg, out missX, out missZ, out tof)) ok = true;
+            else if (input.Table != null && input.Table.IsValid &&
+                     TryInverse(input, input.Table.SeedFor(range), aimHeading, out pitchDeg, out missX, out missZ, out tof)) ok = true;
+        }
+
+        if (ok)
+        {
+            double along = missX * Math.Cos(aimHeading) + missZ * Math.Sin(aimHeading);
+            double cross = -missX * Math.Sin(aimHeading) + missZ * Math.Cos(aimHeading);
+            solution.Valid = true;
+            solution.PitchDeg = pitchDeg;
+            solution.AimHeadingDeg = aimHeading / DegToRad;
+            solution.MissAlongM = along;
+            solution.MissCrossM = cross;
+            solution.Tof = tof;
+            solution.SlopeMPerDeg = input.Table?.SlopeAt(pitchDeg) ?? 0.0;
+            solution.CanRelease = Math.Abs(along) <= FireAlongM && Math.Abs(cross) <= FireCrossM;
+            double crossAng = Math.Abs(Math.Atan2(cross, Math.Max(range, 1.0))) / DegToRad;
+            solution.Aligned = Math.Abs(solution.CurrentPitchDeg - pitchDeg) < AlignTolDeg && crossAng < AlignTolDeg;
+        }
+        else
+        {
+            double envHi = solution.EnvHiM;
+            double closing = (dx * state.Vel.X + dz * state.Vel.Z) / Math.Max(range, 1e-6);
+            if (envHi > 1.0 && range > envHi && closing > 1.0)
+            {
+                double lead = Math.Min(MaxLeadS, (range - envHi + 5.0) / closing);
+                if (lead > 0.2 && TryPreview(input, lead, aimHeading, out CcrpSolution preview))
+                {
+                    preview.Preview = true;
+                    preview.LeadS = lead;
+                    preview.Reason = string.Format(CultureInfo.InvariantCulture, "提前引导 {0:F1} s，尚不可释放", lead);
+                    FillOptimal(input, preview);
+                    return preview;
+                }
+                solution.Reason = string.Format(CultureInfo.InvariantCulture, "超远界：目标 {0:F1} km > 包线 {1:F1} km", range / 1000.0, envHi / 1000.0);
+            }
+            else if (solution.EnvLoM > 1.0 && range < solution.EnvLoM)
+            {
+                solution.Reason = string.Format(CultureInfo.InvariantCulture, "过近界：目标 {0:F0} m < 包线 {1:F0} m", range, solution.EnvLoM);
+            }
+            else
+            {
+                solution.Reason = "未收敛：保持姿态等待精确解";
+            }
+        }
+
+        FillOptimal(input, solution);
+        return solution;
+    }
+
+    /// <summary>同高度最优上抛角与最大射程（取目标海拔平面，扫俯仰找最远）。</summary>
+    public static void FillOptimal(CcrpInput input, CcrpSolution solution)
+    {
+        if (input == null || !input.WantOptimal || input.State == null) return;
+        double bestRange = -1.0, bestPitch = double.NaN;
+        for (double p = -10.0; p <= 60.0 + 1e-9; p += 2.5)
+        {
+            if (!Evaluate(input, p, 0.0, out Vec3 impact, out _)) continue;
+            double r = Math.Sqrt((impact.X - input.State.Pos.X) * (impact.X - input.State.Pos.X) +
+                                 (impact.Z - input.State.Pos.Z) * (impact.Z - input.State.Pos.Z));
+            if (r > bestRange) { bestRange = r; bestPitch = p; }
+        }
+        if (bestRange > 0.0)
+        {
+            solution.OptimalPitchDeg = bestPitch;
+            solution.OptimalRangeM = bestRange;
+        }
+    }
+
+    private static bool TryPreview(CcrpInput input, double lead, double aimHeading, out CcrpSolution preview)
+    {
+        preview = null;
+        AircraftState s = input.State;
+        var moved = new AircraftState
+        {
+            Pos = s.Pos + s.Vel * lead,
+            Vel = s.Vel,
+            Fwd = s.Fwd,
+            Up = s.Up,
+            Right = s.Right,
+            Msl = s.Msl.HasValue ? s.Msl.Value + s.Vel.Y * lead : (double?)null,
+            CamPos = s.CamPos,
+            CamFwd = s.CamFwd,
+            CamUp = s.CamUp,
+            CamRight = s.CamRight,
+            CamFov = s.CamFov,
+            ReceivedAt = DateTime.UtcNow,
+        };
+        var future = new CcrpInput
+        {
+            State = moved,
+            Weapon = input.Weapon,
+            TargetX = input.TargetX,
+            TargetZ = input.TargetZ,
+            TargetAlt = input.TargetAlt,
+            Reference = input.Reference,
+            Wind = input.Wind,
+            Atmosphere = input.Atmosphere,
+            SeedPitchDeg = input.SeedPitchDeg,
+            Table = null,
+            WantOptimal = false,
+        };
+        if (!TryInverse(future, double.IsFinite(input.SeedPitchDeg) ? input.SeedPitchDeg : 10.0, aimHeading,
+                        out double pitch, out double mx, out double mz, out double tof)) return false;
+        preview = new CcrpSolution
+        {
+            StampMs = Environment.TickCount64,
+            Valid = false,
+            PitchDeg = pitch,
+            AimHeadingDeg = aimHeading / DegToRad,
+            RangeM = Math.Sqrt((input.TargetX - s.Pos.X) * (input.TargetX - s.Pos.X) + (input.TargetZ - s.Pos.Z) * (input.TargetZ - s.Pos.Z)),
+            MissAlongM = mx * Math.Cos(aimHeading) + mz * Math.Sin(aimHeading),
+            MissCrossM = -mx * Math.Sin(aimHeading) + mz * Math.Cos(aimHeading),
+            Tof = tof,
+            CurrentPitchDeg = 0.0,
+            EnvLoM = input.Table?.EnvLoM ?? 0.0,
+            EnvHiM = input.Table?.EnvHiM ?? 0.0,
+        };
+        return true;
+    }
+
+    /// <summary>Broyden 2×2：解 e(θ,ψ)=(0,0)。</summary>
+    private static bool TryInverse(CcrpInput input, double seedPitchDeg, double headingRad,
+                                   out double pitchDeg, out double missX, out double missZ, out double tof)
+    {
+        pitchDeg = seedPitchDeg;
+        missX = missZ = 0.0;
+        tof = 0.0;
+
+        double p = Math.Clamp(seedPitchDeg, PitchLo, PitchHi);
+        double h = headingRad;
+        if (!Evaluate(input, p, h, out Vec3 hit, out tof)) return false;
+        double ex = hit.X - input.TargetX;
+        double ez = hit.Z - input.TargetZ;
+
+        double[,] jac = null;
+        int calls = 1;
+        double trust = TrustDeg;
+
+        for (int iter = 0; iter < MaxEval; iter++)
+        {
+            double norm = Math.Sqrt(ex * ex + ez * ez);
+            if (norm <= TolM) { pitchDeg = p; missX = ex; missZ = ez; return true; }
+            if (calls >= MaxEval) break;
+
+            if (jac == null)
+            {
+                double dp = 0.25;
+                double dh = 0.25 * DegToRad;
+                if (!Evaluate(input, p + dp, h, out Vec3 ep, out _)) break;
+                if (!Evaluate(input, p, h + dh, out Vec3 eh, out _)) break;
+                calls += 2;
+                double epx = ep.X - ex, epz = ep.Z - ez;
+                double ehx = eh.X - ex, ehz = eh.Z - ez;
+                jac = new[,] { { epx / dp, ehx / dh }, { epz / dp, ehz / dh } };
+            }
+
+            double a = jac[0, 0], b = jac[0, 1], c = jac[1, 0], d = jac[1, 1];
+            double det = a * d - b * c;
+            if (!double.IsFinite(det) || Math.Abs(det) < 1e-9)
+            {
+                jac = null;
+                p = Math.Clamp(p - 5.0, PitchLo, PitchHi);
+                if (!Evaluate(input, p, h, out hit, out tof)) break;
+                calls++;
+                ex = hit.X - input.TargetX; ez = hit.Z - input.TargetZ;
+                continue;
+            }
+
+            double stepP = (b * ez - d * ex) / det;
+            double stepH = (c * ex - a * ez) / det;
+            double scale = Math.Min(1.0, trust / Math.Max(Math.Abs(stepP), Math.Abs(stepH) / DegToRad + 1e-9));
+            double tp = Math.Clamp(p + stepP * scale, PitchLo, PitchHi);
+            double th = h + stepH * scale;
+
+            if (!Evaluate(input, tp, th, out Vec3 nh, out double ntof)) break;
+            calls++;
+            double nex = nh.X - input.TargetX;
+            double nez = nh.Z - input.TargetZ;
+            if (Math.Sqrt(nex * nex + nez * nez) >= norm)
+            {
+                trust *= 0.5;
+                jac = null;
+                if (trust < 1.0) break;
+                continue;
+            }
+
+            double sp = tp - p, sh = th - h;
+            double len2 = sp * sp + sh * sh;
+            if (len2 > 1e-12)
+            {
+                double rx = (nex - ex) - (a * sp + b * sh);
+                double rz = (nez - ez) - (c * sp + d * sh);
+                jac[0, 0] = a + rx * sp / len2; jac[0, 1] = b + rx * sh / len2;
+                jac[1, 0] = c + rz * sp / len2; jac[1, 1] = d + rz * sh / len2;
+            }
+            p = tp; h = th; ex = nex; ez = nez; tof = ntof;
+            trust = Math.Min(TrustDeg, trust * 1.5);
+        }
+
+        double final = Math.Sqrt(ex * ex + ez * ez);
+        if (final <= TolM * 2.0)
+        {
+            pitchDeg = p; missX = ex; missZ = ez; return true;
+        }
+        return false;
+    }
+
+    /// <summary>按给定俯仰/航向模拟一次，返回命中点。</summary>
+    private static bool Evaluate(CcrpInput input, double pitchDeg, double headingRad, out Vec3 impact, out double tof)
+    {
+        impact = Vec3.Zero;
+        tof = 0.0;
+        AircraftState s = input.State;
+        double speed = s.Speed;
+        if (!(speed > 20.0)) return false;
+
+        double p = pitchDeg * DegToRad;
+        double cp = Math.Cos(p), sp = Math.Sin(p);
+        Vec3 dir = new Vec3(cp * Math.Cos(headingRad), sp, cp * Math.Sin(headingRad));
+        Vec3 up = new Vec3(-sp * Math.Cos(headingRad), cp, -sp * Math.Sin(headingRad));
+        Vec3 right = new Vec3(-Math.Sin(headingRad), 0.0, Math.Cos(headingRad));
+        Vec3 vel = dir * speed;
+
+        Weapon w = input.Weapon;
+        if (w.FixedDispenser && w.DispenserEject != null && w.DispenserEject.Length >= 3)
+        {
+            vel = vel + dir * w.DispenserEject[0] + up * w.DispenserEject[1] + right * w.DispenserEject[2];
+        }
+
+        Func<double, Vec3> windAt = input.Wind != null && !input.Wind.IsZero ? input.Wind.At : null;
+        Impact hit = CcipBallistics.Simulate(
+            s.Pos, vel, w,
+            ground: null,
+            flatGround: input.TargetAlt,
+            thrustDir: dir,
+            dt: 0.01,
+            maxTime: w.Cluster != null ? 300.0 : 120.0,
+            wind: null,
+            atmosphere: input.Atmosphere,
+            fuze: w.Cluster != null ? new FuzeSettings() : null,
+            windAt: windAt);
+
+        if (!hit.Hit) return false;
+        impact = hit.Pos;
+        tof = hit.T;
+        return true;
+    }
+}

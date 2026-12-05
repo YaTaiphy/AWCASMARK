@@ -25,6 +25,8 @@ public sealed class AppConfig
     // ---- CCIP 投弹页 ----
     public string CcipWeapon { get; set; } = "Mk-82";
     public double CcipFov { get; set; } = 60.0;
+    /// <summary>CCRP 基准：nose = 机头，vel = 速度矢量。</summary>
+    public string CcrpReference { get; set; } = "nose";
 
     // ---- 投弹页：模式 + 抛投输入（内部一律 SI）----
     /// <summary>"ccip" 或 "toss"。</summary>
@@ -107,6 +109,7 @@ public sealed class AppConfig
             ["radar_font_scale"] = Math.Round(RadarFontScale, 2),
             ["ccip_weapon"] = CcipWeapon,
             ["ccip_fov"] = Math.Round(CcipFov, 1),
+            ["ccrp_reference"] = CcrpReference,
             ["ccip_mode"] = CcipMode,
             ["toss_target_x"] = Math.Round(TossTargetX, 1),
             ["toss_target_z"] = Math.Round(TossTargetZ, 1),
@@ -175,6 +178,12 @@ public sealed class AppConfig
         RadarFontScale = ToDouble(node["radar_font_scale"], RadarFontScale);
         CcipWeapon = ToString(node["ccip_weapon"], CcipWeapon);
         CcipFov = ToDouble(node["ccip_fov"], CcipFov);
+        var ccrpRef = node["ccrp_reference"];
+        if (ccrpRef != null)
+        {
+            string text = ccrpRef.ToString();
+            if (text == "vel" || text == "nose") CcrpReference = text;
+        }
         CcipMode = ToString(node["ccip_mode"], CcipMode);
         TossTargetX = ToDouble(node["toss_target_x"], TossTargetX);
         TossTargetZ = ToDouble(node["toss_target_z"], TossTargetZ);

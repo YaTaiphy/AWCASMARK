@@ -27,6 +27,8 @@ public sealed class CcipStatus
     public string Aircraft = "";
     /// <summary>当前挂载的 CLSID 列表（MSP 帧；空 = 服务器没导出）。</summary>
     public string[] PayloadClsids = Array.Empty<string>();
+    /// <summary>CCRP 状态（抛投模式）。</summary>
+    public CcrpStatus Ccrp;
 }
 
 /// <summary>
@@ -85,9 +87,62 @@ public sealed class CcipRuntime : IDisposable
     private double? _hookFov;
     private DateTime _hookFovAt = DateTime.MinValue;
 
+    public CcipStatus StatusSnapshot()
+    {
+        return PublishSnapshot();
+    }
+
+    public CcipStatus PublishSnapshot()
+    {
+        return new CcipStatus
+        {
+            Running = _running,
+            HasState = _state != null,
+            Mode = _mode,
+            Line1 = _reason,
+            Line2 = _overlayNote,
+            Warning = _warning,
+            FovDeg = _running && _liveFovKnown ? _liveFov : null,
+            FovSource = _running ? _liveFovSource : "",
+            Aircraft = _aircraft,
+            Ccrp = _ccrpStatus,
+        };
+    }
+
+    /// <summary>进入/退出「地图取点」模式：屏幕中心显示准心。</summary>
+    public void SetPickMode(bool on) => _pickMode = on;
+
+    public bool IsPickMode => _pickMode;
+
+    /// <summary>
+    /// 取最新一帧相机位置作为目标（F10 里相机就是地图焦点）。
+    /// 数据超过 1 s 或没有地形高时返回 null。
+    /// </summary>
+    public bool TryPickTarget(out double x, out double z, out double alt)
+    {
+        x = z = alt = 0.0;
+        AircraftState state;
+        lock (_sync) { state = _state; }
+        if (state == null) return false;
+        if (state.AgeSeconds > 1.0) return false;
+        if (!state.CamPos.HasValue) return false;
+        x = state.CamPos.Value.X;
+        z = state.CamPos.Value.Z;
+        alt = state.CamTerrain ?? state.Ground ?? 0.0;
+        return true;
+    }
+
+    // ---- CCRP（抛投新模式）----
     private CcipMode _mode = CcipMode.Ccip;
     private TossSettings _toss;
     private TossStatus _tossStatus;
+    private CcrpWorker _ccrpWorker;
+    private CcrpOverlay _ccrpOverlay;
+    private CcrpStatus _ccrpStatus;
+    private double _ccrpSeed = double.NaN;
+    private string _optimalKey = "";
+    private bool _wantOptimal;
+    private bool _pickMode;
     private TossWindow _tossWindow;
     private string _tossWindowKey = "";
     private DateTime _tossWindowAt = DateTime.MinValue;
@@ -203,15 +258,18 @@ public sealed class CcipRuntime : IDisposable
         }
         else
         {
-            // 抛投用「方位 + 倒数」仪表：纯屏幕空间，不投影世界点，所以不需要 FOV。
-            // 窗口居中 = 中心点落在 HUD 正前方。
-            _overlay = new CcipOverlay { CenterOnDcs = true };
+            // 抛投改成 CCRP：菱形 + 方位线 + FPV/机头符号，多小窗叠加层。
+            _overlay = null;
             try
             {
-                _overlay.FollowDcs(force: true);
-                _overlay.FocusDcs();
+                _ccrpOverlay = new CcrpOverlay();
+                _ccrpWorker = new CcrpWorker();
+                _ccrpOverlay.FollowDcs(force: true);
+                CcipOverlay.FocusDcsWindow();
+                Log.Info("CCRP 叠加层已就绪");
             }
-            catch (Exception ex) { Log.Warn("抛投叠加层跟随失败: " + ex.Message); }
+            catch (Exception ex) { Log.Warn("CCRP 叠加层启动失败: " + ex.Message); }
+            _ccrpStatus = new CcrpStatus { Active = true, Reference = _config.CcrpReference };
         }
 
         if (_listener == null)
@@ -247,7 +305,7 @@ public sealed class CcipRuntime : IDisposable
     /// <summary>停止：关定时器、监听、叠加层。</summary>
     public void Stop()
     {
-        if (!_running && _listener == null && _overlay == null) return;
+        if (!_running && _listener == null && _overlay == null && _ccrpWorker == null && _ccrpOverlay == null) return;
         _running = false;
         _tossStatus = null;
         _tossWindow = null;
@@ -274,6 +332,21 @@ public sealed class CcipRuntime : IDisposable
             try { _overlay.Dispose(); } catch (Exception) { }
             _overlay = null;
         }
+
+        if (_ccrpOverlay != null)
+        {
+            try { _ccrpOverlay.HideAll(); } catch (Exception) { }
+            try { _ccrpOverlay.Dispose(); } catch (Exception) { }
+            _ccrpOverlay = null;
+        }
+
+        if (_ccrpWorker != null)
+        {
+            try { _ccrpWorker.Dispose(); } catch (Exception) { }
+            _ccrpWorker = null;
+        }
+        _ccrpStatus = null;
+        _ccrpSeed = double.NaN;
 
         lock (_sync)
         {
@@ -470,7 +543,7 @@ public sealed class CcipRuntime : IDisposable
 
         if (_mode == CcipMode.Toss)
         {
-            TickToss(state);
+            TickTossCcrp(state);
             return;
         }
 
@@ -654,6 +727,221 @@ public sealed class CcipRuntime : IDisposable
         _warning = _tossStatus.DiagnosticWarn;
         _overlay?.UpdateToss(_tossStatus, anchor?.X, anchor?.Y);
     }
+
+    // =========================================================================
+    // CCRP（抛投）：逆解在后台线程，这里只做快照、斜率修正、投影与符号
+    // =========================================================================
+
+    private const double CcrpDegToRad = Math.PI / 180.0;
+
+    private void TickTossCcrp(AircraftState state)
+    {
+        _ccrpOverlay?.FollowDcs();
+
+        if (state == null)
+        {
+            _ccrpStatus = new CcrpStatus { Active = true, Reason = "等待 DCS 数据（UDP 42700）…", Reference = _config.CcrpReference };
+            _ccrpOverlay?.HideAll();
+            return;
+        }
+        if (state.AgeSeconds > 1.0)
+        {
+            _ccrpStatus = new CcrpStatus
+            {
+                Active = true,
+                Reason = string.Format(CultureInfo.InvariantCulture, "DCS 数据中断（{0:F1} s）", state.AgeSeconds),
+                Reference = _config.CcrpReference,
+            };
+            _ccrpOverlay?.HideAll();
+            return;
+        }
+
+        AircraftState solveState = state;
+        double age = Math.Min(state.AgeSeconds, MaxExtrapolationSeconds);
+        if (age > 0.001) solveState = state.Extrapolate(age);
+
+        CcipCamera camera = LiveCamera(solveState);
+
+        double targetX = _toss?.TargetX ?? 0.0;
+        double targetZ = _toss?.TargetZ ?? 0.0;
+        double targetAlt = _toss?.TargetAltitudeM ?? 0.0;
+        bool hasTarget = _toss != null && _toss.HasTarget;
+        double currentRange = double.NaN;
+        if (hasTarget)
+        {
+            double ddx = targetX - solveState.Pos.X;
+            double ddz = targetZ - solveState.Pos.Z;
+            currentRange = Math.Sqrt(ddx * ddx + ddz * ddz);
+        }
+
+        // 目标/武器/高度变了 → 重算一次「最优上抛角」
+        string key = (_weapon?.Key ?? "") + "|" + Math.Round(targetX / 10.0) + "|" + Math.Round(targetZ / 10.0)
+                     + "|" + Math.Round((solveState.Msl ?? solveState.Pos.Y) / 100.0);
+        if (key != _optimalKey)
+        {
+            _optimalKey = key;
+            _wantOptimal = true;
+            _ccrpSeed = double.NaN;
+        }
+
+        if (_ccrpWorker != null && hasTarget)
+        {
+            _ccrpWorker.Request(new CcrpInput
+            {
+                State = solveState,
+                Weapon = _weapon,
+                TargetX = targetX,
+                TargetZ = targetZ,
+                TargetAlt = targetAlt,
+                Reference = _config.CcrpReference,
+                Wind = _toss.Wind,
+                Atmosphere = _atmosphere,
+                SeedPitchDeg = _ccrpSeed,
+                WantOptimal = _wantOptimal,
+            });
+        }
+
+        CcrpSolution sol = _ccrpWorker?.Latest;
+        if (sol == null)
+        {
+            _ccrpStatus = new CcrpStatus { Active = true, Reason = "等待求解", Reference = _config.CcrpReference };
+            _ccrpOverlay?.HideAll();
+            return;
+        }
+
+        // 两次精确解之间：用 dR/dθ 做 ≤±2.5° 的局部修正
+        double desiredPitch = sol.PitchDeg;
+        bool stale = false;
+        if (sol.Valid && Math.Abs(sol.SlopeMPerDeg) > 0.001 && double.IsFinite(currentRange))
+        {
+            double correction = (currentRange - sol.RangeM) / sol.SlopeMPerDeg;
+            if (Math.Abs(correction) > 2.5) stale = true;
+            desiredPitch = Math.Clamp(sol.PitchDeg + Math.Clamp(correction, -2.5, 2.5), -60.0, 60.0);
+        }
+        if (sol.Valid) _ccrpSeed = sol.PitchDeg;
+        if (sol.OptimalRangeM > 0.0) _wantOptimal = false;
+
+        double curPitch = CurrentReferencePitch(solveState);
+        double crossAng = double.IsFinite(currentRange) && currentRange > 1.0
+            ? Math.Abs(Math.Atan2(sol.MissCrossM, currentRange)) / CcrpDegToRad
+            : 999.0;
+        bool aligned = sol.Valid && !stale && Math.Abs(curPitch - desiredPitch) < 0.1 && crossAng < 0.1;
+
+        _ccrpStatus = new CcrpStatus
+        {
+            Active = true,
+            Valid = sol.Valid && !stale,
+            Preview = sol.Preview,
+            Aligned = aligned,
+            CanRelease = sol.CanRelease && !stale,
+            Reason = stale ? "超出局部修正范围，等待精确解" : (sol.Valid ? "" : sol.Reason),
+            Reference = _config.CcrpReference,
+            PitchDeg = desiredPitch,
+            CurrentPitchDeg = curPitch,
+            CrossTrackM = sol.CrossTrackM,
+            RangeM = double.IsFinite(currentRange) ? currentRange : sol.RangeM,
+            EnvLoM = sol.EnvLoM,
+            EnvHiM = sol.EnvHiM,
+            LeadS = sol.LeadS,
+            Tof = sol.Tof,
+            OptimalPitchDeg = sol.OptimalPitchDeg,
+            OptimalRangeM = sol.OptimalRangeM,
+        };
+
+        UpdateCcrpHud(solveState, camera, sol, desiredPitch);
+    }
+
+    private void UpdateCcrpHud(AircraftState state, CcipCamera camera, CcrpSolution sol, double desiredPitch)
+    {
+        if (_ccrpOverlay == null || _toss == null) return;
+        if (!_ccrpOverlay.FollowDcs()) { _ccrpOverlay.HideAll(); return; }
+
+        Rectangle client = _ccrpOverlay.Client;
+        int w = client.Width, h = client.Height;
+        if (w <= 0 || h <= 0) { _ccrpOverlay.HideAll(); return; }
+
+        double fov = camera != null && camera.Usable ? camera.FovDeg : _liveFov;
+        if (!(fov > 1.0 && fov < 179.0)) fov = 60.0;
+        double degPerPx = Math.Max(0.001, fov / w);
+
+        var hud = new CcrpHud();
+        double boxCx = w / 2.0;
+        double boxCy = h / 2.0 + 5.0 / degPerPx;
+        double boxHalf = 10.0 / degPerPx;
+        hud.BoxLeft = boxCx - boxHalf;
+        hud.BoxRight = boxCx + boxHalf;
+        hud.BoxTop = boxCy - boxHalf;
+        hud.BoxBottom = boxCy + boxHalf;
+
+        if (camera != null && camera.Usable)
+        {
+            double aimHdg = Math.Atan2(_toss.TargetZ - state.Pos.Z, _toss.TargetX - state.Pos.X);
+            double p = desiredPitch * CcrpDegToRad;
+            Vec3 cueDir = new Vec3(Math.Cos(p) * Math.Cos(aimHdg), Math.Sin(p), Math.Cos(p) * Math.Sin(aimHdg));
+            var cue = camera.Project(camera.Pos + cueDir * 10000.0, w, h);
+            if (cue == null && !sol.Valid)
+            {
+                cue = camera.Project(new Vec3(_toss.TargetX, _toss.TargetAltitudeM, _toss.TargetZ), w, h);
+            }
+            if (cue != null)
+            {
+                double cx = Math.Clamp(cue.Value.X, hud.BoxLeft + 8.0, hud.BoxRight - 8.0);
+                double cy = Math.Clamp(cue.Value.Y, hud.BoxTop + 8.0, hud.BoxBottom - 8.0);
+                hud.ShowDiamond = true;
+                hud.DiamondX = cx;
+                hud.DiamondY = cy;
+                hud.DiamondSolid = sol.Valid;
+                hud.ShowAzimuth = true;
+                hud.AzimuthX = cx;
+                hud.AzimuthGapY = cy;
+                hud.AzimuthTop = hud.BoxTop;
+                hud.AzimuthBottom = hud.BoxBottom;
+            }
+
+            Vec3 velDir = state.Vel.Length > 1.0 ? state.Vel.Normalized() : (state.Fwd ?? Vec3.UpAxis);
+            var fpv = camera.Project(camera.Pos + velDir * 10000.0, w, h);
+            if (fpv != null && InClient(fpv.Value, w, h))
+            {
+                hud.ShowFpv = true;
+                hud.FpvX = fpv.Value.X;
+                hud.FpvY = fpv.Value.Y;
+            }
+
+            if (string.Equals(_config.CcrpReference, "nose", StringComparison.OrdinalIgnoreCase))
+            {
+                Vec3 fwd = (state.Fwd ?? Vec3.UpAxis).Normalized();
+                var nose = camera.Project(camera.Pos + fwd * 10000.0, w, h);
+                if (nose != null && InClient(nose.Value, w, h))
+                {
+                    hud.ShowNose = true;
+                    hud.NoseX = nose.Value.X;
+                    hud.NoseY = nose.Value.Y;
+                }
+            }
+        }
+
+        if (_pickMode)
+        {
+            hud.ShowPickCross = true;
+            hud.PickX = w / 2.0;
+            hud.PickY = h / 2.0;
+        }
+        _ccrpOverlay.Update(hud);
+    }
+
+    private double CurrentReferencePitch(AircraftState state)
+    {
+        if (string.Equals(_config.CcrpReference, "vel", StringComparison.OrdinalIgnoreCase))
+        {
+            double horiz = Math.Sqrt(state.Vel.X * state.Vel.X + state.Vel.Z * state.Vel.Z);
+            return Math.Atan2(state.Vel.Y, horiz) / CcrpDegToRad;
+        }
+        Vec3 fwd = state.Fwd ?? Vec3.UpAxis;
+        return Math.Asin(Math.Clamp(fwd.Y, -1.0, 1.0)) / CcrpDegToRad;
+    }
+
+    private static bool InClient((double X, double Y) p, int w, int h) =>
+        p.X >= 0.0 && p.Y >= 0.0 && p.X <= w && p.Y <= h;
 
     /// <summary>从相邻两帧估加速度（给短时外推用，不做长期积分）。</summary>
     private void UpdateKinematics(AircraftState state)
@@ -933,6 +1221,7 @@ public sealed class CcipRuntime : IDisposable
             PayloadAircraft = _payload?.Aircraft ?? "",
             PayloadClsids = _payload?.Stations?.Select(s => s.Clsid).ToArray() ?? Array.Empty<string>(),
             Aircraft = _aircraft ?? "",
+            Ccrp = _mode == CcipMode.Toss ? _ccrpStatus : null,
         };
         try { StatusChanged?.Invoke(this, status); }
         catch (Exception ex) { Log.Error("CCIP 状态回调异常", ex); }

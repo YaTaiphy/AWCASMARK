@@ -566,7 +566,7 @@ public sealed class CcipOverlay : Form
     private static extern bool DeleteObject(IntPtr hObject);
 
     /// <summary>找 DCS 主窗口：标题含 "Digital Combat Simulator" 或进程名 dcs.exe。</summary>
-    private static class DcsWindow
+    internal static class DcsWindow
     {
         private delegate bool EnumWindowsProc(IntPtr hwnd, IntPtr lParam);
 
