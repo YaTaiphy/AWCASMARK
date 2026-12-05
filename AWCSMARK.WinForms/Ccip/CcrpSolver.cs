@@ -114,6 +114,9 @@ public sealed class CcrpSolution
     /// </summary>
     public double CountdownS = double.NaN;
 
+    /// <summary>还有多少秒进入包线（已经在包线内 = 0，NaN = 不知道）。</summary>
+    public double EnvEntryS = double.NaN;
+
     /// <summary>当前俯仰（按 reference 取机头或速度矢量），度。</summary>
     public double CurrentPitchDeg;
     /// <summary>0.1° 级对准（俯仰 + 朝向）。</summary>
@@ -274,6 +277,7 @@ public static class CcrpSolver
             // 投放倒数：保持当前航迹不动，多久之后按键会命中。
             // 注意用**速度矢量**而不是机头：炸弹继承的是飞机速度，机头只影响弹射/悬挂。
             solution.CountdownS = solution.CanRelease ? 0.0 : ReleaseCountdown(input, heading);
+            solution.EnvEntryS = 0.0;
 
             // LOCK：俯仰与朝向都进 0.1°（这是“完美对准”，不是投放条件）
             double headingErr = WrapRad(baseHeading - aimHeading) / DegToRad;
@@ -311,6 +315,12 @@ public static class CcrpSolver
             {
                 solution.Reason = "未收敛：保持姿态等待精确解";
             }
+
+            // 还有多少秒进入包线（超远界时给个“再飞 X 秒”的提示）
+            double closingRate = (dx * state.Vel.X + dz * state.Vel.Z) / Math.Max(range, 1e-6);
+            solution.EnvEntryS = solution.EnvHiM > 1.0 && range > solution.EnvHiM && closingRate > 0.5
+                ? (range - solution.EnvHiM) / closingRate
+                : 0.0;
         }
 
         FillOptimal(input, solution);

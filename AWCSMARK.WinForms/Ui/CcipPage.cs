@@ -841,16 +841,22 @@ public sealed class CcipPage : Control
         if (c.Preview)
         {
             _tossLine1.Text = string.Format(CultureInfo.InvariantCulture,
-                "提前引导 {0:F1} s（尚不可释放）", c.LeadS);
+                "偏航 {0:+0.0;-0.0;0.0}°   提前引导 {1:F1} s（尚不可释放）",
+                c.HeadingErrorDeg, c.LeadS);
         }
         else if (!c.Valid)
         {
-            _tossLine1.Text = string.IsNullOrEmpty(c.Reason) ? "求解中…" : c.Reason;
+            string entry = double.IsFinite(c.EnvEntryS) && c.EnvEntryS > 0.0
+                ? string.Format(CultureInfo.InvariantCulture, "   进入包线 {0:F1} s", c.EnvEntryS)
+                : "";
+            _tossLine1.Text = string.Format(CultureInfo.InvariantCulture,
+                "偏航 {0:+0.0;-0.0;0.0}°{1}   {2}",
+                c.HeadingErrorDeg, entry, string.IsNullOrEmpty(c.Reason) ? "求解中…" : c.Reason);
         }
         else
         {
             _tossLine1.Text = string.Format(CultureInfo.InvariantCulture,
-                "所需俯仰 {0:+0.0;-0.0;0.0}°   航向 {1:+0.0;-0.0;0.0}°   距离 {2:F0} m",
+                "所需俯仰 {0:+0.0;-0.0;0.0}°   偏航 {1:+0.0;-0.0;0.0}°   距离 {2:F0} m",
                 c.PitchDeg, c.HeadingErrorDeg, c.RangeM);
         }
 
@@ -863,9 +869,8 @@ public sealed class CcipPage : Control
                 ? string.Format(CultureInfo.InvariantCulture, "投放倒数 {0:F1}s", c.CountdownS)
                 : "投放倒数 —";
             _tossLine2.Text = string.Format(CultureInfo.InvariantCulture,
-                "{0}   {1}   质量 {2:F0}%   包线 {3:F0}–{4:F0} m   {5}",
-                countdown, string.Format(CultureInfo.InvariantCulture, "当前 {0:+0.0;-0.0;0.0}°", c.CurrentPitchDeg),
-                c.QualityPct, c.EnvLoM, c.EnvHiM, tag);
+                "{0}   质量 {1:F0}%   包线 {2:F0}–{3:F0} m   {4}",
+                countdown, c.QualityPct, c.EnvLoM, c.EnvHiM, tag);
             _tossLine2.ForeColor = c.CanRelease ? Theme.AccentGreen : Theme.TextColor;
         }
         else

@@ -137,6 +137,8 @@ public sealed class CcrpStatus
     public double WindowS;
     /// <summary>保持当前姿态/速度的投放倒数（秒，0=现在，NaN=未知）。</summary>
     public double CountdownS = double.NaN;
+    /// <summary>还有多少秒进入包线（已在包线内 = 0）。</summary>
+    public double EnvEntryS = double.NaN;
 
     /// <summary>目标海拔 / 本机海拔（诊断用：目标在头顶上方时会一直无解）。</summary>
     public double TargetAltM;

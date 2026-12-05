@@ -15,6 +15,8 @@ public sealed class CcrpHud
 
     public bool ShowFpv;
     public double FpvX, FpvY;
+    /// <summary>FPV 右侧附带的文字（投放倒计时），空=不画。</summary>
+    public string FpvText = "";
 
     public bool ShowNose;
     public double NoseX, NoseY;
@@ -60,9 +62,12 @@ public sealed class CcrpOverlay : IDisposable
 
     private readonly SymbolForm _diamond = new SymbolForm(44, 44);
     private readonly SymbolForm _fpv = new SymbolForm(44, 44);
+    private readonly SymbolForm _fpvText = new SymbolForm(72, 24);
     private readonly SymbolForm _nose = new SymbolForm(44, 44);
     private readonly SymbolForm _azimuth = new SymbolForm(5, 600);
     private readonly SymbolForm _pick = new SymbolForm(24, 24);
+    private readonly Font _textFont = new Font("Consolas", 10f, FontStyle.Bold, GraphicsUnit.Point);
+    private readonly SolidBrush _textBrush = new SolidBrush(SymbolColor);
 
     private IntPtr _dcsHwnd = IntPtr.Zero;
     private Rectangle _client;
@@ -111,8 +116,25 @@ public sealed class CcrpOverlay : IDisposable
             _fpv.Render(g => DrawFpv(g, 22, 22));
             _fpv.Place(_client.Left + (int)Math.Round(hud.FpvX) - 22,
                        _client.Top + (int)Math.Round(hud.FpvY) - 22);
+
+            if (!string.IsNullOrEmpty(hud.FpvText))
+            {
+                string text = hud.FpvText;
+                _fpvText.Render(g =>
+                {
+                    g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+                    g.DrawString(text, _textFont, _textBrush, 0f, 1f);
+                });
+                _fpvText.Place(_client.Left + (int)Math.Round(hud.FpvX) + 22,
+                               _client.Top + (int)Math.Round(hud.FpvY) - 12);
+            }
+            else _fpvText.HideForm();
         }
-        else _fpv.HideForm();
+        else
+        {
+            _fpv.HideForm();
+            _fpvText.HideForm();
+        }
 
         if (hud.ShowNose)
         {
@@ -149,6 +171,7 @@ public sealed class CcrpOverlay : IDisposable
     {
         _diamond.HideForm();
         _fpv.HideForm();
+        _fpvText.HideForm();
         _nose.HideForm();
         _azimuth.HideForm();
         _pick.HideForm();
@@ -216,9 +239,12 @@ public sealed class CcrpOverlay : IDisposable
         _disposed = true;
         _diamond.Dispose();
         _fpv.Dispose();
+        _fpvText.Dispose();
         _nose.Dispose();
         _azimuth.Dispose();
         _pick.Dispose();
+        _textFont.Dispose();
+        _textBrush.Dispose();
     }
 
     // =====================================================================

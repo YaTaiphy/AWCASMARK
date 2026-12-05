@@ -887,6 +887,7 @@ public sealed class CcipRuntime : IDisposable
             QualityPct = sol.QualityPct,
             WindowS = sol.WindowS,
             CountdownS = double.IsFinite(sol.CountdownS) ? SmoothCountdown(sol.CountdownS) : double.NaN,
+            EnvEntryS = sol.EnvEntryS,
             CrossTrackM = sol.CrossTrackM,
             RangeM = double.IsFinite(currentRange) ? currentRange : sol.RangeM,
             EnvLoM = sol.EnvLoM,
@@ -963,6 +964,11 @@ public sealed class CcipRuntime : IDisposable
                 hud.ShowFpv = true;
                 hud.FpvX = fpv.Value.X;
                 hud.FpvY = fpv.Value.Y;
+
+                // FPV 旁边挂投放倒计时（有解且算得出时才显示）
+                double cd = _ccrpStatus?.CountdownS ?? double.NaN;
+                if (sol.Valid && double.IsFinite(cd))
+                    hud.FpvText = cd.ToString("0.0", CultureInfo.InvariantCulture) + "s";
             }
 
             if (string.Equals(_config.CcrpReference, "nose", StringComparison.OrdinalIgnoreCase))

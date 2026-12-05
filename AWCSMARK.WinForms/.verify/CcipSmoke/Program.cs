@@ -364,6 +364,7 @@ internal static class Program
         Diag.AppendLine("wind_visible=" + GetProp(GetField(page, "_windGroup"), "Visible"));
         Diag.AppendLine("camera_visible=" + GetProp(GetField(page, "_cameraGroup"), "Visible"));
         Diag.AppendLine("target_bounds=" + GetProp(GetField(page, "_targetGroup"), "Bounds"));
+        int targetTopAtScrollZero = ((Rectangle)GetProp(GetField(page, "_targetGroup"), "Bounds")).Y;
         Diag.AppendLine("angle_bounds=" + GetProp(GetField(page, "_angleBox"), "Bounds"));
         Diag.AppendLine("wind_bounds=" + GetProp(GetField(page, "_windGroup"), "Bounds"));
         Diag.AppendLine("start_bounds=" + GetProp(GetField(page, "_startButton"), "Bounds"));
@@ -389,7 +390,7 @@ internal static class Program
         Pump(2);
         Diag.AppendLine("scroll_after_relayout=" + GetProp(scroll, "AutoScrollPosition"));
         Diag.AppendLine("target_y_after_relayout=" + GetProp(target, "Bounds"));
-        Check("滚动后重排内容回到顶部", ((Rectangle)GetProp(target, "Bounds")).Y <= 120);
+        Check("滚动后重排内容回到顶部", ((Rectangle)GetProp(target, "Bounds")).Y == targetTopAtScrollZero);
 
         scrollBy?.Invoke(page, new object[] { 120 });
         Application.DoEvents();
