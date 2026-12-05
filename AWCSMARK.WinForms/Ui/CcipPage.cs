@@ -864,7 +864,9 @@ public sealed class CcipPage : Control
         }
         else
         {
-            _tossLine2.Text = c.Reason ?? "";
+            _tossLine2.Text = string.Format(CultureInfo.InvariantCulture,
+                "目标海拔 {0:F0} m   本机 {1:F0} m   {2}",
+                c.TargetAltM, c.OwnAltM, c.Reason ?? "");
             _tossLine2.ForeColor = Theme.TextColor;
         }
 

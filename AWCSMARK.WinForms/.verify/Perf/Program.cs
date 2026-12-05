@@ -19,7 +19,54 @@ internal static class Program
         if (args.Length > 0 && args[0] == "cluster") { ClusterCheck(); return; }
         if (args.Length > 0 && args[0] == "airburst") { AirburstCheck(); return; }
         if (args.Length > 0 && args[0] == "ccrp") { CcrpCheck(); return; }
+        if (args.Length > 0 && args[0] == "ccrpsweep") { CcrpSweep(); return; }
         Perf();
+    }
+
+    /// <summary>CCRP 逆解在典型包线内的收敛率扫描（找出“一直未收敛”的条件）。</summary>
+    private static void CcrpSweep()
+    {
+        Weapon w = WeaponDb.Find("MK-82");
+        int total = 0, ok = 0, fails = 0;
+        string firstFail = "";
+        foreach (double alt in new[] { 300.0, 600.0, 1000.0, 1500.0, 2500.0 })
+        foreach (double spd in new[] { 140.0, 180.0, 220.0, 260.0, 300.0 })
+        foreach (double rng in new[] { 1000.0, 1500.0, 2000.0, 3000.0, 4000.0, 5000.0, 6000.0 })
+        {
+            var state = new AircraftState
+            {
+                Pos = new Vec3(0.0, alt, 0.0),
+                Vel = new Vec3(spd, 0.0, 0.0),
+                Fwd = new Vec3(1.0, 0.0, 0.0),
+                Up = new Vec3(0.0, 1.0, 0.0),
+                Right = new Vec3(0.0, 0.0, 1.0),
+                Agl = alt, Msl = alt, Ground = 0.0, T = 0.0,
+            };
+            var input = new CcrpInput
+            {
+                State = state,
+                Weapon = w,
+                TargetX = rng,
+                TargetZ = 0.0,
+                TargetAlt = 0.0,
+                Reference = "vel",
+            };
+            total++;
+            input.Table = CcrpSolver.BuildTable(input, 0.0);   // 和 worker 一样先建表
+            CcrpSolution sol = CcrpSolver.Solve(input);
+            if (sol.Valid) ok++;
+            else
+            {
+                if (fails < 40)
+                    Console.WriteLine(FormattableString.Invariant(
+                        $"  FAIL alt={alt,4:F0} spd={spd,3:F0} rng={rng / 1000,3:F0}k  env={sol.EnvLoM,5:F0}-{sol.EnvHiM,5:F0}  {sol.Reason}"));
+                fails++;
+                if (firstFail.Length == 0)
+                    firstFail = FormattableString.Invariant($"alt={alt:F0} spd={spd:F0} rng={rng:F0} -> {sol.Reason}");
+            }
+        }
+        Console.WriteLine(FormattableString.Invariant($"valid {ok}/{total} ({100.0 * ok / total:F1}%)"));
+        if (firstFail.Length > 0) Console.WriteLine("first fail: " + firstFail);
     }
 
     /// <summary>CCRP 逆解自检：残差（用解出的俯仰重新正向积分）必须 ≤5 m。</summary>

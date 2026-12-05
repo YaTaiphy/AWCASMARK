@@ -154,6 +154,23 @@ public static class CcrpSolver
         }
         table.PitchDeg = pitches.ToArray();
         table.RangeM = ranges.ToArray();
+        if (ranges.Count == 0)
+        {
+            // 常规范围（-30…60°）一个点都没有：常见于目标海拔高于本机，
+            // 需要更大的上抛角才够得着，放宽到 -60…85° 再扫一遍。
+            for (double p = -60.0; p <= 85.0 + 1e-9; p += stepDeg)
+            {
+                if (!Evaluate(input, p, headingRad, out Vec3 impact, out _)) continue;
+                double dx = impact.X - input.State.Pos.X;
+                double dz = impact.Z - input.State.Pos.Z;
+                double r = dx * Math.Cos(headingRad) + dz * Math.Sin(headingRad);
+                if (!double.IsFinite(r) || r <= 0.0) continue;
+                pitches.Add(p);
+                ranges.Add(r);
+            }
+            table.PitchDeg = pitches.ToArray();
+            table.RangeM = ranges.ToArray();
+        }
         if (ranges.Count > 0)
         {
             double lo = double.MaxValue, hi = double.MinValue;
@@ -199,19 +216,33 @@ public static class CcrpSolver
             solution.EnvHiM = input.Table.EnvHiM;
         }
 
-        // 种子：上一解 → 表里最接近目标的俯仰 → 当前俯仰
-        double seed = double.IsFinite(input.SeedPitchDeg) ? input.SeedPitchDeg : double.NaN;
-        if (!double.IsFinite(seed) && input.Table != null && input.Table.IsValid)
-            seed = input.Table.SeedFor(range);
-        if (!double.IsFinite(seed)) seed = solution.CurrentPitchDeg;
-
-        bool ok = TryInverse(input, seed, aimHeading, out double pitchDeg, out double missX, out double missZ, out double tof);
-        if (!ok)
+        // 种子：上一解 → 表里最接近目标的俯仰 → 当前俯仰 → 视线俯仰；逐个尝试
+        double tableSeed = input.Table != null && input.Table.IsValid ? input.Table.SeedFor(range) : double.NaN;
+        double losPitch = Math.Atan2(input.TargetAlt - state.Pos.Y, Math.Max(range, 1.0)) / DegToRad;
+        double[] seeds =
         {
-            // 重启一次：低 20° / 表中值
-            if (TryInverse(input, seed - 20.0, aimHeading, out pitchDeg, out missX, out missZ, out tof)) ok = true;
-            else if (input.Table != null && input.Table.IsValid &&
-                     TryInverse(input, input.Table.SeedFor(range), aimHeading, out pitchDeg, out missX, out missZ, out tof)) ok = true;
+            double.IsFinite(input.SeedPitchDeg) ? input.SeedPitchDeg : tableSeed,
+            tableSeed,
+            solution.CurrentPitchDeg,
+            losPitch,
+            tableSeed - 15.0,
+            tableSeed + 15.0,
+        };
+
+        bool ok = false;
+        double pitchDeg = 0.0, missX = 0.0, missZ = 0.0, tof = 0.0;
+        var tried = new HashSet<long>();
+        foreach (double rawSeed in seeds)
+        {
+            if (!double.IsFinite(rawSeed)) continue;
+            double seed = Math.Clamp(rawSeed, PitchLo, PitchHi);
+            long key = (long)Math.Round(seed * 4.0);   // 0.25° 去重
+            if (!tried.Add(key)) continue;
+            if (TryInverse(input, seed, aimHeading, out pitchDeg, out missX, out missZ, out tof))
+            {
+                ok = true;
+                break;
+            }
         }
 
         if (ok)
@@ -359,12 +390,27 @@ public static class CcrpSolver
             {
                 double dp = 0.25;
                 double dh = 0.25 * DegToRad;
-                if (!Evaluate(input, p + dp, h, out Vec3 ep, out _)) break;
-                if (!Evaluate(input, p, h + dh, out Vec3 eh, out _)) break;
+                Vec3 ep, eh;
+                double useDp = dp, useDh = dh;
+                if (!Evaluate(input, p + dp, h, out ep, out _))
+                {
+                    if (!Evaluate(input, p - dp, h, out ep, out _)) break;   // 两点都失败才放弃
+                    useDp = -dp;
+                }
                 calls += 2;
+                if (!Evaluate(input, p, h + dh, out eh, out _))
+                {
+                    if (!Evaluate(input, p, h - dh, out eh, out _))
+                    {
+                        --calls;    // 上面 h+dh 那次失败也算了一次无效尝试
+                        break;
+                    }
+                    useDh = -dh;
+                }
+                calls += 1;
                 double epx = ep.X - ex, epz = ep.Z - ez;
                 double ehx = eh.X - ex, ehz = eh.Z - ez;
-                jac = new[,] { { epx / dp, ehx / dh }, { epz / dp, ehz / dh } };
+                jac = new[,] { { epx / useDp, ehx / useDh }, { epz / useDp, ehz / useDh } };
             }
 
             double a = jac[0, 0], b = jac[0, 1], c = jac[1, 0], d = jac[1, 1];

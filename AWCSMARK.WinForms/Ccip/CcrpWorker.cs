@@ -129,6 +129,10 @@ public sealed class CcrpStatus
     public double LeadS;
     public double Tof;
 
+    /// <summary>目标海拔 / 本机海拔（诊断用：目标在头顶上方时会一直无解）。</summary>
+    public double TargetAltM;
+    public double OwnAltM;
+
     public double OptimalPitchDeg = double.NaN;
     public double OptimalRangeM = double.NaN;
 }

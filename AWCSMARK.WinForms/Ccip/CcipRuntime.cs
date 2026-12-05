@@ -137,6 +137,7 @@ public sealed class CcipRuntime : IDisposable
     private double _ccrpSeed = double.NaN;
     private string _optimalKey = "";
     private bool _wantOptimal;
+    private long _ccrpLogAt;
     private TossWindow _tossWindow;
     private string _tossWindowKey = "";
     private DateTime _tossWindowAt = DateTime.MinValue;
@@ -821,6 +822,17 @@ public sealed class CcipRuntime : IDisposable
             : 999.0;
         bool aligned = sol.Valid && !stale && Math.Abs(curPitch - desiredPitch) < 0.1 && crossAng < 0.1;
 
+        // 长时间无解时把关键数字写进日志（2 s 一条），方便现场定位
+        if (!sol.Valid && !sol.Preview && Environment.TickCount64 - _ccrpLogAt > 2000)
+        {
+            _ccrpLogAt = Environment.TickCount64;
+            Log.Warn(string.Format(CultureInfo.InvariantCulture,
+                "CCRP 无解：本机 {0:F0} m / {1:F0} m/s，目标 ({2:F0},{3:F0}) 海拔 {4:F0} m，距离 {5:F0} m，包线 {6:F0}-{7:F0} m —— {8}",
+                solveState.Msl ?? solveState.Pos.Y, solveState.Speed,
+                targetX, targetZ, targetAlt, currentRange,
+                sol.EnvLoM, sol.EnvHiM, sol.Reason));
+        }
+
         _ccrpStatus = new CcrpStatus
         {
             Active = true,
@@ -838,6 +850,8 @@ public sealed class CcipRuntime : IDisposable
             EnvHiM = sol.EnvHiM,
             LeadS = sol.LeadS,
             Tof = sol.Tof,
+            TargetAltM = targetAlt,
+            OwnAltM = solveState.Msl ?? solveState.Pos.Y,
             OptimalPitchDeg = sol.OptimalPitchDeg,
             OptimalRangeM = sol.OptimalRangeM,
         };
