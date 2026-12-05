@@ -230,8 +230,13 @@ public static class CcipBallistics
                 double cda;
                 if (bodyArea > 0.0 && bodyCx != null)
                 {
-                    // DCS：参考面积就是 area（口径折算而来）；area=0 的火箭没有阻力项
-                    cda = bodyArea * CxInterp(mach, bodyCx);
+                    // DCS：参考面积就是 area（口径折算而来）；area=0 的火箭没有阻力项。
+                    // 有 16 点 cx0（每 0.2 马赫，实测曲线）时优先用它 —— 5 参数拟合会把
+                    // 跨声速阻力峰削平（S-8KOM 实测 0.94 @ M1.2 vs 拟合 ≈0.35），
+                    // 射程因此虚高 30%（CCRP 包线 13.4 km vs 实测 ≈9 km）。
+                    bool useCx0 = !clusterNow && weapon.Cx0 != null && weapon.Cx0.Length >= 16;
+                    double cxNow = useCx0 ? CcipShot.Cx0(mach, weapon.Cx0) : CxInterp(mach, bodyCx);
+                    cda = bodyArea * cxNow;
                 }
                 else if (bodyCd > 0.0 && bodyArea > 0.0)
                 {

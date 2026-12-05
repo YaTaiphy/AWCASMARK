@@ -19,6 +19,7 @@ internal static class Program
         if (args.Length > 0 && args[0] == "cluster") { ClusterCheck(); return; }
         if (args.Length > 0 && args[0] == "airburst") { AirburstCheck(); return; }
         if (args.Length > 0 && args[0] == "ccrp") { CcrpCheck(); return; }
+        if (args.Length > 0 && args[0] == "tacview") { TacviewCheck(); return; }
         if (args.Length > 0 && args[0] == "ccrpsweep") { CcrpSweep(); return; }
         Perf();
     }
@@ -67,6 +68,37 @@ internal static class Program
         }
         Console.WriteLine(FormattableString.Invariant($"valid {ok}/{total} ({100.0 * ok / total:F1}%)"));
         if (firstFail.Length > 0) Console.WriteLine("first fail: " + firstFail);
+    }
+
+    /// <summary>
+    /// 用两份 Tacview 回放的**真实发射条件**校验点质量弹道（真值来自 DCS 录像）：
+    ///   S-8KOM（Su-25）：2621 m / 202 m/s / +16.0°，实测落点 ≈10.5 km（最大 701 m/s，顶点 3655 m）
+    ///   SNEB-68（Mirage F1）：1404 m / 219.5 m/s / +16.6°，实测 11.20 km（顶点 2861 m）
+    /// 容差 8%：回放最后一帧还差最后几米落地，按 1 帧外推补足。
+    /// </summary>
+    private static void TacviewCheck()
+    {
+        var cases = new (string Key, Vec3 Pos, Vec3 Vel, double ActualM)[]
+        {
+            ("S-8KOM", new Vec3(-209877.3, 2621.4, 523345.8), new Vec3(172.3, 55.9, -90.4), 10500.0),
+            ("SNEB-68", new Vec3(-207078.5, 1403.7, 521899.7), new Vec3(186.3, 62.9, -97.7), 11198.0),
+        };
+
+        int fail = 0;
+        foreach ((string key, Vec3 pos, Vec3 vel, double actual) in cases)
+        {
+            Weapon w = WeaponDb.Find(key);
+            if (w == null) { Console.WriteLine("未知武器 " + key); fail++; continue; }
+            Impact hit = CcipBallistics.Simulate(pos, vel, w,
+                ground: null, flatGround: 21.0, thrustDir: vel.Normalized(),
+                dt: 0.01, maxTime: 120.0, wind: null, atmosphere: null, fuze: null, windAt: null);
+            double range = Math.Sqrt(Math.Pow(hit.Pos.X - pos.X, 2) + Math.Pow(hit.Pos.Z - pos.Z, 2));
+            double pct = (range - actual) / actual * 100.0;
+            Console.WriteLine(FormattableString.Invariant(
+                $"  {key,-8} model={range,7:F0} m  actual={actual,7:F0} m  delta={pct,6:F1}%  tof={hit.T,5:F1}s  maxmach={hit.MaxMach,4:F2}"));
+            if (Math.Abs(pct) > 8.0) fail++;
+        }
+        Console.WriteLine(fail == 0 ? "TACVIEW: CLOSE" : "TACVIEW: FAR");
     }
 
     /// <summary>CCRP 逆解自检：残差（用解出的俯仰重新正向积分）必须 ≤5 m。</summary>
