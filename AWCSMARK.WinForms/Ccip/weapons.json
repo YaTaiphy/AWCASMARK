@@ -359,8 +359,8 @@
    "kind": "bomb",
    "display": "FAB-250 #2",
    "short": "FAB-250 #2",
-   "mass": 266.0,
-   "caliber": 0.325,
+   "mass": 227.0,
+   "caliber": 0.3,
    "cd": 1.0,
    "area": 0.07068583,
    "cx": [
@@ -374,7 +374,8 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "source": "dcs_lua_declare_weapon"
   },
   "FAB-500": {
    "kind": "bomb",
@@ -586,7 +587,7 @@
    "kind": "bomb",
    "display": "RBK-250",
    "short": "RBK-250",
-   "mass": 248.0,
+   "mass": 273.0,
    "caliber": 0.325,
    "cd": 0.14,
    "area": 0.08295768,
@@ -620,13 +621,14 @@
     "moment_sigma": 0.12
    },
    "fuze_mode": "time",
-   "category": "cluster"
+   "category": "cluster",
+   "source": "dcs_lua_declare_weapon"
   },
   "RBK-500": {
    "kind": "bomb",
    "display": "RBK-500",
    "short": "RBK-500",
-   "mass": 253.0,
+   "mass": 427.0,
    "caliber": 0.4,
    "cd": 0.12,
    "area": 0.12566371,
@@ -660,7 +662,8 @@
     "moment_sigma": 0.1
    },
    "fuze_mode": "time",
-   "category": "cluster"
+   "category": "cluster",
+   "source": "dcs_lua_declare_weapon"
   },
   "ODAB-500": {
    "kind": "bomb",
@@ -894,7 +897,7 @@
    "kind": "bomb",
    "display": "BLG-66 Belouga",
    "short": "BLG-66 Belouga",
-   "mass": 290.0,
+   "mass": 300.0,
    "caliber": 0.36,
    "cd": 0.16,
    "area": 0.1017876,
@@ -928,7 +931,8 @@
     "moment_sigma": 0.0001
    },
    "fuze_mode": "fixed",
-   "category": "cluster"
+   "category": "cluster",
+   "source": "dcs_lua_declare_weapon"
   },
   "BL-755": {
    "kind": "bomb",

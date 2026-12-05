@@ -243,6 +243,29 @@ def main() -> int:
         entry["source"] = "dcs_warhead_fm"
         game_fm_filled += 1
 
+    # ---- DCS 炸弹质量修正（游戏 Lua declare_weapon 全表导出 2026-12-05）----
+    # 只修确认过的 4 条；其余炸弹（MK-82/83/84、Mk-xx AIR、SAMP、BR、Durandal 等）
+    # 已逐字段核对一致。集束弹 cluster.open_delay 与游戏 open_delay 语义不同，不动。
+    GAME_BOMB_FIX = {
+        "FAB-250":        dict(mass=227.0, caliber=0.30),   # FAB-250M-62 GP
+        "RBK-250":        dict(mass=273.0),                 # RBK-250-275
+        "RBK-500":        dict(mass=427.0),                 # RBK-500U
+        "BLG-66 Belouga": dict(mass=300.0),                 # AC / EG 均 300
+    }
+    bomb_fixed = 0
+    for _key, _fix in GAME_BOMB_FIX.items():
+        _e = weapons.get(_key)
+        if not _e:
+            continue
+        _e["mass"] = _fix["mass"]
+        if "caliber" in _fix:
+            _e["caliber"] = _fix["caliber"]
+            _e["area"] = round(math.pi / 4.0 * _fix["caliber"] ** 2, 8)
+        _e["source"] = "dcs_lua_declare_weapon"
+        bomb_fixed += 1
+
+    print("weapons=%d  game_fm=%d  bomb_fix=%d  unmatched=%d"
+          % (len(weapons), game_fm_filled, bomb_fixed, len(unmatched)))
     if unmatched:
         print("unmatched (kept as-is):", ", ".join(unmatched[:40]))
 
