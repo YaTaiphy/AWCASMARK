@@ -253,22 +253,27 @@ public static class CcrpSolver
             solution.Tof = tof;
             solution.SlopeMPerDeg = input.Table?.SlopeAt(pitchDeg) ?? 0.0;
 
-            // 可释放窗：落点误差（沿/横）在窗口内。给一点余量，人手才按得住。
-            solution.CanRelease = Math.Abs(along) <= FireAlongM && Math.Abs(cross) <= FireCrossM;
-            double qAlong = 1.0 - Math.Abs(along) / FireAlongM;
-            double qCross = 1.0 - Math.Abs(cross) / FireCrossM;
+            // 可释放窗 / 质量 / 倒数都用**当前姿态真实投放**的脱靶量。
+            // 之前用的是“按解算俯仰投放”的残差（恒 ≈0），所以质量永远是 100%、
+            // 一直显示“投放！”，和倒数（按当前姿态算）自相矛盾。
+            double alongNow, crossNow;
+            bool nowOk = MissIfReleasedNow(input, heading, 0.0, out alongNow, out crossNow);
+            solution.MissAlongM = nowOk ? alongNow : along;
+            solution.MissCrossM = nowOk ? crossNow : cross;
+
+            double qAlong = nowOk ? 1.0 - Math.Abs(alongNow) / FireAlongM : 0.0;
+            double qCross = nowOk ? 1.0 - Math.Abs(crossNow) / FireCrossM : 0.0;
             solution.QualityPct = Math.Clamp(Math.Min(qAlong, qCross) * 100.0, 0.0, 100.0);
+            solution.CanRelease = nowOk && Math.Abs(alongNow) <= FireAlongM && Math.Abs(crossNow) <= FireCrossM;
 
             double closure = (dx * state.Vel.X + dz * state.Vel.Z) / Math.Max(range, 1e-6);
             solution.WindowS = solution.CanRelease
-                ? Math.Max(0.0, (FireAlongM - Math.Abs(along)) / Math.Max(5.0, Math.Abs(closure)))
+                ? Math.Max(0.0, (FireAlongM - Math.Abs(alongNow)) / Math.Max(5.0, Math.Abs(closure)))
                 : 0.0;
 
-            // 投放倒数：保持当前速度与姿态（nose/vel）不动，多久之后按键会命中
-            Vec3 holdDir = string.Equals(input.Reference, "vel", StringComparison.OrdinalIgnoreCase)
-                ? (state.Vel.Length > 1.0 ? state.Vel.Normalized() : (state.Fwd ?? Vec3.UpAxis))
-                : (state.Fwd ?? Vec3.UpAxis);
-            solution.CountdownS = ReleaseCountdown(input, heading, holdDir);
+            // 投放倒数：保持当前航迹不动，多久之后按键会命中。
+            // 注意用**速度矢量**而不是机头：炸弹继承的是飞机速度，机头只影响弹射/悬挂。
+            solution.CountdownS = solution.CanRelease ? 0.0 : ReleaseCountdown(input, heading);
 
             // LOCK：俯仰与朝向都进 0.1°（这是“完美对准”，不是投放条件）
             double headingErr = WrapRad(baseHeading - aimHeading) / DegToRad;
@@ -332,20 +337,26 @@ public static class CcrpSolver
     }
 
     /// <summary>
-    /// 投放倒数：保持当前速度与姿态（<paramref name="holdDir"/>）不动，
-    /// 求「从现在起 t 秒后投放，沿航向落点误差过零」的 t。
-    /// 用割线法，约 6 次弹道；e(0) 已经≈0 时返回 0。
+    /// 投放倒数：保持当前**航迹**（速度矢量）不动，求「从现在起 t 秒后投放、
+    /// 沿航向落点误差过零」的 t。用割线法，约 6 次弹道；e(0) 已经≈0 时返回 0。
+    /// 已经越过目标（e0 &gt; 0 且仍在接近）时返回 NaN——再怎么等也不会准。
     /// </summary>
-    private static double ReleaseCountdown(CcrpInput input, double aimHeading, Vec3 holdDir)
+    private static double ReleaseCountdown(CcrpInput input, double aimHeading)
     {
-        double e0 = AlongErrorIfReleased(input, holdDir, 0.0, aimHeading);
-        if (!double.IsFinite(e0)) return double.NaN;
+        double e0, c0;
+        if (!MissIfReleasedNow(input, aimHeading, 0.0, out e0, out c0)) return double.NaN;
         if (Math.Abs(e0) <= 1.0) return 0.0;
+
+        AircraftState s = input.State;
+        double closure = (s.Vel.X * (input.TargetX - s.Pos.X) + s.Vel.Z * (input.TargetZ - s.Pos.Z)) /
+                         Math.Max(1.0, Math.Sqrt((input.TargetX - s.Pos.X) * (input.TargetX - s.Pos.X) +
+                                                 (input.TargetZ - s.Pos.Z) * (input.TargetZ - s.Pos.Z)));
+        if (e0 > 0.0 && closure >= 0.0) return double.NaN;   // 已经偏长，继续接近只会更长
 
         double t0 = 0.0, ePrev = e0;
         double t1 = 1.0;
-        double e1 = AlongErrorIfReleased(input, holdDir, t1, aimHeading);
-        if (!double.IsFinite(e1)) return double.NaN;
+        double c1;
+        if (!MissIfReleasedNow(input, aimHeading, t1, out double e1, out c1)) return double.NaN;
 
         for (int i = 0; i < 8; i++)
         {
@@ -357,26 +368,34 @@ public static class CcrpSolver
             t0 = t1;
             ePrev = e1;
             t1 = t2;
-            e1 = AlongErrorIfReleased(input, holdDir, t1, aimHeading);
-            if (!double.IsFinite(e1)) return double.NaN;
+            if (!MissIfReleasedNow(input, aimHeading, t1, out e1, out c1)) return double.NaN;
             if (Math.Abs(t1 - t0) < 0.05) return Math.Max(0.0, t1);
         }
         return Math.Max(0.0, Math.Min(t1, 120.0));
     }
 
-    /// <summary>假设 t 秒后投放（保持当前姿态/速度），沿航向的落点误差（米）。</summary>
-    private static double AlongErrorIfReleased(CcrpInput input, Vec3 holdDir, double t, double aimHeading)
+    /// <summary>
+    /// 假设 t 秒后投放（航迹不变）时的脱靶量：沿航向 / 横向（米）。
+    /// 释放速度用**飞机速度矢量**——炸弹继承的是速度，机头姿态只影响弹射/悬挂，
+    /// 之前按机头方向给初速，AoA 差几度就会让射程差几百米（倒数因此偏 2–3 s）。
+    /// </summary>
+    private static bool MissIfReleasedNow(CcrpInput input, double aimHeading, double t,
+                                          out double along, out double cross)
     {
-        AircraftState s = input.State;
-        Vec3 pos = s.Pos + s.Vel * t;
-        double speed = s.Speed;
-        if (!(speed > 20.0)) return double.NaN;
+        along = 0.0;
+        cross = 0.0;
 
+        AircraftState s = input.State;
+        Vec3 vel = s.Vel;
+        double speed = vel.Length;
+        if (!(speed > 20.0)) return false;
+
+        Vec3 pos = s.Pos + vel * t;
         Impact hit = CcipBallistics.Simulate(
-            pos, holdDir * speed, input.Weapon,
+            pos, vel, input.Weapon,
             ground: null,
             flatGround: input.TargetAlt,
-            thrustDir: holdDir,
+            thrustDir: vel.Normalized(),
             dt: 0.01,
             maxTime: input.Weapon.Cluster != null ? 300.0 : 120.0,
             wind: null,
@@ -384,10 +403,12 @@ public static class CcrpSolver
             fuze: input.Weapon.Cluster != null ? new FuzeSettings() : null,
             windAt: input.Wind != null && !input.Wind.IsZero ? input.Wind.At : null);
 
-        if (!hit.Hit) return double.NaN;
+        if (!hit.Hit) return false;
         double dx = hit.Pos.X - input.TargetX;
         double dz = hit.Pos.Z - input.TargetZ;
-        return dx * Math.Cos(aimHeading) + dz * Math.Sin(aimHeading);
+        along = dx * Math.Cos(aimHeading) + dz * Math.Sin(aimHeading);
+        cross = -dx * Math.Sin(aimHeading) + dz * Math.Cos(aimHeading);
+        return true;
     }
 
     /// <summary>
