@@ -1,0 +1,173 @@
+using System;
+using System.Diagnostics;
+using System.Globalization;
+using AWCSMARK.Ccip;
+
+namespace PerfCheck;
+
+/// <summary>
+/// 求解器开销测量（不影响产品代码）：回答“加散布圈/补伞参数会不会吃 CPU/内存”。
+/// 用法：dotnet run -c Release
+/// </summary>
+internal static class Program
+{
+    private static readonly string[] Keys = { "MK-82", "CBU-52B", "BLG-66 Belouga" };
+
+    private static void Main(string[] args)
+    {
+        WeaponDb.Load(@"F:\AWCSMARK\AWCSMARK.WinForms\Ccip\weapons.json");
+        if (args.Length > 0 && args[0] == "cluster") { ClusterCheck(); return; }
+        if (args.Length > 0 && args[0] == "airburst") { AirburstCheck(); return; }
+        Perf();
+    }
+
+    /// <summary>集束弹落点：与 BabyFoxSight simulate_cluster（零风）对照。</summary>
+    private static void ClusterCheck()
+    {
+        var terrain = new TerrainField();
+        terrain.UpdateFlat(0.0);
+        var state = new AircraftState
+        {
+            Pos = new Vec3(0.0, 1500.0, 0.0),
+            Vel = new Vec3(250.0, 0.0, 0.0),
+            Agl = 1500.0, Msl = 1500.0, Ground = 0.0, T = 0.0,
+        };
+        // 参考值来自 BabyFoxSight simulate_cluster(dt=0.02, n_samples=8, 零风)
+        var cases = new (string Key, double RefX, double RefT)[]
+        {
+            ("CBU-52B", 3292.8, 19.65),
+            ("CBU-87", 2611.6, 22.79),
+            ("CBU-97", 427.4, 111.05),
+            ("BLG-66 Belouga", 3017.9, 21.21),
+            ("BLG-66 AC", 236.0, 118.97),
+        };
+        foreach ((string key, double refX, double refT) in cases)
+        {
+            Weapon w = WeaponDb.Find(key);
+            if (w == null) { Console.WriteLine(key + ": 缺失"); continue; }
+            state.ReceivedAt = DateTime.UtcNow;
+            CcipSolution sol = CcipSolver.Solve(state, w, terrain);
+            double x = sol?.Impact?.Pos.X ?? double.NaN;
+            Console.WriteLine(FormattableString.Invariant(
+                $"  {key,-16} x={x,9:F1} ref={refX,9:F1} dx={x - refX,+8:F1} t={sol?.Tof,6:F2} refT={refT,6:F2} chute={w.Cluster?.ChuteDiam:F3}"));
+        }
+    }
+
+    /// <summary>空爆：同一发弹，触地 vs 定高 vs 定时。</summary>
+    private static void AirburstCheck()
+    {
+        var terrain = new TerrainField();
+        terrain.UpdateFlat(0.0);
+        var state = new AircraftState
+        {
+            Pos = new Vec3(0.0, 1500.0, 0.0),
+            Vel = new Vec3(250.0, 0.0, 0.0),
+            Agl = 1500.0, Msl = 1500.0, Ground = 0.0, T = 0.0,
+        };
+        Weapon w = WeaponDb.Find("MK-82");
+        foreach (var (label, fuze) in new (string, FuzeSettings)[]
+                 {
+                     ("触地", null),
+                     ("定高 300 m", new FuzeSettings { Mode = "height", Value = 300.0 }),
+                     ("定时 5 s", new FuzeSettings { Mode = "time", Value = 5.0 }),
+                 })
+        {
+            state.ReceivedAt = DateTime.UtcNow;
+            CcipSolution sol = CcipSolver.Solve(state, w, terrain, fuze: fuze);
+            Console.WriteLine(FormattableString.Invariant(
+                $"  {label,-10} valid={sol?.Valid} airburst={sol?.Airburst} x={sol?.Impact?.Pos.X,8:F1} y={sol?.Impact?.Pos.Y,7:F1} t={sol?.Tof,5:F2}s mil={sol?.Mil,6:F2}"));
+        }
+    }
+
+    private static void Perf()
+    {
+        var terrain = new TerrainField();
+        terrain.UpdateFlat(0.0);
+
+        var state = new AircraftState
+        {
+            Pos = new Vec3(0.0, 1500.0, 0.0),
+            Vel = new Vec3(250.0, 0.0, 0.0),
+            Agl = 1500.0,
+            Msl = 1500.0,
+            Ground = 0.0,
+            T = 0.0,
+        };
+
+        Console.WriteLine("== CcipSolver.Solve（单条弹道）==");
+        foreach (string key in Keys)
+        {
+            Weapon w = WeaponDb.Find(key);
+            if (w == null) { Console.WriteLine(key + ": 缺失"); continue; }
+            Bench($"  {key,-16} dt=0.01", () => SolveOnce(state, w, terrain, 0.01), out double ms, out int steps, out long bytes);
+            Console.WriteLine(FormattableString.Invariant($"    -> {ms:F3} ms/次, steps={steps}, 分配={bytes / 1024.0:F1} KB/次"));
+        }
+
+        Weapon mk82 = WeaponDb.Find("MK-82");
+        if (mk82 != null)
+        {
+            Bench("  MK-82 dt=0.005", () => SolveOnce(state, mk82, terrain, 0.005), out double ms, out int steps, out long bytes);
+            Console.WriteLine(FormattableString.Invariant($"    -> {ms:F3} ms/次, steps={steps}, 分配={bytes / 1024.0:F1} KB/次"));
+        }
+
+        Console.WriteLine();
+        Console.WriteLine("== 带 0.4 m 伞的子弹药（模拟 BLG-66 的慢降，max_time=300 s）==");
+        var chuteChild = new Weapon
+        {
+            Key = "SyntheticChute",
+            Kind = "bomb",
+            Mass = 1.2,
+            Caliber = 0.066,
+            Cx = new[] { 1.0, 0.39, 0.6, 0.168, 1.31 },
+            ChuteOpenDelay = 0.05,
+            ChuteDiam = 0.4,
+            ChuteCx = 1.0,
+            ChuteCutTime = 9999.0,
+        };
+        foreach (double dt in new[] { 0.01, 0.02, 0.05 })
+        {
+            var sw = Stopwatch.StartNew();
+            long alloc0 = GC.GetAllocatedBytesForCurrentThread();
+            Impact impact = null;
+            for (int i = 0; i < 20; i++)
+            {
+                impact = CcipBallistics.Simulate(
+                    new Vec3(0.0, 1450.0, 0.0), new Vec3(250.0, -5.0, 0.0), chuteChild,
+                    ground: null, flatGround: 0.0, thrustDir: null,
+                    dt: dt, maxTime: 300.0, wind: null, atmosphere: null, fuze: null);
+            }
+            sw.Stop();
+            long alloc = GC.GetAllocatedBytesForCurrentThread() - alloc0;
+            Console.WriteLine(FormattableString.Invariant(
+                $"  dt={dt:F2}  -> {sw.Elapsed.TotalMilliseconds / 20.0:F2} ms/条, steps={impact?.Steps}, tof={impact?.T:F1}s, 分配={alloc / 20.0 / 1024.0:F1} KB/条"));
+        }
+
+        Console.WriteLine();
+        Console.WriteLine("== 8 条采样（P1 散布圈的代价，按上面的单条成本估算）==");
+        Console.WriteLine("  说明：8 条 = 8 × 单条成本；若只在 5 Hz 更新则是 1/12 的摊薄。");
+    }
+
+    private static void Bench(string label, Func<(Impact impact, int steps)> body,
+                              out double ms, out int steps, out long bytes)
+    {
+        for (int i = 0; i < 5; i++) body();
+        long alloc0 = GC.GetAllocatedBytesForCurrentThread();
+        var sw = Stopwatch.StartNew();
+        int n = 50;
+        int last = 0;
+        for (int i = 0; i < n; i++) last = body().steps;
+        sw.Stop();
+        bytes = GC.GetAllocatedBytesForCurrentThread() - alloc0;
+        ms = sw.Elapsed.TotalMilliseconds / n;
+        steps = last;
+        bytes /= n;
+        GC.KeepAlive(label);
+    }
+
+    private static (Impact, int) SolveOnce(AircraftState state, Weapon weapon, TerrainField terrain, double dt)
+    {
+        state.ReceivedAt = DateTime.UtcNow;
+        CcipSolution solution = CcipSolver.Solve(state, weapon, terrain, dt);
+        return (solution?.Impact, solution?.Impact?.Steps ?? 0);
+    }
+}

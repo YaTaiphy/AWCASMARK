@@ -52,6 +52,7 @@ def main() -> int:
 
     area_fixed = 0
     dispenser = 0
+    cluster_fixed = 0
     unmatched = []
     for key, entry in weapons.items():
         if entry.get("kind") == "gun":
@@ -88,6 +89,41 @@ def main() -> int:
                 entry[dst_key] = float(src[src_key])
         if "rail_open" in src:
             entry["rail_open"] = bool(src["rail_open"])
+
+        # ---- 集束弹：子弹药 + 伞 + 抛撒参数（P0：此前 chute_* 全空，BLG-66 差 3 km）----
+        if src.get("bomblet_count"):
+            cluster = dict(entry.get("cluster") or {})
+            cluster["count"] = int(src.get("bomblet_count") or 0)
+            cluster["mass"] = float(src.get("bomblet_mass") or 0.0)
+            cluster["caliber"] = float(src.get("bomblet_caliber") or 0.0)
+            if src.get("bomblet_cx"):
+                cluster["cx"] = [float(v) for v in src["bomblet_cx"]]
+            # 开舱→子弹药释放延迟：BabyFoxSight 用 bomblet_open_delay，缺省退回 open_delay
+            cluster["open_delay"] = float(src.get("bomblet_open_delay") or src.get("open_delay") or 0.0)
+            cluster["chute_open_delay"] = float(src.get("bomblet_chute_open_time") or 0.0)
+            cut = src.get("bomblet_chute_cut_time")
+            cluster["chute_cut_time"] = float(cut) if cut is not None and float(cut) > 0.0 else -1.0
+            cluster["chute_diam"] = float(src.get("bomblet_chute_diam") or 0.0)
+            cluster["chute_cx"] = float(src.get("bomblet_chute_cx") or 0.0)
+            cluster["impulse_sigma"] = float(src.get("bomblet_impulse_sigma") or 0.0)
+            cluster["moment_sigma"] = float(src.get("bomblet_moment_sigma") or 0.0)
+            if src.get("bomblet_rel_dir_num"):
+                cluster["rel_dir_num"] = int(src["bomblet_rel_dir_num"])
+                cluster["radial_offset"] = float(src.get("bomblet_radial_offset") or 0.0)
+                cluster["init_imp_scalar"] = float(src.get("bomblet_init_imp_scalar") or 0.0)
+            if src.get("cluster_first_batch_count"):
+                cluster["first_count"] = int(src["cluster_first_batch_count"])
+            # staged 布撒（目前只有 BLG-66 AC/EG）；先原样存下来，供后续按批近似
+            stages = src.get("cluster_stages")
+            if stages:
+                cluster["stages"] = stages
+                counts = stages.get("counts") or []
+                if counts:
+                    cluster["batches"] = len(counts)
+                    cluster["interval"] = float(stages.get("spawn_interval") or 0.0)
+                    cluster["first_count"] = int(counts[0])
+            entry["cluster"] = cluster
+            cluster_fixed += 1
 
     # ---- 机炮：从 internal_gun_installations（炮口位置/方向）+ cannon_shells（弹道）导入 ----
     # 先清掉旧的机炮条目，避免重复
@@ -157,8 +193,8 @@ def main() -> int:
     if skipped:
         print("guns skipped (no installation/shell):", ", ".join(skipped[:20]))
 
-    print("weapons=%d  area←口径=%d  fixed_dispenser=%d  guns=%d  unmatched=%d"
-          % (len(weapons), area_fixed, dispenser, gun_count, len(unmatched)))
+    print("weapons=%d  area←口径=%d  fixed_dispenser=%d  cluster=%d  guns=%d  unmatched=%d"
+          % (len(weapons), area_fixed, dispenser, cluster_fixed, gun_count, len(unmatched)))
     if unmatched:
         print("unmatched (kept as-is):", ", ".join(unmatched[:40]))
 

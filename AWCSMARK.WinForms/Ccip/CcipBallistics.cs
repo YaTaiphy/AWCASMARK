@@ -12,6 +12,8 @@ public sealed class Impact
     public int Steps;
     /// <summary>整条弹道里出现过的最大马赫数。</summary>
     public double MaxMach;
+    /// <summary>true = 终点是引信空中起爆（不是触地）。</summary>
+    public bool Airburst;
 }
 
 /// <summary>
@@ -149,6 +151,18 @@ public static class CcipBallistics
         var result = new Impact { Hit = false, Pos = pos, T = 0.0, Speed = 0.0, Steps = 0, MaxMach = 0.0 };
 
         double clusterOpenAt = double.NaN;
+
+        // 引信空爆：非集束弹时 height = 离地起爆高度、time = 起爆延时，弹道停在爆点；
+        // 集束弹的 height/time 仍然是「开舱」条件（见 ClusterOpen），这里不重复处理。
+        bool fuseIsAirburst = cluster == null || cluster.Mass <= 0.0;
+        double airburstHeight = double.NaN;
+        double airburstTime = double.NaN;
+        if (fuseIsAirburst && fuze != null && fuze.Value > 0.0 && !double.IsNaN(fuze.Value))
+        {
+            if (fuze.Mode == "height") airburstHeight = fuze.Value;
+            else if (fuze.Mode == "time") airburstTime = fuze.Value;
+        }
+
         bool ClusterOpen(double t, Vec3 p)
         {
             if (cluster == null || cluster.Mass <= 0.0) return false;
@@ -233,15 +247,20 @@ public static class CcipBallistics
                     if (chuteCda > 0.0) cda += chuteCda;
                     else cda *= chuteFactor;
                 }
-                // 集束弹：子弹药自己的伞（BLG-66 的 0.4 m 伞，永不切）
+                // 集束弹：子弹药自己的伞。BabyFoxSight 的语义是「面积取 max(口径, 伞径)，
+                // Cx 用伞的；伞 Cx 缺省时沿用弹体 Cx」，不是把伞面积加到弹体上。
+                // 伞的计时也以「子弹药自己的年龄」为准（不是开伞后再计时）。
                 if (clusterNow && cluster.ChuteDiam > 0.0)
                 {
                     double openT = double.IsNaN(clusterOpenAt) ? cluster.OpenDelay : clusterOpenAt;
-                    double childAge = t - (openT + cluster.ChuteOpenDelay);
-                    if (childAge < 0.0) childAge = -1.0;
-                    if (childAge >= 0.0 && (cluster.ChuteCutTime <= 0.0 || childAge < cluster.ChuteCutTime))
+                    double childAge = t - openT;
+                    bool chuteOn = childAge >= cluster.ChuteOpenDelay &&
+                                   (cluster.ChuteCutTime <= 0.0 || childAge < cluster.ChuteCutTime);
+                    if (chuteOn)
                     {
-                        cda += cluster.ChuteCx * Math.PI / 4.0 * cluster.ChuteDiam * cluster.ChuteDiam;
+                        double d = Math.Max(cluster.Caliber, cluster.ChuteDiam);
+                        double chuteCx = cluster.ChuteCx > 0.0 ? cluster.ChuteCx : CxInterp(mach, bodyCx);
+                        cda = Math.PI * 0.25 * d * d * chuteCx;
                     }
                 }
 
@@ -275,6 +294,43 @@ public static class CcipBallistics
             Vec3 np = new Vec3(p.X + v.X * dt, p.Y + v.Y * dt, p.Z + v.Z * dt);
 
             double? gh = GroundAt(ground, np.X, np.Z, flatGround);
+
+            // 引信到点：空中起爆（先于触地判定）
+            if (!double.IsNaN(airburstTime) && time + dt >= airburstTime)
+            {
+                double frac = Math.Min(1.0, Math.Max(0.0, (airburstTime - time) / dt));
+                result.Hit = true;
+                result.Airburst = true;
+                result.Pos = Lerp(p, np, frac);
+                result.T = airburstTime;
+                result.Speed = Lerp(v, nv, frac).Length;
+                result.Steps = steps;
+                return result;
+            }
+
+            if (!double.IsNaN(airburstHeight) && gh.HasValue)
+            {
+                double? airPrevH = GroundAt(ground, p.X, p.Z, flatGround);
+                if (airPrevH.HasValue)
+                {
+                    double prevAgl = p.Y - airPrevH.Value;
+                    double nowAgl = np.Y - gh.Value;
+                    if (prevAgl > airburstHeight && nowAgl <= airburstHeight)
+                    {
+                        double denom = prevAgl - nowAgl;
+                        double frac = denom > 1e-9 ? (prevAgl - airburstHeight) / denom : 1.0;
+                        frac = Math.Min(1.0, Math.Max(0.0, frac));
+                        result.Hit = true;
+                        result.Airburst = true;
+                        result.Pos = Lerp(p, np, frac);
+                        result.T = time + dt * frac;
+                        result.Speed = Lerp(v, nv, frac).Length;
+                        result.Steps = steps;
+                        return result;
+                    }
+                }
+            }
+
             if (gh.HasValue && np.Y <= gh.Value)
             {
                 double? prevH = GroundAt(ground, p.X, p.Z, flatGround);
@@ -352,6 +408,10 @@ public static class CcipBallistics
         if (along <= 1e-6) return 0.0;
         return Math.Atan2(below, along) * 1000.0;
     }
+
+    /// <summary>线性插值（终止条件落在两步之间时把落点/爆点精确到子步）。</summary>
+    private static Vec3 Lerp(Vec3 a, Vec3 b, double t) =>
+        new Vec3(a.X + (b.X - a.X) * t, a.Y + (b.Y - a.Y) * t, a.Z + (b.Z - a.Z) * t);
 
     private static double? GroundAt(Func<double, double, double?> ground, double x, double z, double? fallback)
     {

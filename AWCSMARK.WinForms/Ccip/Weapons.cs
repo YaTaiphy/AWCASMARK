@@ -118,6 +118,15 @@ public sealed class ClusterSpec
     public double ChuteCutTime = -1.0;
     public double ChuteDiam;
     public double ChuteCx;
+    /// <summary>抛撒冲量随机量（σ），用于评估云团半径；当前只存不用。</summary>
+    public double ImpulseSigma;
+    public double MomentSigma;
+    /// <summary>径向抛撒方向数 / 径向偏移 / 初始冲量标量（staged 布撒用）。</summary>
+    public int RelDirNum;
+    public double RadialOffset;
+    public double InitImpScalar;
+    /// <summary>源库带 cluster_stages（目前只有 BLG-66 AC/EG），开舱后分批抛撒。</summary>
+    public bool Staged;
 }
 
 /// <summary>
@@ -333,6 +342,12 @@ public static class WeaponDb
                 ChuteCutTime = GetDouble(cluster, "chute_cut_time", -1.0),
                 ChuteDiam = GetDouble(cluster, "chute_diam", 0.0),
                 ChuteCx = GetDouble(cluster, "chute_cx", 0.0),
+                ImpulseSigma = GetDouble(cluster, "impulse_sigma", 0.0),
+                MomentSigma = GetDouble(cluster, "moment_sigma", 0.0),
+                RelDirNum = (int)GetDouble(cluster, "rel_dir_num", 0.0),
+                RadialOffset = GetDouble(cluster, "radial_offset", 0.0),
+                InitImpScalar = GetDouble(cluster, "init_imp_scalar", 0.0),
+                Staged = TryGet(cluster, "stages", out _),
             };
         }
 

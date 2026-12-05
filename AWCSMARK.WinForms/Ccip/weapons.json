@@ -208,7 +208,13 @@
      0.38,
      0.236,
      1.31
-    ]
+    ],
+    "chute_open_delay": 0.0,
+    "chute_cut_time": -1.0,
+    "chute_diam": 0.0,
+    "chute_cx": 0.0,
+    "impulse_sigma": 2.0,
+    "moment_sigma": 0.0001
    },
    "fuze_mode": "time",
    "category": "cluster",
@@ -243,7 +249,13 @@
      0.4,
      0.55,
      1.3
-    ]
+    ],
+    "chute_open_delay": 0.8,
+    "chute_cut_time": 9000.0,
+    "chute_diam": 0.063,
+    "chute_cx": 0.0,
+    "impulse_sigma": 1000.0,
+    "moment_sigma": 0.005
    },
    "fuze_mode": "time",
    "category": "cluster",
@@ -278,7 +290,13 @@
      0.38,
      0.236,
      1.31
-    ]
+    ],
+    "chute_open_delay": 0.6,
+    "chute_cut_time": -1.0,
+    "chute_diam": 1.8,
+    "chute_cx": 1.05,
+    "impulse_sigma": 1.0,
+    "moment_sigma": 3.0
    },
    "fuze_mode": "time",
    "category": "cluster",
@@ -448,7 +466,13 @@
      0.38,
      0.236,
      1.31
-    ]
+    ],
+    "chute_open_delay": 0.0,
+    "chute_cut_time": -1.0,
+    "chute_diam": 0.0,
+    "chute_cx": 0.0,
+    "impulse_sigma": 0.0,
+    "moment_sigma": 0.0
    },
    "fuze_mode": "time",
    "category": "cluster"
@@ -481,7 +505,13 @@
      0.7,
      0.6,
      1.4
-    ]
+    ],
+    "chute_open_delay": 0.0,
+    "chute_cut_time": -1.0,
+    "chute_diam": 0.0,
+    "chute_cx": 0.0,
+    "impulse_sigma": 10.0,
+    "moment_sigma": 20.0
    },
    "fuze_mode": "time",
    "category": "cluster"
@@ -581,7 +611,13 @@
      0.6,
      0.168,
      1.31
-    ]
+    ],
+    "chute_open_delay": 0.0,
+    "chute_cut_time": -1.0,
+    "chute_diam": 0.0,
+    "chute_cx": 0.0,
+    "impulse_sigma": 0.5,
+    "moment_sigma": 0.12
    },
    "fuze_mode": "time",
    "category": "cluster"
@@ -615,7 +651,13 @@
      0.6,
      0.168,
      1.31
-    ]
+    ],
+    "chute_open_delay": 0.0,
+    "chute_cut_time": -1.0,
+    "chute_diam": 0.0,
+    "chute_cx": 0.0,
+    "impulse_sigma": 4.0,
+    "moment_sigma": 0.1
    },
    "fuze_mode": "time",
    "category": "cluster"
@@ -877,7 +919,13 @@
      0.38,
      0.236,
      1.31
-    ]
+    ],
+    "chute_open_delay": 0.0,
+    "chute_cut_time": -1.0,
+    "chute_diam": 0.0,
+    "chute_cx": 0.0,
+    "impulse_sigma": 3.0,
+    "moment_sigma": 0.0001
    },
    "fuze_mode": "fixed",
    "category": "cluster"
@@ -911,7 +959,13 @@
      0.38,
      0.236,
      1.31
-    ]
+    ],
+    "chute_open_delay": 0.0,
+    "chute_cut_time": -1.0,
+    "chute_diam": 0.0,
+    "chute_cx": 0.0,
+    "impulse_sigma": 2.0,
+    "moment_sigma": 0.0001
    },
    "fuze_mode": "time",
    "category": "cluster",
@@ -1049,7 +1103,13 @@
      0.8,
      0.7,
      1.31
-    ]
+    ],
+    "chute_open_delay": 0.0,
+    "chute_cut_time": -1.0,
+    "chute_diam": 0.0,
+    "chute_cx": 0.0,
+    "impulse_sigma": 5.0,
+    "moment_sigma": 10.0
    },
    "fuze_mode": "time",
    "category": "cluster"
@@ -1187,7 +1247,13 @@
      0.38,
      0.236,
      1.31
-    ]
+    ],
+    "chute_open_delay": 1.8,
+    "chute_cut_time": -1.0,
+    "chute_diam": 0.26,
+    "chute_cx": 0.05,
+    "impulse_sigma": 5.0,
+    "moment_sigma": 10.0
    },
    "fuze_mode": "time",
    "category": "cluster"
@@ -1221,7 +1287,13 @@
      0.8,
      0.7,
      1.31
-    ]
+    ],
+    "chute_open_delay": 0.0,
+    "chute_cut_time": -1.0,
+    "chute_diam": 0.0,
+    "chute_cx": 0.0,
+    "impulse_sigma": 0.0,
+    "moment_sigma": 0.0
    },
    "fuze_mode": "time",
    "category": "cluster"
@@ -1381,7 +1453,13 @@
      0.38,
      0.236,
      1.31
-    ]
+    ],
+    "chute_open_delay": 0.0,
+    "chute_cut_time": -1.0,
+    "chute_diam": 0.0,
+    "chute_cx": 0.0,
+    "impulse_sigma": 2.0,
+    "moment_sigma": 0.0001
    },
    "fuze_mode": "time",
    "category": "cluster",
@@ -1416,7 +1494,13 @@
      0.38,
      0.236,
      1.31
-    ]
+    ],
+    "chute_open_delay": 0.0,
+    "chute_cut_time": -1.0,
+    "chute_diam": 0.0,
+    "chute_cx": 0.0,
+    "impulse_sigma": 2.0,
+    "moment_sigma": 0.0001
    },
    "fuze_mode": "time",
    "category": "cluster",
@@ -3566,7 +3650,13 @@
      0.6,
      0.168,
      1.31
-    ]
+    ],
+    "chute_open_delay": 0.0,
+    "chute_cut_time": -1.0,
+    "chute_diam": 0.0,
+    "chute_cx": 0.0,
+    "impulse_sigma": 3.0,
+    "moment_sigma": 0.03
    },
    "fuze_mode": "time",
    "category": "cluster"
@@ -3707,7 +3797,13 @@
      0.7,
      0.6,
      1.4
-    ]
+    ],
+    "chute_open_delay": 2.0,
+    "chute_cut_time": -1.0,
+    "chute_diam": 0.06,
+    "chute_cx": 0.5,
+    "impulse_sigma": 10.0,
+    "moment_sigma": 20.0
    },
    "fuze_mode": "time",
    "category": "cluster"
@@ -3740,7 +3836,13 @@
      0.71,
      0.14,
      1.28
-    ]
+    ],
+    "chute_open_delay": 0.0,
+    "chute_cut_time": -1.0,
+    "chute_diam": 0.0,
+    "chute_cx": 0.0,
+    "impulse_sigma": 1.0,
+    "moment_sigma": 0.0001
    },
    "fuze_mode": "time",
    "category": "cluster",
@@ -3840,7 +3942,13 @@
      0.71,
      0.14,
      1.28
-    ]
+    ],
+    "chute_open_delay": 0.0,
+    "chute_cut_time": -1.0,
+    "chute_diam": 0.0,
+    "chute_cx": 0.0,
+    "impulse_sigma": 2.0,
+    "moment_sigma": 0.0001
    },
    "fuze_mode": "time",
    "category": "cluster",
@@ -3880,7 +3988,13 @@
      0.71,
      0.14,
      1.28
-    ]
+    ],
+    "chute_open_delay": 0.0,
+    "chute_cut_time": -1.0,
+    "chute_diam": 0.0,
+    "chute_cx": 0.0,
+    "impulse_sigma": 2.0,
+    "moment_sigma": 0.0001
    },
    "fuze_mode": "time",
    "category": "cluster",
@@ -3920,7 +4034,13 @@
      0.71,
      0.14,
      1.28
-    ]
+    ],
+    "chute_open_delay": 0.0,
+    "chute_cut_time": -1.0,
+    "chute_diam": 0.0,
+    "chute_cx": 0.0,
+    "impulse_sigma": 2.0,
+    "moment_sigma": 0.0001
    },
    "fuze_mode": "time",
    "category": "cluster",
@@ -4318,7 +4438,7 @@
    "chute_diam": 1.4,
    "chute_cx": 3.0,
    "cluster": {
-    "open_delay": 1.16,
+    "open_delay": 1.26,
     "count": 151,
     "first_count": 8,
     "interval": 0.08,
@@ -4335,7 +4455,210 @@
     "chute_open_delay": 0.05,
     "chute_cut_time": 9999.0,
     "chute_diam": 0.4,
-    "chute_cx": 1.0
+    "chute_cx": 1.0,
+    "impulse_sigma": 1.0,
+    "moment_sigma": 2.0,
+    "rel_dir_num": 8,
+    "radial_offset": 0.18,
+    "init_imp_scalar": 50.0,
+    "stages": {
+     "schema": "staged_radial_v1",
+     "opening_delay": 0.1,
+     "first_spawn_time": 1.16,
+     "spawn_interval": 0.08,
+     "counts": [
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      7,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8
+     ],
+     "mass_losses": [
+      9.6,
+      9.6,
+      9.6,
+      9.6,
+      9.6,
+      9.6,
+      9.6,
+      9.6,
+      9.6,
+      9.6,
+      9.6,
+      9.6,
+      8.4,
+      9.6,
+      9.6,
+      9.6,
+      9.6,
+      9.6,
+      9.6
+     ],
+     "dispenser": {
+      "mass": 300.0,
+      "caliber": 0.36,
+      "cx_coeff": [
+       1.0,
+       0.39,
+       0.6,
+       0.168,
+       1.31
+      ],
+      "L": 3.3,
+      "I": 272.25,
+      "Ma": 0.23,
+      "Mw": 2.33,
+      "chute_open_time": 0.1,
+      "chute_cut_time": 1.0,
+      "chute_diam": 1.4,
+      "chute_Cx": 3.0
+     },
+     "child": {
+      "mass": 1.2,
+      "caliber": 0.066,
+      "cx_coeff": [
+       1.0,
+       0.39,
+       0.6,
+       0.168,
+       1.31
+      ],
+      "L": 0.22,
+      "I": 0.00484,
+      "Ma": 0.3,
+      "Mw": 3.0,
+      "chute_open_time": 0.05,
+      "chute_cut_time": 9999.0,
+      "chute_diam": 0.4,
+      "chute_Cx": 1.0,
+      "chute_Ma": 2.0,
+      "chute_Mw": 20.0
+     },
+     "connectors": [
+      [
+       -0.6545950174331665,
+       0.0,
+       2.906972341049232e-16
+      ],
+      [
+       -0.577140212059021,
+       0.0,
+       2.5630054960590614e-16
+      ],
+      [
+       -0.5001994371414185,
+       0.0,
+       2.221321404861741e-16
+      ],
+      [
+       -0.42302441596984863,
+       0.0,
+       1.8785970513260743e-16
+      ],
+      [
+       -0.3456918001174927,
+       0.0,
+       1.5351728368177386e-16
+      ],
+      [
+       -0.2685243487358093,
+       0.0,
+       1.192482099902166e-16
+      ],
+      [
+       -0.191353440284729,
+       0.0,
+       8.497760105144242e-17
+      ],
+      [
+       -0.11440899968147278,
+       0.0,
+       5.0807564040264896e-17
+      ],
+      [
+       0.04171604663133621,
+       0.0,
+       -1.8525551887988634e-17
+      ],
+      [
+       0.11886993050575256,
+       0.0,
+       -5.2788595432880393e-17
+      ],
+      [
+       0.1962166130542755,
+       0.0,
+       -8.713725713425507e-17
+      ],
+      [
+       0.2733480930328369,
+       0.0,
+       -1.2139035631382271e-16
+      ],
+      [
+       0.4325515627861023,
+       0.0,
+       -1.9209055529480386e-16
+      ],
+      [
+       0.5096056461334229,
+       0.0,
+       -2.263092834655587e-16
+      ],
+      [
+       0.5867835283279419,
+       0.0,
+       -2.6058298936854627e-16
+      ],
+      [
+       0.6640103459358215,
+       0.0,
+       -2.9487842696058683e-16
+      ],
+      [
+       0.7411537170410156,
+       0.0,
+       -3.29136806861185e-16
+      ],
+      [
+       0.8182498216629028,
+       0.0,
+       -3.6337419622655906e-16
+      ],
+      [
+       0.8954028487205505,
+       0.0,
+       -3.976368377616731e-16
+      ]
+     ],
+     "rel_dir_num": 8,
+     "xoy_angle": 2.3561944901923,
+     "first_dir_ang_offsets": [
+      2.3561944901923,
+      1.9634954084936
+     ],
+     "radial_offset": 0.18,
+     "init_imp_scalar": 50.0,
+     "child_wind_sigma": 20.0,
+     "release_rnd_coeff": 0.1,
+     "chute_rnd_coeff": 0.1,
+     "source_sha256": "ca8e9ef99237954de90b05b63ba867b06b468050cf0e4b70097f248b3ac476cb",
+     "connector_model_sha256": "199ef5a0c192b402329214409f3ff916bc283f2173480806007e1ca02314964c"
+    }
    },
    "fuze_mode": "fixed",
    "status": "estimated",
@@ -4374,7 +4697,14 @@
      0.38,
      0.236,
      1.31
-    ]
+    ],
+    "chute_open_delay": 0.0,
+    "chute_cut_time": -1.0,
+    "chute_diam": 0.0,
+    "chute_cx": 0.0,
+    "impulse_sigma": 3.0,
+    "moment_sigma": 0.1,
+    "first_count": 150
    },
    "fuze_mode": "time",
    "category": "cluster"
@@ -4407,7 +4737,14 @@
      0.38,
      0.236,
      1.31
-    ]
+    ],
+    "chute_open_delay": 0.0,
+    "chute_cut_time": -1.0,
+    "chute_diam": 0.0,
+    "chute_cx": 0.0,
+    "impulse_sigma": 0.5,
+    "moment_sigma": 0.05,
+    "first_count": 120
    },
    "fuze_mode": "time",
    "category": "cluster"
@@ -4435,12 +4772,18 @@
     "mass": 5.21,
     "caliber": 0.08,
     "cx": [
-     1,
+     1.0,
      0.39,
      0.38,
      0.236,
      1.31
-    ]
+    ],
+    "chute_open_delay": 5.0,
+    "chute_cut_time": -1.0,
+    "chute_diam": 2.1,
+    "chute_cx": 1.51,
+    "impulse_sigma": 0.0,
+    "moment_sigma": 0.0
    },
    "fuze_mode": "time",
    "category": "cluster"
@@ -4468,12 +4811,18 @@
     "mass": 9.83,
     "caliber": 0.09,
     "cx": [
-     1,
+     1.0,
      0.39,
      0.38,
      0.236,
      1.31
-    ]
+    ],
+    "chute_open_delay": 5.0,
+    "chute_cut_time": -1.0,
+    "chute_diam": 3.656,
+    "chute_cx": 0.94,
+    "impulse_sigma": 0.0,
+    "moment_sigma": 0.0
    },
    "fuze_mode": "time",
    "category": "cluster"
@@ -4728,7 +5077,7 @@
    "chute_diam": 1.4,
    "chute_cx": 3.0,
    "cluster": {
-    "open_delay": 1.16,
+    "open_delay": 1.26,
     "count": 151,
     "first_count": 8,
     "interval": 0.08,
@@ -4745,7 +5094,207 @@
     "chute_open_delay": 0.05,
     "chute_cut_time": 9999.0,
     "chute_diam": 0.4,
-    "chute_cx": 1.0
+    "chute_cx": 1.0,
+    "impulse_sigma": 1.0,
+    "moment_sigma": 2.0,
+    "stages": {
+     "schema": "staged_radial_v1",
+     "opening_delay": 0.1,
+     "first_spawn_time": 1.16,
+     "spawn_interval": 0.08,
+     "counts": [
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      7,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8
+     ],
+     "mass_losses": [
+      9.6,
+      9.6,
+      9.6,
+      9.6,
+      9.6,
+      9.6,
+      9.6,
+      9.6,
+      9.6,
+      9.6,
+      9.6,
+      9.6,
+      8.4,
+      9.6,
+      9.6,
+      9.6,
+      9.6,
+      9.6,
+      9.6
+     ],
+     "dispenser": {
+      "mass": 300.0,
+      "caliber": 0.36,
+      "cx_coeff": [
+       1.0,
+       0.39,
+       0.6,
+       0.168,
+       1.31
+      ],
+      "L": 3.3,
+      "I": 272.25,
+      "Ma": 0.23,
+      "Mw": 2.33,
+      "chute_open_time": 0.1,
+      "chute_cut_time": 1.0,
+      "chute_diam": 1.4,
+      "chute_Cx": 3.0
+     },
+     "child": {
+      "mass": 1.2,
+      "caliber": 0.066,
+      "cx_coeff": [
+       1.0,
+       0.39,
+       0.6,
+       0.168,
+       1.31
+      ],
+      "L": 0.22,
+      "I": 0.00484,
+      "Ma": 0.3,
+      "Mw": 3.0,
+      "chute_open_time": 0.05,
+      "chute_cut_time": 9999.0,
+      "chute_diam": 0.4,
+      "chute_Cx": 1.0,
+      "chute_Ma": 2.0,
+      "chute_Mw": 20.0
+     },
+     "connectors": [
+      [
+       -0.6545950174331665,
+       0.0,
+       2.906972341049232e-16
+      ],
+      [
+       -0.577140212059021,
+       0.0,
+       2.5630054960590614e-16
+      ],
+      [
+       -0.5001994371414185,
+       0.0,
+       2.221321404861741e-16
+      ],
+      [
+       -0.42302441596984863,
+       0.0,
+       1.8785970513260743e-16
+      ],
+      [
+       -0.3456918001174927,
+       0.0,
+       1.5351728368177386e-16
+      ],
+      [
+       -0.2685243487358093,
+       0.0,
+       1.192482099902166e-16
+      ],
+      [
+       -0.191353440284729,
+       0.0,
+       8.497760105144242e-17
+      ],
+      [
+       -0.11440899968147278,
+       0.0,
+       5.0807564040264896e-17
+      ],
+      [
+       0.04171604663133621,
+       0.0,
+       -1.8525551887988634e-17
+      ],
+      [
+       0.11886993050575256,
+       0.0,
+       -5.2788595432880393e-17
+      ],
+      [
+       0.1962166130542755,
+       0.0,
+       -8.713725713425507e-17
+      ],
+      [
+       0.2733480930328369,
+       0.0,
+       -1.2139035631382271e-16
+      ],
+      [
+       0.4325515627861023,
+       0.0,
+       -1.9209055529480386e-16
+      ],
+      [
+       0.5096056461334229,
+       0.0,
+       -2.263092834655587e-16
+      ],
+      [
+       0.5867835283279419,
+       0.0,
+       -2.6058298936854627e-16
+      ],
+      [
+       0.6640103459358215,
+       0.0,
+       -2.9487842696058683e-16
+      ],
+      [
+       0.7411537170410156,
+       0.0,
+       -3.29136806861185e-16
+      ],
+      [
+       0.8182498216629028,
+       0.0,
+       -3.6337419622655906e-16
+      ],
+      [
+       0.8954028487205505,
+       0.0,
+       -3.976368377616731e-16
+      ]
+     ],
+     "rel_dir_num": 8,
+     "xoy_angle": 2.3561944901923,
+     "first_dir_ang_offsets": [
+      2.3561944901923,
+      1.9634954084936
+     ],
+     "radial_offset": 0.18,
+     "init_imp_scalar": 50.0,
+     "child_wind_sigma": 20.0,
+     "release_rnd_coeff": 0.1,
+     "chute_rnd_coeff": 0.1,
+     "source_sha256": "8afb4356b02f751bffd79dae153310e3d8ccfbbaac833f99b92406241cc9c41d",
+     "connector_model_sha256": "199ef5a0c192b402329214409f3ff916bc283f2173480806007e1ca02314964c"
+    }
    },
    "fuze_mode": "fixed",
    "status": "estimated",
@@ -4960,8 +5509,7 @@
     -1.862645124154967e-08
    ],
    "status": "estimated",
-   "notes": "DCS gun:GAU_8",
-   "zh": "GAU-8/A 30 毫米机炮（A-10C）"
+   "notes": "DCS gun:GAU_8"
   },
   "gun:A-10C_2": {
    "kind": "gun",
@@ -5017,8 +5565,7 @@
     -5.421793162191923e-09
    ],
    "status": "estimated",
-   "notes": "DCS gun:M-39 F-100",
-   "zh": "M39A2 20 毫米机炮（F-100D）"
+   "notes": "DCS gun:M-39 F-100"
   },
   "gun:F-14A-135-GR": {
    "kind": "gun",
@@ -5242,8 +5789,7 @@
     0.0
    ],
    "status": "estimated",
-   "notes": "DCS gun:M_61",
-   "zh": "M61A1 20 毫米机炮（F-16C）"
+   "notes": "DCS gun:M_61"
   },
   "gun:F-4E-45MC": {
    "kind": "gun",
@@ -5271,8 +5817,7 @@
     0.0
    ],
    "status": "estimated",
-   "notes": "DCS gun:M-61A1",
-   "zh": "M61A1 20 毫米机炮（F-4E）"
+   "notes": "DCS gun:M-61A1"
   },
   "gun:F-5E-3_FC": {
    "kind": "gun",
@@ -5832,8 +6377,7 @@
     -1.191366704859437e-07
    ],
    "status": "estimated",
-   "notes": "DCS gun:defa_553",
-   "zh": "DEFA 552 30 毫米机炮（幻影 F1EE）"
+   "notes": "DCS gun:defa_553"
   },
   "gun:P-47D-30": {
    "kind": "gun",

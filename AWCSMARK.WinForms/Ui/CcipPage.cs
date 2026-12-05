@@ -132,7 +132,7 @@ public sealed class CcipPage : Control
         _fuzeMode.Items.AddRange(new object[] { "时间", "高度" });
         _fuzeMode.SelectedIndex = 0;
         _fuzeValue = MakeNumBox("");
-        _fuzeUnit = Theme.MakeLabel("秒后布撒", Theme.CaptionColor, 8.25f);
+        _fuzeUnit = Theme.MakeLabel("", Theme.CaptionColor, 8.25f);
         _fuzeGroup.Controls.Add(_fuzeMode);
         _fuzeGroup.Controls.Add(_fuzeValue);
         _fuzeGroup.Controls.Add(_fuzeUnit);
@@ -411,14 +411,20 @@ public sealed class CcipPage : Control
         string displayName = string.IsNullOrWhiteSpace(weapon.Zh) ? (weapon.Display ?? weapon.Key) : weapon.Zh;
         _weaponStatus.Text = "状态：" + status + "   " + displayName;
 
-        // 集束弹：BLG-66 这类 DCS 写死时序的只读；其它可填时间/高度
-        bool canEditFuze = weapon.Cluster != null && weapon.FuzeMode != "fixed";
+        // 引信：只对炸弹有意义（集束弹 = 开舱；普通弹 = 空爆）。机炮/火箭没有可设定的引信，
+        // 求解器也不会读它。DCS 里时序写死的（FuzeMode=fixed，如 BLG-66）只读。
+        bool isCluster = weapon.Cluster != null;
+        bool canEditFuze = !isCluster ? weapon.Kind == "bomb" && weapon.FuzeMode != "fixed"
+                                      : weapon.FuzeMode != "fixed";
         _fuzeGroup.Visible = canEditFuze;
+        _fuzeUnit.Text = isCluster ? "秒后布撒（高度模式=米开舱）" : "秒后起爆（高度模式=米空爆）";
         if (canEditFuze)
         {
             _fuzeMode.SelectedIndex = 0;
-            _fuzeValue.Text = (weapon.Cluster.OpenDelay > 0.0 ? weapon.Cluster.OpenDelay : 1.0)
-                .ToString("F1", CultureInfo.InvariantCulture);
+            _fuzeValue.Text = isCluster
+                ? (weapon.Cluster.OpenDelay > 0.0 ? weapon.Cluster.OpenDelay : 1.0)
+                    .ToString("F1", CultureInfo.InvariantCulture)
+                : "";   // 普通弹默认无引信 = 触地起爆
         }
         _weaponStatus.ForeColor = weapon.Status is "validated" or "calibrated" or "ok"
             ? Theme.AccentGreen

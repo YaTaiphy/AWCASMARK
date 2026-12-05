@@ -90,7 +90,9 @@ public static class TossSolver
                     maxTime: MaxTossTime,
                     wind: null,
                     atmosphere: atmosphere,
-                    fuze: fuze,
+                    // 抛投的终点是「目标高度平面」而不是地形，空爆高度会被当成到这个平面的距离，
+                    // 没有物理意义；所以只有集束弹的开舱引信在抛投里生效。
+                    fuze: weapon.Cluster != null ? fuze : null,
                     windAt: settings.Wind != null && !settings.Wind.IsZero ? settings.Wind.At : (Func<double, Vec3>)null);
         }
 

@@ -22,6 +22,8 @@ public sealed class CcipSolution
     /// <summary>机体系来源：euler / matrix / euler (matrix ...)。</summary>
     public string BasisSource = "";
     public string[] Warnings = Array.Empty<string>();
+    /// <summary>true = 终点来自引信空中起爆（空爆/延时），不是触地。</summary>
+    public bool Airburst;
 }
 
 /// <summary>
@@ -117,6 +119,9 @@ public static class CcipSolver
             impact = weapon.Kind == "gun"
                 ? CcipShot.Gun(pos, vel, thrustDir, weapon, ground, flat, atmosphere ?? Atmosphere.Standard)
                 : CcipBallistics.Simulate(pos, vel, weapon, ground, flat, thrustDir, dt,
+                                          // 带伞的子弹药要飘两分钟（BLG-66 实测 119 s），
+                                          // 集束弹给足 300 s，普通弹维持 120 s
+                                          maxTime: weapon.Cluster != null ? 300.0 : 120.0,
                                           atmosphere: atmosphere, fuze: fuze);
         }
         if (!impact.Hit)
@@ -156,6 +161,7 @@ public static class CcipSolver
             SlantRange = slant,
             BasisSource = basisSource,
             Warnings = warnings.ToArray(),
+            Airburst = impact.Airburst,
         };
     }
 

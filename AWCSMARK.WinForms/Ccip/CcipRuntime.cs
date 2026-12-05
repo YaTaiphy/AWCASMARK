@@ -560,7 +560,8 @@ public sealed class CcipRuntime : IDisposable
         }
 
         string label = string.Format(CultureInfo.InvariantCulture,
-            "{0:F0} mil  {1:F0} m  {2:F1}s", solution.Mil, solution.GroundRange, solution.Tof);
+            "{0:F0} mil  {1:F0} m  {2:F1}s{3}", solution.Mil, solution.GroundRange, solution.Tof,
+            solution.Airburst ? "  空爆" : "");
         _overlay.UpdatePipper(point.Value.X, point.Value.Y, label);
     }
 
