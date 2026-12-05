@@ -981,7 +981,7 @@ public sealed class MainForm : Form
             }
         }
 
-        _settingsDialog = new SettingsDialog(_config) { Owner = this };
+        _settingsDialog = new SettingsDialog(_config, () => _ccipPage?.LastState) { Owner = this };
         _settingsDialog.FormClosed += (_, _) =>
         {
             bool accepted = _settingsDialog != null && _settingsDialog.DialogResult == DialogResult.OK;

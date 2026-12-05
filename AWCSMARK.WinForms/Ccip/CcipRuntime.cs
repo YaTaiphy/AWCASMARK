@@ -109,14 +109,9 @@ public sealed class CcipRuntime : IDisposable
         };
     }
 
-    /// <summary>进入/退出「地图取点」模式：屏幕中心显示准心。</summary>
-    public void SetPickMode(bool on) => _pickMode = on;
-
-    public bool IsPickMode => _pickMode;
-
     /// <summary>
     /// 取最新一帧相机位置作为目标（F10 里相机就是地图焦点）。
-    /// 数据超过 1 s 或没有地形高时返回 null。
+    /// 数据超过 1 s 或没有地形高时返回 false。
     /// </summary>
     public bool TryPickTarget(out double x, out double z, out double alt)
     {
@@ -142,7 +137,6 @@ public sealed class CcipRuntime : IDisposable
     private double _ccrpSeed = double.NaN;
     private string _optimalKey = "";
     private bool _wantOptimal;
-    private bool _pickMode;
     private TossWindow _tossWindow;
     private string _tossWindowKey = "";
     private DateTime _tossWindowAt = DateTime.MinValue;
@@ -920,12 +914,6 @@ public sealed class CcipRuntime : IDisposable
             }
         }
 
-        if (_pickMode)
-        {
-            hud.ShowPickCross = true;
-            hud.PickX = w / 2.0;
-            hud.PickY = h / 2.0;
-        }
         _ccrpOverlay.Update(hud);
     }
 

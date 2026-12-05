@@ -54,6 +54,7 @@ public sealed class CcipPage : Control
     private readonly Label _optimalLabel;
     private readonly Button _fillOptimalButton;
     private CcrpStatus _lastCcrp;
+    private readonly TargetPicker _targetPicker;
     private readonly GroupBox _windGroup;
     private readonly TextBox _windFrom;
     private readonly TextBox _windSurface;
@@ -84,6 +85,15 @@ public sealed class CcipPage : Control
         _config = config ?? AppConfig.Instance;
         _runtime = new CcipRuntime(_config);
         _runtime.StatusChanged += (_, status) => ApplyStatus(status);
+
+        // 地图取点：取样来自运行时的相机位置（F10 里是地图焦点）
+        _targetPicker = new TargetPicker(() =>
+        {
+            if (_runtime.TryPickTarget(out double px, out double pz, out double palt))
+                return (true, px, pz, palt, "");
+            return (false, 0.0, 0.0, 0.0, "没取到：DCS 数据过期或不在任务里（暂停时请先恢复）");
+        });
+        _targetPicker.Picked += (px, pz, palt) => ApplyPickedTarget(px, pz, palt);
 
         BackColor = Theme.WindowBackground;
         Dock = DockStyle.Fill;
@@ -371,6 +381,9 @@ public sealed class CcipPage : Control
             return 60.0;
         }
     }
+
+    /// <summary>最近一帧飞机状态（给「靶眼取点」等其他页面用）。</summary>
+    public AircraftState LastState => _runtime?.LastState;
 
     /// <summary>
     /// 由主窗口把钩子里的实时 FOV（<c>DCS.getCurrentFOV</c>）送进来；null = 失效，
@@ -869,22 +882,15 @@ public sealed class CcipPage : Control
     /// <summary>「地图取点」：第一次点进入取点态（显示屏幕中心准心），第二次点取样。</summary>
     private void TogglePickTarget()
     {
-        if (!_runtime.IsPickMode)
-        {
-            _runtime.SetPickMode(true);
-            _pickButton.Text = "取样";
-            _pickLabel.Text = "F10 里把目标拖到屏幕中心，再点「取样」";
-            return;
-        }
+        _targetPicker?.Toggle();
+        bool active = _targetPicker != null && _targetPicker.Active;
+        _pickButton.Text = active ? "取样" : "地图取点";
+        if (active) _pickLabel.Text = "F10 里把目标拖到屏幕中心，再点「取样」";
+    }
 
-        _runtime.SetPickMode(false);
-        _pickButton.Text = "地图取点";
-        if (!_runtime.TryPickTarget(out double x, out double z, out double alt))
-        {
-            _pickLabel.Text = "没取到：DCS 数据过期或不在任务里（暂停时请先恢复）";
-            return;
-        }
-
+    /// <summary>取点成功：写入目标框 + 配置。</summary>
+    private void ApplyPickedTarget(double x, double z, double alt)
+    {
         _targetX.Text = x.ToString("F0", CultureInfo.InvariantCulture);
         _targetZ.Text = z.ToString("F0", CultureInfo.InvariantCulture);
         _targetAlt.Text = alt.ToString("F0", CultureInfo.InvariantCulture);
@@ -1198,6 +1204,11 @@ public sealed class CcipPage : Control
             // 消息过滤器随页面一起撤掉，避免闭包住已释放的控件
             WheelFilter.RemoveAll();
             _wheelFilterAdded = false;
+        }
+        if (disposing)
+        {
+            try { _targetPicker?.Dispose(); } catch (Exception) { }
+            try { _runtime?.Dispose(); } catch (Exception) { }
         }
         base.Dispose(disposing);
     }
