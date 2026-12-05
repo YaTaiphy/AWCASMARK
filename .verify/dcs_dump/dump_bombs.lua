@@ -97,6 +97,13 @@ local function capture(t)
         Mw = num(fm.Mw),
         I = num(fm.I),
         full = ser(t),
+        wh = (type(t.warhead) == "table" and type(t.warhead.__whname) == "string") and t.warhead.__whname or "",
+        eng_total = (type(t.engine) == "table" and tonumber(t.engine.total_mass)) or "",
+        eng_fuel = (type(t.engine) == "table" and tonumber(t.engine.fuel_mass)) or "",
+        eng_imp = (type(t.engine) == "table" and tonumber(t.engine.impulse)) or "",
+        eng_work = (type(t.engine) == "table" and tonumber(t.engine.work_time)) or "",
+        base_fm = (type(t.fm) == "table" and tonumber(t.fm.mass)) or "",
+        engname = (type(t.engine) == "table" and type(t.engine.__engname) == "string") and t.engine.__engname or "",
     }
     CAPTURE[#CAPTURE + 1] = rec
 end
@@ -138,9 +145,9 @@ env.deepcopy = function(t) return deepcopy({}, t) end
 env.table_copy = function(t) return deepcopy({}, t) end
 env.clone = function(t) return deepcopy({}, t) end
 env.merge_tables = function(dst, src) return deepcopy(dst, src) end
-env.predefined_warhead = function() return { mass = 0, length = 0, caliber = 0 } end
+env.predefined_warhead = function(n) return { mass = 0, length = 0, caliber = 0, __whname = n } end
 env.predefined_fm = function() return {} end
-env.predefined_engine = function() return { total_mass = 0, length = 0, work_time = 0 } end
+env.predefined_engine = function(n) return setmetatable({ total_mass = 0, length = 0, work_time = 0, induced_RPS = 7, __engname = n }, { __add = function() return 0 end, __sub = function() return 0 end, __mul = function() return 0 end, __div = function() return 0 end, __mod = function() return 0 end, __pow = function() return 0 end, __unm = function() return 0 end, __index = function() return 0 end }) end
 env.require = function() return M end
 env._ = function(s) if type(s) == "string" then return s end return tostring(s) end
 env.gettext = env._
@@ -161,17 +168,30 @@ local function run(path)
     end
 end
 
+-- Warm the predefined_* caches: the real functions may only accept cached names.
+
+
+
+
+
+
+
+
+
+
+
+
 -- 直接跑 entry.lua：它会 dofile 所有武器文件并调用各级声明函数
 env.dofile = run
 run(ROOT .. "entry.lua")
 
 local f = assert(io.open(OUT, "w"))
-f:write("name,user,class,scheme,mass,fm_mass,caliber,cx_coeff,cx0n,cx_factor,open_delay,chute_open,chute_cut,chute_diam,chute_cx,L,Ma,Mw,I,full\n")
+f:write("name,user,class,scheme,mass,fm_mass,caliber,cx_coeff,cx0n,cx_factor,open_delay,chute_open,chute_cut,chute_diam,chute_cx,L,Ma,Mw,I,full,wh,eng_total,eng_fuel,eng_imp,eng_work,base_fm,engname\n")
 for _, r in ipairs(CAPTURE) do
     f:write(table.concat({
         q(r.name), q(r.user), q(r.cls), q(r.scheme), r.mass, r.fm_mass, r.caliber,
         '"' .. r.cx_coeff .. '"', r.cx0n, r.cx_factor, r.open_delay,
-        r.chute_open, r.chute_cut, r.chute_diam, r.chute_cx, r.L, r.Ma, r.Mw, r.I, q(r.full),
+        r.chute_open, r.chute_cut, r.chute_diam, r.chute_cx, r.L, r.Ma, r.Mw, r.I, q(r.full), q(r.wh), r.eng_total, r.eng_fuel, r.eng_imp, r.eng_work, r.base_fm, q(r.engname),
     }, ","), "\n")
 end
 f:close()

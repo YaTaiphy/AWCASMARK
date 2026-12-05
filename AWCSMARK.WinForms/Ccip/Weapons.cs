@@ -35,6 +35,10 @@ public sealed class Weapon
     public double Caliber = 0.3;
     /// <summary>对实弹落点拟合出的阻力修正倍数。</summary>
     public double DragScale = 1.0;
+    /// <summary>战斗部类别：heat / he / frag / smoke / illum / practice / inert（用于中文说明与搜索）。</summary>
+    public string WarheadKind = "";
+    /// <summary>中文名称与说明（下拉框显示与搜索都用）。</summary>
+    public string ChineseName = "";
     /// <summary>DCS cx_coeff 五参数（k0 基准、k1 跨音速峰值、k2 上升指数、k3 超音速基准、k4 下降指数）。</summary>
     public double[] Cx = { 1.0, 0.29, 0.71, 0.14, 1.28 };
     /// <summary>DCS 16 点 cx0 表（火箭优先用它）。</summary>
@@ -317,6 +321,8 @@ public static class WeaponDb
             Ma = GetDouble(item, "ma", 0.0),
             Mw = GetDouble(item, "mw", 0.0),
             CharLen = GetDouble(item, "char_len", 0.0),
+            WarheadKind = GetString(item, "warhead_kind", ""),
+            ChineseName = GetString(item, "zh", ""),
             Inertia = GetDouble(item, "inertia", 0.0),
             TubeS = GetDouble(item, "tube_s", 0.0),
             RailOpen = GetBool(item, "rail_open", true),

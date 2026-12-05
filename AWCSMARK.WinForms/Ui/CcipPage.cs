@@ -127,9 +127,20 @@ public sealed class CcipPage : Control
         _weaponGroup = Theme.MakeGroupBox("武器", 62);
         _weaponCombo = Theme.MakeComboBox(280);
         _weaponCombo.DropDownStyle = ComboBoxStyle.DropDown;
-        _weaponCombo.AutoCompleteMode = AutoCompleteMode.SuggestAppend;
-        _weaponCombo.AutoCompleteSource = AutoCompleteSource.ListItems;
+        // 搜索由我们自己接管：子串匹配（任意位置）+ 中文/型号/类别/机型
+        _weaponCombo.AutoCompleteMode = AutoCompleteMode.None;
+        _weaponCombo.AutoCompleteSource = AutoCompleteSource.None;
         _weaponCombo.SelectedIndexChanged += (_, _) => OnWeaponChanged();
+        _weaponCombo.TextUpdate += (_, _) => RebuildWeaponFilter();
+        _weaponCombo.KeyDown += (_, e) =>
+        {
+            if (e.KeyCode == Keys.Enter)
+            {
+                if (_weaponCombo.SelectedIndex < 0 && _weaponCombo.Items.Count > 0)
+                    _weaponCombo.SelectedIndex = 0;
+                e.Handled = true;
+            }
+        };
         _weaponStatus = Theme.MakeLabel("", Theme.CaptionColor, 8.25f);
         _detectButton = Theme.MakeButton("检测挂载", 90);
         _detectButton.Click += (_, _) => DetectPayload();
@@ -304,6 +315,21 @@ public sealed class CcipPage : Control
     // 数据
     // =========================================================================
 
+    /// <summary>把搜索辅助串挂到当前全部武器上（重建下拉时用）。</summary>
+    private void RefreshWeaponItems()
+    {
+        _weaponCombo.BeginUpdate();
+        try
+        {
+            _weaponCombo.Items.Clear();
+            foreach (Weapon w in _weapons)
+                _weaponCombo.Items.Add(new WeaponItem(w) { Availability = AvailabilityText(w) });
+        }
+        finally
+        {
+            _weaponCombo.EndUpdate();
+        }
+    }
     private void LoadWeapons()
     {
         try
@@ -316,11 +342,7 @@ public sealed class CcipPage : Control
             _weapons = Array.Empty<Weapon>();
         }
 
-        _weaponCombo.Items.Clear();
-        foreach (Weapon weapon in _weapons)
-        {
-            _weaponCombo.Items.Add(new WeaponItem(weapon));
-        }
+        RefreshWeaponItems();
         if (_weaponCombo.Items.Count > 0) _weaponCombo.SelectedIndex = 0;
     }
 
@@ -1025,7 +1047,7 @@ public sealed class CcipPage : Control
                 rank = 0;
             }
             if (rank > 1 && MatchesClsid(weapon, clsids)) rank = 1;
-            ranked.Add((rank, new WeaponItem(weapon) { Priority = rank <= 1 }));
+            ranked.Add((rank, new WeaponItem(weapon) { Priority = rank <= 1, Availability = AvailabilityText(weapon) }));
         }
 
         _reordering = true;
@@ -1047,6 +1069,63 @@ public sealed class CcipPage : Control
         OnWeaponChanged();
     }
 
+    // =========================================================================
+    // 武器下拉搜索：子串匹配（任意位置），支持拼音/中文/型号/类别
+    // =========================================================================
+    private readonly List<Weapon> _weaponFiltered = new();
+
+    /// <summary>「✈Su-25 MiG-29 …」这样的可用机型串，写在下拉项括号里也用于搜索。</summary>
+    private string AvailabilityText(Weapon w)
+    {
+        if (w == null) return "";
+        if (!string.IsNullOrWhiteSpace(w.Aircraft)) return "✈" + w.Aircraft.Replace(",", " ");
+        return "";
+    }
+
+    private bool WeaponMatches(Weapon w, string q)
+    {
+        if (string.IsNullOrWhiteSpace(q)) return true;
+        string[] words = q.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        string hay = string.Join(" ",
+            w.Key, w.Display, w.Short, w.ChineseName,
+            CcipRuntime.StatusText(w.Status), w.Category, w.WarheadKind, AvailabilityText(w));
+        foreach (string word in words)
+        {
+            if (hay.IndexOf(word, StringComparison.OrdinalIgnoreCase) < 0) return false;
+        }
+        return true;
+    }
+
+    /// <summary>按当前输入重建下拉项（子串匹配）。输入为空时恢复「挂载优先」排序。</summary>
+    private void RebuildWeaponFilter()
+    {
+        string query = _weaponCombo.Text ?? "";
+        // AutoComplete 由我们接管：避免 WinForms 抢文本
+        _reordering = true;
+        try
+        {
+            _weaponCombo.BeginUpdate();
+            _weaponCombo.Items.Clear();
+            _weaponFiltered.Clear();
+            IEnumerable<Weapon> source = _weapons ?? Array.Empty<Weapon>();
+            int added = 0;
+            foreach (Weapon w in source)
+            {
+                if (!WeaponMatches(w, query)) continue;
+                _weaponCombo.Items.Add(new WeaponItem(w) { Availability = AvailabilityText(w) });
+                _weaponFiltered.Add(w);
+                added++;
+                if (added >= 200) break;   // 下拉太长反而难选
+            }
+            _weaponCombo.EndUpdate();
+        }
+        finally
+        {
+            _reordering = false;
+        }
+        if (_weaponCombo.Items.Count > 0 && _weaponCombo.SelectedIndex < 0)
+            _weaponCombo.SelectedIndex = 0;
+    }
     private void RestoreWeaponSelection(string key)
     {
         if (!string.IsNullOrEmpty(key))
@@ -1448,6 +1527,8 @@ public sealed class CcipPage : Control
         public Weapon Weapon { get; }
         /// <summary>当前挂载/当前机型机炮：显示 ★ 并排在最前。</summary>
         public bool Priority { get; init; }
+        /// <summary>当前挂载雷达（空格分开），供搜索使用。</summary>
+        public string Availability { get; init; } = "";
 
         public override string ToString()
         {
@@ -1459,8 +1540,11 @@ public sealed class CcipPage : Control
                 "gun" => "机炮",
                 _ => "炸弹",
             };
-            string name = string.IsNullOrWhiteSpace(Weapon.Short) ? Weapon.Key : Weapon.Short;
-            return (Priority ? "★ " : "") + $"{name}（{category}·{status}）";
+            string name = string.IsNullOrWhiteSpace(Weapon.ChineseName)
+                ? (string.IsNullOrWhiteSpace(Weapon.Short) ? Weapon.Key : Weapon.Short)
+                : Weapon.ChineseName;
+            string avail = string.IsNullOrEmpty(Availability) ? "" : " " + Availability;
+            return (Priority ? "★ " : "") + $"{name}（{category}·{status}）{avail}";
         }
     }
 }

@@ -20,7 +20,8 @@
    "chute_open_delay": 0.0,
    "fuze_mode": "",
    "category": "bomb",
-   "zh": "Mk 82 通用炸弹（227 kg）"
+   "zh": "Mk 82 227千克通用炸弹（高爆）",
+   "warhead_kind": "he"
   },
   "MK-83": {
    "kind": "bomb",
@@ -42,7 +43,8 @@
    "chute_open_delay": 0.0,
    "fuze_mode": "",
    "category": "bomb",
-   "zh": "Mk 83 通用炸弹（454 kg）"
+   "zh": "Mk 83 454千克通用炸弹（高爆）",
+   "warhead_kind": "he"
   },
   "MK-84": {
    "kind": "bomb",
@@ -64,7 +66,8 @@
    "chute_open_delay": 0.0,
    "fuze_mode": "",
    "category": "bomb",
-   "zh": "Mk 84 通用炸弹（907 kg）"
+   "zh": "Mk 84 908千克通用炸弹（高爆）",
+   "warhead_kind": "he"
   },
   "MK-82 Snakeye": {
    "kind": "bomb",
@@ -87,7 +90,8 @@
    "chute_open_delay": 0.2,
    "fuze_mode": "",
    "category": "bomb",
-   "zh": "Mk 82 蛇眼减速炸弹"
+   "zh": "Mk 82 Snakeye 减速炸弹（高爆）",
+   "warhead_kind": "he"
   },
   "MK-82Y": {
    "kind": "bomb",
@@ -110,7 +114,9 @@
    "chute_open_delay": 0.2,
    "chute_cut_time": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "MK-82Y（273毫米·高爆）"
   },
   "MK-82 AIR": {
    "kind": "bomb",
@@ -133,7 +139,8 @@
    "chute_open_delay": 0.2,
    "fuze_mode": "",
    "category": "bomb",
-   "zh": "Mk 82 高阻炸弹（AIR）"
+   "zh": "Mk 82 AIR 高阻炸弹（高爆）",
+   "warhead_kind": "he"
   },
   "Mk-83 AIR": {
    "kind": "bomb",
@@ -155,7 +162,9 @@
    "chute_cx_factor": 300,
    "chute_open_delay": 0.3,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "Mk-83 AIR（356毫米·高爆）"
   },
   "Mk-84 AIR": {
    "kind": "bomb",
@@ -177,7 +186,9 @@
    "chute_cx_factor": 300,
    "chute_open_delay": 0.2,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "Mk-84 AIR（457毫米·高爆）"
   },
   "MK-20 Rockeye": {
    "kind": "bomb",
@@ -218,7 +229,8 @@
    },
    "fuze_mode": "time",
    "category": "cluster",
-   "zh": "Mk 20 石眼集束炸弹"
+   "zh": "Mk 20 Rockeye 集束炸弹（破甲）",
+   "warhead_kind": "heat"
   },
   "CBU-87": {
    "kind": "bomb",
@@ -259,7 +271,8 @@
    },
    "fuze_mode": "time",
    "category": "cluster",
-   "zh": "CBU-87 综合效应集束弹"
+   "zh": "CBU-87 集束炸弹（破片/综合效应）",
+   "warhead_kind": "frag"
   },
   "CBU-97": {
    "kind": "bomb",
@@ -300,7 +313,8 @@
    },
    "fuze_mode": "time",
    "category": "cluster",
-   "zh": "CBU-97 传感引信武器（SFW）"
+   "zh": "CBU-97 传感器引信集束弹（破甲）",
+   "warhead_kind": "frag"
   },
   "M117": {
    "kind": "bomb",
@@ -322,7 +336,8 @@
    "chute_open_delay": 0.0,
    "fuze_mode": "",
    "category": "bomb",
-   "zh": "M117 通用炸弹（340 kg）"
+   "zh": "M117 通用炸弹（340 kg）",
+   "warhead_kind": "he"
   },
   "Durandal": {
    "kind": "bomb",
@@ -353,7 +368,9 @@
    "ma": 5.0,
    "mw": 2.77,
    "char_len": 2.491,
-   "inertia": 113.24
+   "inertia": 113.24,
+   "warhead_kind": "frag",
+   "zh": "BLU-107/B Durandal - 219kg Concrete Piercing Chute Retarded Bomb w/Booster（212毫米·破片）"
   },
   "FAB-250": {
    "kind": "bomb",
@@ -375,7 +392,9 @@
    "chute_open_delay": 0.0,
    "fuze_mode": "",
    "category": "bomb",
-   "source": "dcs_lua_declare_weapon"
+   "source": "dcs_lua_declare_weapon",
+   "warhead_kind": "he",
+   "zh": "FAB-250 #2（300毫米·高爆）"
   },
   "FAB-500": {
    "kind": "bomb",
@@ -396,7 +415,9 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "FAB-500（400毫米·高爆）"
   },
   "FAB-1500": {
    "kind": "bomb",
@@ -417,7 +438,9 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "FAB-1500（622毫米·高爆）"
   },
   "FAB-3000": {
    "kind": "bomb",
@@ -437,7 +460,9 @@
    "status": "ok",
    "notes": "DCS ballistics_db",
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "FAB-3000（炸弹·高爆）"
   },
   "KMGU-2 AO-2.5RT": {
    "kind": "bomb",
@@ -476,7 +501,9 @@
     "moment_sigma": 0.0
    },
    "fuze_mode": "time",
-   "category": "cluster"
+   "category": "cluster",
+   "warhead_kind": "he",
+   "zh": "KMGU-2 AO-2.5RT（炸弹·高爆）"
   },
   "BKF AO-2.5RT": {
    "kind": "bomb",
@@ -515,7 +542,9 @@
     "moment_sigma": 20.0
    },
    "fuze_mode": "time",
-   "category": "cluster"
+   "category": "cluster",
+   "warhead_kind": "he",
+   "zh": "BKF AO-2.5RT（346毫米·高爆）"
   },
   "FAB-500SL": {
    "kind": "bomb",
@@ -537,7 +566,9 @@
    "chute_cx_factor": 100,
    "chute_open_delay": 0.8,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "FAB-500SL（450毫米·高爆）"
   },
   "FAB-250M54TU": {
    "kind": "bomb",
@@ -559,7 +590,9 @@
    "chute_cx_factor": 100,
    "chute_open_delay": 1.2,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "FAB-250M54TU（325毫米·高爆）"
   },
   "FAB-500M54TU": {
    "kind": "bomb",
@@ -581,7 +614,9 @@
    "chute_cx_factor": 100,
    "chute_open_delay": 0.8,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "FAB-500M54TU（450毫米·高爆）"
   },
   "RBK-250": {
    "kind": "bomb",
@@ -622,7 +657,9 @@
    },
    "fuze_mode": "time",
    "category": "cluster",
-   "source": "dcs_lua_declare_weapon"
+   "source": "dcs_lua_declare_weapon",
+   "warhead_kind": "he",
+   "zh": "RBK-250（325毫米·高爆）"
   },
   "RBK-500": {
    "kind": "bomb",
@@ -663,7 +700,9 @@
    },
    "fuze_mode": "time",
    "category": "cluster",
-   "source": "dcs_lua_declare_weapon"
+   "source": "dcs_lua_declare_weapon",
+   "warhead_kind": "he",
+   "zh": "RBK-500（400毫米·高爆）"
   },
   "ODAB-500": {
    "kind": "bomb",
@@ -685,7 +724,9 @@
    "chute_cx_factor": 100.0,
    "chute_open_delay": 1.5,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "ODAB-500（500毫米·高爆）"
   },
   "BetAB-500": {
    "kind": "bomb",
@@ -706,7 +747,9 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "BetAB-500（350毫米·高爆）"
   },
   "BetAB-500S": {
    "kind": "bomb",
@@ -735,7 +778,9 @@
    "ma": 0.290638,
    "mw": 2.769849,
    "char_len": 2.74,
-   "inertia": 265.8941
+   "inertia": 265.8941,
+   "warhead_kind": "he",
+   "zh": "BetAB-500S（325毫米·高爆）"
   },
   "BetAB-500ShP": {
    "kind": "bomb",
@@ -764,7 +809,9 @@
    "ma": 0.290638,
    "mw": 2.769849,
    "char_len": 2.5,
-   "inertia": 197.91666667
+   "inertia": 197.91666667,
+   "warhead_kind": "he",
+   "zh": "BetAB-500ShP（325毫米·高爆）"
   },
   "ZAB-500": {
    "kind": "bomb",
@@ -784,7 +831,9 @@
    "status": "ok",
    "notes": "DCS ballistics_db",
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "ZAB-500（炸弹·高爆）"
   },
   "SAMP-250": {
    "kind": "bomb",
@@ -805,7 +854,9 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "SAMP-250（324毫米·高爆）"
   },
   "SAMP-400": {
    "kind": "bomb",
@@ -826,7 +877,9 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "SAMP-400（403毫米·高爆）"
   },
   "SAMP-125 LD": {
    "kind": "bomb",
@@ -847,7 +900,9 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "SAMP-125 LD（198毫米·高爆）"
   },
   "SAMP-250 HD": {
    "kind": "bomb",
@@ -869,7 +924,9 @@
    "chute_cx_factor": 300,
    "chute_open_delay": 0.3,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "SAMP-250 HD（324毫米·高爆）"
   },
   "SAMP-400 HD": {
    "kind": "bomb",
@@ -891,7 +948,9 @@
    "chute_cx_factor": 300,
    "chute_open_delay": 0.3,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "SAMP-400 HD（403毫米·高爆）"
   },
   "BLG-66 Belouga": {
    "kind": "bomb",
@@ -932,7 +991,9 @@
    },
    "fuze_mode": "fixed",
    "category": "cluster",
-   "source": "dcs_lua_declare_weapon"
+   "source": "dcs_lua_declare_weapon",
+   "warhead_kind": "he",
+   "zh": "BLG-66 Belouga（360毫米·高爆）"
   },
   "BL-755": {
    "kind": "bomb",
@@ -973,7 +1034,8 @@
    },
    "fuze_mode": "time",
    "category": "cluster",
-   "zh": "BL-755 集束炸弹"
+   "zh": "BL-755 集束炸弹",
+   "warhead_kind": "he"
   },
   "BAP-100": {
    "kind": "bomb",
@@ -1003,7 +1065,9 @@
    "ma": 14.5,
    "mw": 24.0,
    "char_len": 1.78,
-   "inertia": 8.58
+   "inertia": 8.58,
+   "warhead_kind": "he",
+   "zh": "BAP-100（反跑道，伞 + 助推）（100毫米·高爆）"
   },
   "BAP-100 M-2000C": {
    "kind": "bomb",
@@ -1034,7 +1098,9 @@
    "ma": 10.0,
    "mw": 100.0,
    "char_len": 1.8,
-   "inertia": 8.775
+   "inertia": 8.775,
+   "warhead_kind": "he",
+   "zh": "BAP-100 M-2000C（100毫米·高爆）"
   },
   "SC-250": {
    "kind": "bomb",
@@ -1055,7 +1121,9 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "SC-250（368毫米·高爆）"
   },
   "SC-500": {
    "kind": "bomb",
@@ -1076,7 +1144,9 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "SC-500（470毫米·高爆）"
   },
   "AB-250": {
    "kind": "bomb",
@@ -1116,7 +1186,9 @@
     "moment_sigma": 10.0
    },
    "fuze_mode": "time",
-   "category": "cluster"
+   "category": "cluster",
+   "warhead_kind": "he",
+   "zh": "AB-250（400毫米·高爆）"
   },
   "AB-500": {
    "kind": "bomb",
@@ -1137,7 +1209,9 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "AB-500（460毫米·高爆）"
   },
   "SD-70": {
    "kind": "bomb",
@@ -1157,7 +1231,9 @@
    "status": "ok",
    "notes": "DCS ballistics_db",
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "SD-70（炸弹·高爆）"
   },
   "SC-50": {
    "kind": "bomb",
@@ -1178,7 +1254,9 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "SC-50（200毫米·高爆）"
   },
   "SD-250": {
    "kind": "bomb",
@@ -1199,7 +1277,9 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "SD-250（368毫米·高爆）"
   },
   "SD-500": {
    "kind": "bomb",
@@ -1220,7 +1300,9 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "SD-500（470毫米·高爆）"
   },
   "AB-250-2": {
    "kind": "bomb",
@@ -1260,7 +1342,9 @@
     "moment_sigma": 10.0
    },
    "fuze_mode": "time",
-   "category": "cluster"
+   "category": "cluster",
+   "warhead_kind": "he",
+   "zh": "AB-250-2（400毫米·高爆）"
   },
   "AB-500-1": {
    "kind": "bomb",
@@ -1300,7 +1384,9 @@
     "moment_sigma": 0.0
    },
    "fuze_mode": "time",
-   "category": "cluster"
+   "category": "cluster",
+   "warhead_kind": "he",
+   "zh": "AB-500-1（460毫米·高爆）"
   },
   "Mk-81": {
    "kind": "bomb",
@@ -1321,7 +1407,8 @@
    "notes": "DCS ballistics_db",
    "fuze_mode": "",
    "category": "bomb",
-   "zh": "Mk 81 通用炸弹（113 kg）"
+   "zh": "Mk 81 通用炸弹（113 kg）",
+   "warhead_kind": "he"
   },
   "AN-M30": {
    "kind": "bomb",
@@ -1342,7 +1429,9 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "AN-M30（207毫米·高爆）"
   },
   "AN-M57": {
    "kind": "bomb",
@@ -1363,7 +1452,9 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "AN-M57（277毫米·高爆）"
   },
   "AN-M64": {
    "kind": "bomb",
@@ -1384,7 +1475,9 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "AN-M64（360毫米·高爆）"
   },
   "AN-M65": {
    "kind": "bomb",
@@ -1405,7 +1498,9 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "AN-M65（477毫米·高爆）"
   },
   "AN-M66": {
    "kind": "bomb",
@@ -1426,7 +1521,9 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "AN-M66（585毫米·高爆）"
   },
   "CBU-52B": {
    "kind": "bomb",
@@ -1467,7 +1564,8 @@
    },
    "fuze_mode": "time",
    "category": "cluster",
-   "zh": "CBU-52/B 集束炸弹"
+   "zh": "CBU-52/B 集束炸弹",
+   "warhead_kind": "he"
   },
   "CBU-99": {
    "kind": "bomb",
@@ -1508,7 +1606,8 @@
    },
    "fuze_mode": "time",
    "category": "cluster",
-   "zh": "CBU-99 集束炸弹"
+   "zh": "CBU-99 集束炸弹",
+   "warhead_kind": "he"
   },
   "Mk 76": {
    "kind": "bomb",
@@ -1529,7 +1628,9 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "Mk 76（100毫米·高爆）"
   },
   "Mk 106": {
    "kind": "bomb",
@@ -1550,7 +1651,9 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "Mk 106（100毫米·高爆）"
   },
   "FAB-50": {
    "kind": "bomb",
@@ -1571,7 +1674,9 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "FAB-50（200毫米·高爆）"
   },
   "FAB-100": {
    "kind": "bomb",
@@ -1592,7 +1697,9 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "FAB-100（280毫米·高爆）"
   },
   "OFAB-100": {
    "kind": "bomb",
@@ -1614,7 +1721,9 @@
    "chute_cx_factor": 100.0,
    "chute_open_delay": 0.2,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "OFAB-100（273毫米·高爆）"
   },
   "OFAB-100-120TU": {
    "kind": "bomb",
@@ -1636,7 +1745,9 @@
    "chute_cx_factor": 100.0,
    "chute_open_delay": 1.6,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "OFAB-100-120TU（273毫米·高爆）"
   },
   "OFAB-100-120": {
    "kind": "bomb",
@@ -1657,7 +1768,9 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "OFAB-100-120（273毫米·高爆）"
   },
   "P-50T": {
    "kind": "bomb",
@@ -1678,7 +1791,9 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "P-50T（203毫米·高爆）"
   },
   "AO-25SL": {
    "kind": "bomb",
@@ -1699,7 +1814,9 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "AO-25SL（300毫米·高爆）"
   },
   "IAB-500": {
    "kind": "bomb",
@@ -1720,7 +1837,9 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "IAB-500（580毫米·高爆）"
   },
   "GP 250lb": {
    "kind": "bomb",
@@ -1740,7 +1859,9 @@
    "status": "ok",
    "notes": "DCS ballistics_db",
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "GP 250lb（259毫米·高爆）"
   },
   "GP 500lb": {
    "kind": "bomb",
@@ -1760,7 +1881,9 @@
    "status": "ok",
    "notes": "DCS ballistics_db",
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "GP 500lb（328毫米·高爆）"
   },
   "MC 250lb": {
    "kind": "bomb",
@@ -1780,7 +1903,9 @@
    "status": "ok",
    "notes": "DCS ballistics_db",
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "MC 250lb（254毫米·高爆）"
   },
   "MC 500lb": {
    "kind": "bomb",
@@ -1800,7 +1925,9 @@
    "status": "ok",
    "notes": "DCS ballistics_db",
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "MC 500lb（328毫米·高爆）"
   },
   "SAP 250lb": {
    "kind": "bomb",
@@ -1820,7 +1947,9 @@
    "status": "ok",
    "notes": "DCS ballistics_db",
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "SAP 250lb（234毫米·高爆）"
   },
   "SAP 500lb": {
    "kind": "bomb",
@@ -1840,7 +1969,9 @@
    "status": "ok",
    "notes": "DCS ballistics_db",
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "SAP 500lb（292毫米·高爆）"
   },
   "BAT-120": {
    "kind": "bomb",
@@ -1861,7 +1992,9 @@
    "chute_cx_factor": 800.0,
    "fuze_mode": "",
    "status": "ok",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "BAT-120 ABL（34kg 伞降高阻炸弹）（120毫米·高爆）"
   },
   "BR-250": {
    "kind": "bomb",
@@ -1882,7 +2015,9 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "BR-250（273毫米·高爆）"
   },
   "BR-500": {
    "kind": "bomb",
@@ -1903,7 +2038,9 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "BR-500（356毫米·高爆）"
   },
   "M/71 HE": {
    "kind": "bomb",
@@ -1923,7 +2060,9 @@
    "status": "ok",
    "notes": "DCS ballistics_db",
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "M/71 HE（428毫米·高爆）"
   },
   "M/71 HE chute": {
    "kind": "bomb",
@@ -1945,7 +2084,9 @@
    "chute_cx_factor": 30.0,
    "chute_open_delay": 1.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "M/71 HE chute（428毫米·高爆）"
   },
   "TYPE-200A": {
    "kind": "bomb",
@@ -1976,7 +2117,9 @@
    "ma": 0.29638,
    "mw": 2.769849,
    "char_len": 2.5,
-   "inertia": 220.833333
+   "inertia": 220.833333,
+   "warhead_kind": "he",
+   "zh": "TYPE-200A（223毫米·高爆）"
   },
   "BIN-200": {
    "kind": "bomb",
@@ -1997,7 +2140,9 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "BIN-200（325毫米·高爆）"
   },
   "250-2 GP HD": {
    "kind": "bomb",
@@ -2018,7 +2163,9 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "250-2 GP HD（325毫米·高爆）"
   },
   "250-3 GP LD": {
    "kind": "bomb",
@@ -2039,7 +2186,9 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "250-3 GP LD（273毫米·高爆）"
   },
   "BDU-45": {
    "kind": "bomb",
@@ -2060,7 +2209,9 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "practice",
+   "zh": "BDU-45 #2（273毫米·训练）"
   },
   "BDU-50": {
    "kind": "bomb",
@@ -2081,7 +2232,9 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "practice",
+   "zh": "BDU-50（273毫米·训练）"
   },
   "BDU-50HD": {
    "kind": "bomb",
@@ -2104,7 +2257,8 @@
    "chute_open_delay": 0.2,
    "fuze_mode": "",
    "category": "bomb",
-   "zh": "BDU-50 高阻训练弹"
+   "zh": "BDU-50 高阻训练弹",
+   "warhead_kind": "practice"
   },
   "BDU-33": {
    "kind": "bomb",
@@ -2126,7 +2280,8 @@
    "chute_open_delay": 0.0,
    "fuze_mode": "",
    "category": "bomb",
-   "zh": "BDU-33 训练弹"
+   "zh": "BDU-33 训练弹",
+   "warhead_kind": "practice"
   },
   "S-24B": {
    "kind": "rocket",
@@ -2154,7 +2309,9 @@
    "mw": 6.106276,
    "char_len": 2.22,
    "inertia": 96.5145,
-   "rail_open": true
+   "rail_open": true,
+   "warhead_kind": "he",
+   "zh": "S-24B 240毫米火箭弹（高爆）"
   },
   "M151": {
    "kind": "rocket",
@@ -2183,7 +2340,8 @@
    "char_len": 1.81,
    "inertia": 4.095125,
    "rail_open": false,
-   "zh": "M151 70 毫米高爆火箭弹"
+   "zh": "M151 70 毫米高爆火箭弹",
+   "warhead_kind": "he"
   },
   "M-282": {
    "kind": "rocket",
@@ -2211,7 +2369,9 @@
    "mw": 3.5,
    "char_len": 1.81,
    "inertia": 4.095125,
-   "rail_open": false
+   "rail_open": false,
+   "warhead_kind": "he",
+   "zh": "M-282（70毫米·高爆）"
   },
   "ARAKM70BAP": {
    "kind": "rocket",
@@ -2239,7 +2399,9 @@
    "mw": 3.28844,
    "char_len": 2.105,
    "inertia": 39.00209,
-   "rail_open": false
+   "rail_open": false,
+   "warhead_kind": "he",
+   "zh": "ARAKM70BAP（135毫米·高爆）"
   },
   "ARAKM70BAPPX": {
    "kind": "rocket",
@@ -2267,7 +2429,9 @@
    "mw": 3.28844,
    "char_len": 2.105,
    "inertia": 39.00209,
-   "rail_open": false
+   "rail_open": false,
+   "warhead_kind": "he",
+   "zh": "ARAKM70BAPPX（135毫米·高爆）"
   },
   "ARAKM70BHE": {
    "kind": "rocket",
@@ -2295,7 +2459,9 @@
    "mw": 3.28844,
    "char_len": 2.105,
    "inertia": 39.00209,
-   "rail_open": false
+   "rail_open": false,
+   "warhead_kind": "he",
+   "zh": "ARAKM70BHE（135毫米·高爆）"
   },
   "ARF-8": {
    "kind": "rocket",
@@ -2323,7 +2489,9 @@
    "mw": 1.4351299,
    "char_len": 1.02,
    "inertia": 0.32946,
-   "rail_open": false
+   "rail_open": false,
+   "warhead_kind": "frag",
+   "zh": "ARF-8 50毫米火箭弹（破片）"
   },
   "BRM1_90MM_UG": {
    "kind": "rocket",
@@ -2351,7 +2519,9 @@
    "mw": 3.28844,
    "char_len": 1.25,
    "inertia": 2.1875,
-   "rail_open": false
+   "rail_open": false,
+   "warhead_kind": "he",
+   "zh": "BRM1_90MM_UG（90毫米·高爆）"
   },
   "RP-3": {
    "kind": "rocket",
@@ -2379,7 +2549,9 @@
    "mw": 2.177036,
    "char_len": 1.714,
    "inertia": 5.3859593333333,
-   "rail_open": true
+   "rail_open": true,
+   "warhead_kind": "he",
+   "zh": "RP-3 #2（152毫米·高爆）"
   },
   "S-13OF": {
    "kind": "rocket",
@@ -2407,7 +2579,9 @@
    "mw": 3.28844,
    "char_len": 2.757,
    "inertia": 43.70603175,
-   "rail_open": false
+   "rail_open": false,
+   "warhead_kind": "frag",
+   "zh": "S-13OF 122毫米火箭弹（高爆破片）"
   },
   "S-25-OFM": {
    "kind": "rocket",
@@ -2435,13 +2609,15 @@
    "mw": 2.521688,
    "char_len": 3.56,
    "inertia": 390.76933333333,
-   "rail_open": false
+   "rail_open": false,
+   "warhead_kind": "he",
+   "zh": "S-25-OFM 340毫米火箭弹（攻坚）"
   },
   "S-5": {
    "kind": "rocket",
    "display": "S-5 #2",
    "short": "S-5 #2",
-   "mass": 3.925,
+   "mass": 4.46,
    "caliber": 0.057,
    "cd": 0.0,
    "area": 0.00255176,
@@ -2479,11 +2655,13 @@
    ],
    "ma": 0.131698,
    "mw": 1.4351299,
-   "char_len": 0.882,
-   "inertia": 0.25444597,
+   "char_len": 0.987,
+   "inertia": 0.36206615,
    "tube_s": 1.2,
    "rail_open": false,
-   "source": "dcs_warhead_fm"
+   "source": "dcs_warhead_fm",
+   "warhead_kind": "heat",
+   "zh": "S-5KO 57毫米火箭弹（破甲/高爆）"
   },
   "S-8KOM": {
    "kind": "rocket",
@@ -2531,7 +2709,8 @@
    "inertia": 1.983504,
    "tube_s": 2.0,
    "rail_open": false,
-   "zh": "S-8KOM 80 毫米火箭弹"
+   "zh": "S-8KOM 80毫米火箭弹（破甲/破片）",
+   "warhead_kind": "heat"
   },
   "S-8": {
    "kind": "rocket",
@@ -2578,7 +2757,9 @@
    "char_len": 1.488,
    "inertia": 1.983504,
    "tube_s": 2.0,
-   "rail_open": false
+   "rail_open": false,
+   "warhead_kind": "illum",
+   "zh": "S-8OM 80毫米照明弹"
   },
   "Mk 4 FFAR": {
    "kind": "rocket",
@@ -2606,7 +2787,9 @@
    "mw": 2.177036,
    "char_len": 1.412,
    "inertia": 1.5584432266667,
-   "rail_open": false
+   "rail_open": false,
+   "warhead_kind": "he",
+   "zh": "Mk 4 FFAR 70毫米火箭弹（高爆）"
   },
   "9M22": {
    "kind": "rocket",
@@ -2634,7 +2817,9 @@
    "mw": 3.28844,
    "char_len": 2.643,
    "inertia": 39.00209,
-   "rail_open": false
+   "rail_open": false,
+   "warhead_kind": "he",
+   "zh": "9M22（122毫米·高爆）"
   },
   "HVAR USN Mk28 Mod4 (Corsair) - 64 kg, unguided rocket": {
    "kind": "rocket",
@@ -2662,7 +2847,9 @@
    "mw": 3.28844,
    "char_len": 1.8,
    "inertia": 39.00209,
-   "rail_open": true
+   "rail_open": true,
+   "warhead_kind": "he",
+   "zh": "HVAR USN Mk28 Mod4 (Corsair) - 64 kg, unguided rocket（130毫米·高爆）"
   },
   "HVAR": {
    "kind": "rocket",
@@ -2690,7 +2877,9 @@
    "mw": 3.28844,
    "char_len": 1.8,
    "inertia": 39.00209,
-   "rail_open": true
+   "rail_open": true,
+   "warhead_kind": "he",
+   "zh": "HVAR（130毫米·高爆）"
   },
   "Hydra 70 M151": {
    "kind": "rocket",
@@ -2719,7 +2908,8 @@
    "char_len": 1.472,
    "inertia": 1.8778794666667,
    "rail_open": false,
-   "zh": "Hydra 70 M151 高爆火箭弹"
+   "zh": "Hydra 70 M151 70毫米火箭弹（高爆）",
+   "warhead_kind": "he"
   },
   "M156": {
    "kind": "rocket",
@@ -2748,7 +2938,8 @@
    "char_len": 1.472,
    "inertia": 1.9103812266667,
    "rail_open": false,
-   "zh": "M156 70 毫米白磷火箭弹"
+   "zh": "M156 70 毫米白磷火箭弹",
+   "warhead_kind": "he"
   },
   "M229": {
    "kind": "rocket",
@@ -2776,7 +2967,9 @@
    "mw": 2.177036,
    "char_len": 1.72,
    "inertia": 3.4194173333333,
-   "rail_open": false
+   "rail_open": false,
+   "warhead_kind": "he",
+   "zh": "M229（70毫米·高爆）"
   },
   "M257": {
    "kind": "rocket",
@@ -2805,7 +2998,8 @@
    "char_len": 1.8,
    "inertia": 3.024,
    "rail_open": false,
-   "zh": "M257 70 毫米照明火箭弹"
+   "zh": "M257 70 毫米照明火箭弹",
+   "warhead_kind": "he"
   },
   "M259": {
    "kind": "rocket",
@@ -2833,7 +3027,9 @@
    "mw": 2.177036,
    "char_len": 1.72,
    "inertia": 2.4801253333333,
-   "rail_open": false
+   "rail_open": false,
+   "warhead_kind": "he",
+   "zh": "M259（70毫米·高爆）"
   },
   "M274": {
    "kind": "rocket",
@@ -2862,7 +3058,8 @@
    "char_len": 1.472,
    "inertia": 1.8778794666667,
    "rail_open": false,
-   "zh": "M274 70 毫米训练火箭弹"
+   "zh": "M274 70 毫米训练火箭弹",
+   "warhead_kind": "he"
   },
   "Hydra 70 M282": {
    "kind": "rocket",
@@ -2890,7 +3087,9 @@
    "mw": 2.177036,
    "char_len": 1.472,
    "inertia": 2.2390101333333,
-   "rail_open": false
+   "rail_open": false,
+   "warhead_kind": "heat",
+   "zh": "Hydra 70 M282 70毫米火箭弹（破甲）"
   },
   "Mk 1": {
    "kind": "rocket",
@@ -2918,7 +3117,9 @@
    "mw": 2.177036,
    "char_len": 1.2765,
    "inertia": 1.239741586875,
-   "rail_open": false
+   "rail_open": false,
+   "warhead_kind": "he",
+   "zh": "Mk 1（70毫米·高爆）"
   },
   "Mk 5": {
    "kind": "rocket",
@@ -2946,7 +3147,9 @@
    "mw": 2.177036,
    "char_len": 1.2765,
    "inertia": 1.249246725,
-   "rail_open": false
+   "rail_open": false,
+   "warhead_kind": "he",
+   "zh": "Mk 5（70毫米·高爆）"
   },
   "Mk 61": {
    "kind": "rocket",
@@ -2974,7 +3177,9 @@
    "mw": 2.177036,
    "char_len": 1.2765,
    "inertia": 1.239741586875,
-   "rail_open": false
+   "rail_open": false,
+   "warhead_kind": "he",
+   "zh": "Mk 61（70毫米·高爆）"
   },
   "WTU-1/B": {
    "kind": "rocket",
@@ -3002,7 +3207,9 @@
    "mw": 2.177036,
    "char_len": 1.472,
    "inertia": 1.8778794666667,
-   "rail_open": false
+   "rail_open": false,
+   "warhead_kind": "he",
+   "zh": "WTU-1/B（70毫米·高爆）"
   },
   "M26": {
    "kind": "rocket",
@@ -3030,7 +3237,9 @@
    "mw": 2.521688,
    "char_len": 3.56,
    "inertia": 433.01467,
-   "rail_open": false
+   "rail_open": false,
+   "warhead_kind": "he",
+   "zh": "M26 #2（230毫米·高爆）"
   },
   "M8": {
    "kind": "rocket",
@@ -3058,7 +3267,9 @@
    "mw": 2.177036,
    "char_len": 0.834,
    "inertia": 0.99928212,
-   "rail_open": true
+   "rail_open": true,
+   "warhead_kind": "he",
+   "zh": "M8（114毫米·高爆）"
   },
   "MO.1.01.04M": {
    "kind": "rocket",
@@ -3086,7 +3297,9 @@
    "mw": 2.521688,
    "char_len": 3.723,
    "inertia": 250.64818275,
-   "rail_open": false
+   "rail_open": false,
+   "warhead_kind": "he",
+   "zh": "MO.1.01.04M（220毫米·高爆）"
   },
   "PG-16": {
    "kind": "rocket",
@@ -3114,7 +3327,9 @@
    "mw": 2.521688,
    "char_len": 0.685,
    "inertia": 0.0645184375,
-   "rail_open": false
+   "rail_open": false,
+   "warhead_kind": "he",
+   "zh": "PG-16（58毫米·高爆）"
   },
   "PG-9": {
    "kind": "rocket",
@@ -3142,7 +3357,9 @@
    "mw": 2.521688,
    "char_len": 0.767,
    "inertia": 0.12819797791667,
-   "rail_open": false
+   "rail_open": false,
+   "warhead_kind": "he",
+   "zh": "PG-9（73毫米·高爆）"
   },
   "R4M": {
    "kind": "rocket",
@@ -3170,7 +3387,9 @@
    "mw": 2.177036,
    "char_len": 0.812,
    "inertia": 1.724,
-   "rail_open": true
+   "rail_open": true,
+   "warhead_kind": "he",
+   "zh": "R4M（55毫米·高爆）"
   },
   "RS-82": {
    "kind": "rocket",
@@ -3198,7 +3417,9 @@
    "mw": 2.177036,
    "char_len": 0.55,
    "inertia": 1.724,
-   "rail_open": false
+   "rail_open": false,
+   "warhead_kind": "he",
+   "zh": "RS-82（82毫米·高爆）"
   },
   "90-1 90mm Rocket (HE)": {
    "kind": "rocket",
@@ -3226,7 +3447,9 @@
    "mw": 3.28844,
    "char_len": 1.25,
    "inertia": 1.9010416666667,
-   "rail_open": false
+   "rail_open": false,
+   "warhead_kind": "he",
+   "zh": "90-1 90mm Rocket (HE)（90毫米·高爆）"
   },
   "S-24A (21) - 180 kg, cumulative unguided rocket": {
    "kind": "rocket",
@@ -3254,7 +3477,9 @@
    "mw": 6.106276,
    "char_len": 2.2,
    "inertia": 72.801,
-   "rail_open": true
+   "rail_open": true,
+   "warhead_kind": "heat",
+   "zh": "S-24A (21) - 180 kg, cumulative unguided rocket（240毫米·破甲）"
   },
   "S-24B (21) - 180 kg, fragmented unguided rocket": {
    "kind": "rocket",
@@ -3282,7 +3507,9 @@
    "mw": 6.106276,
    "char_len": 2.2,
    "inertia": 72.801,
-   "rail_open": true
+   "rail_open": true,
+   "warhead_kind": "frag",
+   "zh": "S-24B (21) - 180 kg, fragmented unguided rocket（240毫米·破片）"
   },
   "S-25": {
    "kind": "rocket",
@@ -3310,7 +3537,9 @@
    "mw": 2.521688,
    "char_len": 3.56,
    "inertia": 390.76933333333,
-   "rail_open": false
+   "rail_open": false,
+   "warhead_kind": "he",
+   "zh": "S-25 340毫米火箭弹（高爆/攻坚）"
   },
   "S-5M - unguided rocket 57mm": {
    "kind": "rocket",
@@ -3358,7 +3587,9 @@
     0.68,
     0.65
    ],
-   "source": "dcs_warhead_fm"
+   "source": "dcs_warhead_fm",
+   "warhead_kind": "he",
+   "zh": "S-5M 57毫米火箭弹（高爆）"
   },
   "S-5M1 HE-FRAG FFAR": {
    "kind": "rocket",
@@ -3387,7 +3618,9 @@
    "char_len": 0.987,
    "inertia": 0.4313938,
    "tube_s": 1.2,
-   "rail_open": false
+   "rail_open": false,
+   "warhead_kind": "frag",
+   "zh": "S-5M1 HE-FRAG FFAR（57毫米·破片）"
   },
   "S-5MO HE-FRAG FFAR": {
    "kind": "rocket",
@@ -3416,7 +3649,9 @@
    "char_len": 0.987,
    "inertia": 0.4313938,
    "tube_s": 1.2,
-   "rail_open": false
+   "rail_open": false,
+   "warhead_kind": "frag",
+   "zh": "S-5MO HE-FRAG FFAR（57毫米·破片）"
   },
   "9M55": {
    "kind": "rocket",
@@ -3444,7 +3679,9 @@
    "mw": 2.521688,
    "char_len": 7.6,
    "inertia": 3898.8,
-   "rail_open": false
+   "rail_open": false,
+   "warhead_kind": "he",
+   "zh": "9M55 #2（300毫米·高爆）"
   },
   "SNEB-68": {
    "kind": "rocket",
@@ -3474,8 +3711,9 @@
    "char_len": 1.055,
    "inertia": 0.73088642,
    "rail_open": false,
-   "zh": "68 毫米 SNEB 火箭弹",
-   "source": "dcs_warhead_fm"
+   "zh": "SNEB-68 251/257 68毫米火箭弹（高爆/大型战斗部）",
+   "source": "dcs_warhead_fm",
+   "warhead_kind": "he"
   },
   "SNEB Type 259E F1B IL": {
    "kind": "rocket",
@@ -3503,7 +3741,9 @@
    "mw": 2.177036,
    "char_len": 0.845,
    "inertia": 0.45578595833333,
-   "rail_open": false
+   "rail_open": false,
+   "warhead_kind": "illum",
+   "zh": "SNEB Type 259E F1B IL（68毫米·照明）"
   },
   "SNEB Type 259E H1 IL": {
    "kind": "rocket",
@@ -3531,7 +3771,9 @@
    "mw": 2.177036,
    "char_len": 0.845,
    "inertia": 0.45578595833333,
-   "rail_open": false
+   "rail_open": false,
+   "warhead_kind": "illum",
+   "zh": "SNEB Type 259E H1 IL（68毫米·照明）"
   },
   "Tiny Tim (Corsair) - 569 kg, unguided rocket": {
    "kind": "rocket",
@@ -3559,7 +3801,9 @@
    "mw": 4.0,
    "char_len": 3.12,
    "inertia": 460.0,
-   "rail_open": true
+   "rail_open": true,
+   "warhead_kind": "he",
+   "zh": "Tiny Tim (Corsair) - 569 kg, unguided rocket（298毫米·高爆）"
   },
   "9M27": {
    "kind": "rocket",
@@ -3587,7 +3831,9 @@
    "mw": 2.521688,
    "char_len": 5.178,
    "inertia": 625.606,
-   "rail_open": false
+   "rail_open": false,
+   "warhead_kind": "he",
+   "zh": "9M27（220毫米·高爆）"
   },
   "WGr21": {
    "kind": "rocket",
@@ -3615,7 +3861,9 @@
    "mw": 6.106276,
    "char_len": 1.26,
    "inertia": 96.5145,
-   "rail_open": false
+   "rail_open": false,
+   "warhead_kind": "he",
+   "zh": "WGr21（210毫米·高爆）"
   },
   "Zuni Mk24": {
    "kind": "rocket",
@@ -3644,7 +3892,8 @@
    "char_len": 2.4,
    "inertia": 27.2784,
    "rail_open": false,
-   "zh": "Zuni Mk 24 127 毫米火箭弹"
+   "zh": "Zuni Mk24 127毫米火箭弹（高爆）",
+   "warhead_kind": "he"
   },
   "RBK-500U": {
    "kind": "bomb",
@@ -3684,7 +3933,9 @@
     "moment_sigma": 0.03
    },
    "fuze_mode": "time",
-   "category": "cluster"
+   "category": "cluster",
+   "warhead_kind": "he",
+   "zh": "RBK-500U（400毫米·高爆）"
   },
   "MK-83 CT": {
    "kind": "bomb",
@@ -3707,7 +3958,9 @@
    "chute_open_delay": 0.2,
    "chute_cut_time": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "MK-83 CT（356毫米·高爆）"
   },
   "MK-84 AIR TP": {
    "kind": "bomb",
@@ -3730,7 +3983,9 @@
    "chute_open_delay": 0.2,
    "chute_cut_time": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "practice",
+   "zh": "MK-84 AIR TP（457毫米·训练）"
   },
   "FAB-250 M54": {
    "kind": "bomb",
@@ -3750,7 +4005,9 @@
    "status": "ok",
    "notes": "DCS ballistics_db",
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "FAB-250 M54（325毫米·高爆）"
   },
   "FAB-500 M54": {
    "kind": "bomb",
@@ -3770,7 +4027,9 @@
    "status": "ok",
    "notes": "DCS ballistics_db",
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "FAB-500 M54（450毫米·高爆）"
   },
   "FAB-500 TA": {
    "kind": "bomb",
@@ -3790,7 +4049,9 @@
    "status": "ok",
    "notes": "DCS ballistics_db",
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "FAB-500 TA（400毫米·高爆）"
   },
   "BKF PTAB-2.5KO": {
    "kind": "bomb",
@@ -3831,7 +4092,9 @@
     "moment_sigma": 20.0
    },
    "fuze_mode": "time",
-   "category": "cluster"
+   "category": "cluster",
+   "warhead_kind": "he",
+   "zh": "BKF PTAB-2.5KO（346毫米·高爆）"
   },
   "CBU-7/A": {
    "kind": "bomb",
@@ -3880,7 +4143,9 @@
    "ma": 0.03,
    "mw": 0.3,
    "char_len": 0.0762,
-   "inertia": 0.001
+   "inertia": 0.001,
+   "warhead_kind": "he",
+   "zh": "CBU-7/A（51毫米·高爆）"
   },
   "CBU-38/A": {
    "kind": "bomb",
@@ -3911,7 +4176,8 @@
    "mw": 0.3,
    "char_len": 0.254,
    "inertia": 0.09,
-   "zh": "CBU-38/A 集束炸弹（BLU-49/B 子弹药）"
+   "zh": "CBU-38/A 集束炸弹（BLU-49/B 子弹药）",
+   "warhead_kind": "he"
   },
   "Beer Bomb": {
    "kind": "bomb",
@@ -3936,7 +4202,9 @@
    "ma": 0.05,
    "mw": 0.001,
    "char_len": 0.675,
-   "inertia": 3.796875
+   "inertia": 3.796875,
+   "warhead_kind": "frag",
+   "zh": "Beer Bomb（516毫米·破片）"
   },
   "CBU-2B/A": {
    "kind": "bomb",
@@ -3982,7 +4250,9 @@
    "ma": 0.03,
    "mw": 0.3,
    "char_len": 0.09525,
-   "inertia": 0.09
+   "inertia": 0.09,
+   "warhead_kind": "he",
+   "zh": "CBU-2B/A（210毫米·高爆）"
   },
   "CBU-2/A": {
    "kind": "bomb",
@@ -4028,7 +4298,9 @@
    "ma": 0.03,
    "mw": 0.3,
    "char_len": 0.09525,
-   "inertia": 0.09
+   "inertia": 0.09,
+   "warhead_kind": "he",
+   "zh": "CBU-2/A（210毫米·高爆）"
   },
   "CBU-1/A": {
    "kind": "bomb",
@@ -4074,7 +4346,9 @@
    "ma": 0.03,
    "mw": 0.3,
    "char_len": 0.124968,
-   "inertia": 0.09
+   "inertia": 0.09,
+   "warhead_kind": "he",
+   "zh": "CBU-1/A（210毫米·高爆）"
   },
   "GP250": {
    "kind": "bomb",
@@ -4099,7 +4373,9 @@
    "ma": 2.0,
    "mw": 3.139597,
    "char_len": 0.66,
-   "inertia": 246.0375
+   "inertia": 246.0375,
+   "warhead_kind": "he",
+   "zh": "GP250 #2（259毫米·高爆）"
   },
   "GP500": {
    "kind": "bomb",
@@ -4124,7 +4400,9 @@
    "ma": 2.0,
    "mw": 3.139597,
    "char_len": 1.778,
-   "inertia": 246.0375
+   "inertia": 246.0375,
+   "warhead_kind": "he",
+   "zh": "GP500 #2（328毫米·高爆）"
   },
   "MC250": {
    "kind": "bomb",
@@ -4149,7 +4427,9 @@
    "ma": 2.0,
    "mw": 3.139597,
    "char_len": 1.384,
-   "inertia": 15.857872
+   "inertia": 15.857872,
+   "warhead_kind": "he",
+   "zh": "MC250（254毫米·高爆）"
   },
   "MC500": {
    "kind": "bomb",
@@ -4174,7 +4454,9 @@
    "ma": 2.0,
    "mw": 3.139597,
    "char_len": 1.468,
-   "inertia": 40.640160933333
+   "inertia": 40.640160933333,
+   "warhead_kind": "he",
+   "zh": "MC500（328毫米·高爆）"
   },
   "FAB-100SV": {
    "kind": "bomb",
@@ -4199,7 +4481,9 @@
    "ma": 0.68,
    "mw": 1.116,
    "char_len": 0.9,
-   "inertia": 6.75
+   "inertia": 6.75,
+   "warhead_kind": "he",
+   "zh": "FAB-100SV（300毫米·高爆）"
   },
   "Blue Smoke Grenade": {
    "kind": "bomb",
@@ -4224,7 +4508,9 @@
    "ma": 0.42,
    "mw": 0.1,
    "char_len": 0.2,
-   "inertia": 0.0016
+   "inertia": 0.0016,
+   "warhead_kind": "smoke",
+   "zh": "Blue Smoke Grenade（100毫米·发烟）"
   },
   "Green Smoke Grenade": {
    "kind": "bomb",
@@ -4249,7 +4535,9 @@
    "ma": 0.42,
    "mw": 0.1,
    "char_len": 0.2,
-   "inertia": 0.0016
+   "inertia": 0.0016,
+   "warhead_kind": "smoke",
+   "zh": "Green Smoke Grenade（100毫米·发烟）"
   },
   "Red Smoke Grenade": {
    "kind": "bomb",
@@ -4274,7 +4562,9 @@
    "ma": 0.42,
    "mw": 0.1,
    "char_len": 0.2,
-   "inertia": 0.0016
+   "inertia": 0.0016,
+   "warhead_kind": "smoke",
+   "zh": "Red Smoke Grenade（100毫米·发烟）"
   },
   "Violet Smoke Grenade": {
    "kind": "bomb",
@@ -4299,7 +4589,9 @@
    "ma": 0.42,
    "mw": 0.1,
    "char_len": 0.2,
-   "inertia": 0.0016
+   "inertia": 0.0016,
+   "warhead_kind": "smoke",
+   "zh": "Violet Smoke Grenade（100毫米·发烟）"
   },
   "White Smoke Grenade": {
    "kind": "bomb",
@@ -4324,7 +4616,9 @@
    "ma": 0.42,
    "mw": 0.1,
    "char_len": 0.2,
-   "inertia": 0.0016
+   "inertia": 0.0016,
+   "warhead_kind": "smoke",
+   "zh": "White Smoke Grenade（100毫米·发烟）"
   },
   "Yellow Smoke Grenade": {
    "kind": "bomb",
@@ -4349,7 +4643,9 @@
    "ma": 0.42,
    "mw": 0.1,
    "char_len": 0.2,
-   "inertia": 0.0016
+   "inertia": 0.0016,
+   "warhead_kind": "smoke",
+   "zh": "Yellow Smoke Grenade（100毫米·发烟）"
   },
   "SC250": {
    "kind": "bomb",
@@ -4370,7 +4666,9 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "SC250（368毫米·高爆）"
   },
   "SC500": {
    "kind": "bomb",
@@ -4391,7 +4689,9 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "SC500（470毫米·高爆）"
   },
   "RN-24 - 470kg, nuclear bomb, free fall": {
    "kind": "bomb",
@@ -4416,7 +4716,9 @@
    "ma": 0.42,
    "mw": 5.04,
    "char_len": 3.365,
-   "inertia": 443.4929
+   "inertia": 443.4929,
+   "warhead_kind": "frag",
+   "zh": "RN-24 - 470kg, nuclear bomb, free fall（580毫米·破片）"
   },
   "RN-28 - 260 kg, nuclear bomb, free fall": {
    "kind": "bomb",
@@ -4441,7 +4743,9 @@
    "ma": 0.27,
    "mw": 2.73,
    "char_len": 2.65,
-   "inertia": 152.1541
+   "inertia": 152.1541,
+   "warhead_kind": "frag",
+   "zh": "RN-28 - 260 kg, nuclear bomb, free fall（470毫米·破片）"
   },
   "BLG-66 AC": {
    "kind": "bomb",
@@ -4692,7 +4996,9 @@
    "ma": 0.23,
    "mw": 2.33,
    "char_len": 3.3,
-   "inertia": 272.25
+   "inertia": 272.25,
+   "warhead_kind": "heat",
+   "zh": "BLG-66 Belouga AC（集束，151×HEAT）（360毫米·破甲）"
   },
   "RBK-250 AO-1Sch (first batch)": {
    "kind": "bomb",
@@ -4732,7 +5038,9 @@
     "first_count": 150
    },
    "fuze_mode": "time",
-   "category": "cluster"
+   "category": "cluster",
+   "warhead_kind": "he",
+   "zh": "RBK-250 AO-1Sch (first batch)（325毫米·高爆）"
   },
   "RBK-500U OAB-2.5RT (first batch)": {
    "kind": "bomb",
@@ -4772,7 +5080,9 @@
     "first_count": 120
    },
    "fuze_mode": "time",
-   "category": "cluster"
+   "category": "cluster",
+   "warhead_kind": "he",
+   "zh": "RBK-500U OAB-2.5RT (first batch)（400毫米·高爆）"
   },
   "SAB-100MN": {
    "kind": "bomb",
@@ -4811,7 +5121,9 @@
     "moment_sigma": 0.0
    },
    "fuze_mode": "time",
-   "category": "cluster"
+   "category": "cluster",
+   "warhead_kind": "he",
+   "zh": "SAB-100MN（280毫米·高爆）"
   },
   "SAB-250-200": {
    "kind": "bomb",
@@ -4850,7 +5162,9 @@
     "moment_sigma": 0.0
    },
    "fuze_mode": "time",
-   "category": "cluster"
+   "category": "cluster",
+   "warhead_kind": "he",
+   "zh": "SAB-250-200（325毫米·高爆）"
   },
   "S_8OM_FLARE": {
    "kind": "bomb",
@@ -4894,7 +5208,9 @@
    "mw": 1.4351299,
    "char_len": 1.21,
    "inertia": 1.40919625,
-   "rail_open": false
+   "rail_open": false,
+   "warhead_kind": "illum",
+   "zh": "S_8OM_FLARE（80毫米·照明）"
   },
   "LUU_2B": {
    "kind": "bomb",
@@ -4919,7 +5235,9 @@
    "ma": 0.68,
    "mw": 5.6,
    "char_len": 0.91,
-   "inertia": 0.93851333333333
+   "inertia": 0.93851333333333,
+   "warhead_kind": "he",
+   "zh": "LUU_2B（124毫米·高爆）"
   },
   "M257_FLARE": {
    "kind": "bomb",
@@ -4945,7 +5263,9 @@
    "mw": 2.177036,
    "char_len": 1.8,
    "inertia": 3.024,
-   "rail_open": false
+   "rail_open": false,
+   "warhead_kind": "illum",
+   "zh": "M257_FLARE（70毫米·照明）"
   },
   "M485_FLARE": {
    "kind": "bomb",
@@ -4970,7 +5290,9 @@
    "ma": 0.68,
    "mw": 5.6,
    "char_len": 0.212,
-   "inertia": 0.01498133333333
+   "inertia": 0.01498133333333,
+   "warhead_kind": "illum",
+   "zh": "M485_FLARE（116毫米·照明）"
   },
   "LYSBOMB 11086": {
    "kind": "bomb",
@@ -4992,7 +5314,9 @@
    "chute_cx_factor": 16000,
    "chute_open_delay": 26.2,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "frag",
+   "zh": "LYSBOMB 11086（201毫米·破片）"
   },
   "LYSBOMB 11087": {
    "kind": "bomb",
@@ -5014,7 +5338,9 @@
    "chute_cx_factor": 16000,
    "chute_open_delay": 22.2,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "frag",
+   "zh": "LYSBOMB 11087（201毫米·破片）"
   },
   "LYSBOMB 11088": {
    "kind": "bomb",
@@ -5036,7 +5362,9 @@
    "chute_cx_factor": 16000,
    "chute_open_delay": 18.6,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "frag",
+   "zh": "LYSBOMB 11088（201毫米·破片）"
   },
   "LYSBOMB 11089": {
    "kind": "bomb",
@@ -5058,7 +5386,9 @@
    "chute_cx_factor": 16000,
    "chute_open_delay": 14.7,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "frag",
+   "zh": "LYSBOMB 11089（201毫米·破片）"
   },
   "LYSBOMB_CANDLE": {
    "kind": "bomb",
@@ -5080,7 +5410,9 @@
    "chute_cx_factor": 2100,
    "chute_open_delay": 2.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "frag",
+   "zh": "LYSBOMB_CANDLE（201毫米·破片）"
   },
   "BLG-66 EG": {
    "kind": "bomb",
@@ -5328,7 +5660,9 @@
    "ma": 0.23,
    "mw": 2.33,
    "char_len": 3.3,
-   "inertia": 272.25
+   "inertia": 272.25,
+   "warhead_kind": "frag",
+   "zh": "BLG-66 Belouga EG（集束，151×HE/Frag）（360毫米·破片）"
   },
   "SNEB Type 251 F1B HE": {
    "kind": "rocket",
@@ -5356,8 +5690,9 @@
    "char_len": 0.834,
    "inertia": 0.24982053,
    "rail_open": false,
-   "zh": "68 毫米 SNEB 251 F1B 型火箭弹（高爆）",
-   "source": "dcs_warhead_fm"
+   "zh": "SNEB-68 251 F1B（68毫米·高爆）",
+   "source": "dcs_warhead_fm",
+   "warhead_kind": "he"
   },
   "SNEB Type 253 F1B HEAT": {
    "kind": "rocket",
@@ -5385,8 +5720,9 @@
    "char_len": 0.911,
    "inertia": 0.34925842,
    "rail_open": false,
-   "zh": "68 毫米 SNEB 253 F1B 型火箭弹（破甲）",
-   "source": "dcs_warhead_fm"
+   "zh": "SNEB-68 253 F1B（68毫米·破甲）",
+   "source": "dcs_warhead_fm",
+   "warhead_kind": "heat"
   },
   "SNEB Type 256 F1B HE/Frag": {
    "kind": "rocket",
@@ -5411,11 +5747,12 @@
    "area": 0.00363168,
    "ma": 0.23322,
    "mw": 2.177036,
-   "char_len": 0.936,
+   "char_len": 0.9359999999999999,
    "inertia": 0.45703008,
    "rail_open": false,
-   "zh": "68 毫米 SNEB 256 F1B 型火箭弹（高爆/破片）",
-   "source": "dcs_warhead_fm"
+   "zh": "SNEB-68 256 F1B（68毫米·破片）",
+   "source": "dcs_warhead_fm",
+   "warhead_kind": "frag"
   },
   "SAMP-400 LD": {
    "kind": "bomb",
@@ -5436,7 +5773,9 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "SAMP-400（403毫米·高爆）"
   },
   "SAMP-250 LD": {
    "kind": "bomb",
@@ -5457,7 +5796,9 @@
    "notes": "DCS ballistics_db",
    "chute_open_delay": 0.0,
    "fuze_mode": "",
-   "category": "bomb"
+   "category": "bomb",
+   "warhead_kind": "he",
+   "zh": "SAMP-250（324毫米·高爆）"
   },
   "S-5KO": {
    "kind": "rocket",
@@ -5481,7 +5822,7 @@
    "rocket_work_time": 0.78,
    "fuze_mode": "",
    "category": "rocket",
-   "zh": "S-5KO 57 毫米火箭弹",
+   "zh": "S-5KO 57毫米火箭弹（破甲/高爆）",
    "cx0": [
     0.55,
     0.55,
@@ -5504,7 +5845,8 @@
    "mw": 1.4351299,
    "char_len": 0.987,
    "inertia": 0.36206615,
-   "source": "dcs_warhead_fm"
+   "source": "dcs_warhead_fm",
+   "warhead_kind": "heat"
   },
   "gun:A-10A": {
    "kind": "gun",
@@ -5532,7 +5874,9 @@
     -1.862645124154967e-08
    ],
    "status": "estimated",
-   "notes": "DCS gun:GAU_8"
+   "notes": "DCS gun:GAU_8",
+   "warhead_kind": "he",
+   "zh": "30mm HE（A-10A）（30毫米·高爆）"
   },
   "gun:A-10C": {
    "kind": "gun",
@@ -5560,7 +5904,9 @@
     -1.862645124154967e-08
    ],
    "status": "estimated",
-   "notes": "DCS gun:GAU_8"
+   "notes": "DCS gun:GAU_8",
+   "warhead_kind": "he",
+   "zh": "30mm HE（A-10C）（30毫米·高爆）"
   },
   "gun:A-10C_2": {
    "kind": "gun",
@@ -5588,7 +5934,9 @@
     -1.862645124154967e-08
    ],
    "status": "estimated",
-   "notes": "DCS gun:GAU_8"
+   "notes": "DCS gun:GAU_8",
+   "warhead_kind": "he",
+   "zh": "30mm HE（A-10C_2）（30毫米·高爆）"
   },
   "gun:F-100D": {
    "kind": "gun",
@@ -5616,7 +5964,9 @@
     -5.421793162191923e-09
    ],
    "status": "estimated",
-   "notes": "DCS gun:M-39 F-100"
+   "notes": "DCS gun:M-39 F-100",
+   "warhead_kind": "he",
+   "zh": "20mm HEI（F-100D）（20毫米·高爆）"
   },
   "gun:F-14A-135-GR": {
    "kind": "gun",
@@ -5644,7 +5994,9 @@
     4.3485017925407104e-10
    ],
    "status": "estimated",
-   "notes": "DCS gun:M-61A1"
+   "notes": "DCS gun:M-61A1",
+   "warhead_kind": "he",
+   "zh": "M56A3 20mm HEI（F-14A-135-GR）（20毫米·高爆）"
   },
   "gun:F-14A-135-GR-Early": {
    "kind": "gun",
@@ -5672,7 +6024,9 @@
     4.3485017925407104e-10
    ],
    "status": "estimated",
-   "notes": "DCS gun:M-61A1"
+   "notes": "DCS gun:M-61A1",
+   "warhead_kind": "he",
+   "zh": "M56A3 20mm HEI（F-14A-135-GR-Early）（20毫米·高爆）"
   },
   "gun:F-14A-95-GR": {
    "kind": "gun",
@@ -5700,7 +6054,9 @@
     4.3485017925407104e-10
    ],
    "status": "estimated",
-   "notes": "DCS gun:M-61A1"
+   "notes": "DCS gun:M-61A1",
+   "warhead_kind": "he",
+   "zh": "M56A3 20mm HEI（F-14A-95-GR）（20毫米·高爆）"
   },
   "gun:F-14B": {
    "kind": "gun",
@@ -5728,7 +6084,9 @@
     4.3485017925407104e-10
    ],
    "status": "estimated",
-   "notes": "DCS gun:M-61A1"
+   "notes": "DCS gun:M-61A1",
+   "warhead_kind": "he",
+   "zh": "M56A3 20mm HEI（F-14B）（20毫米·高爆）"
   },
   "gun:F-14BU": {
    "kind": "gun",
@@ -5756,7 +6114,9 @@
     4.3485017925407104e-10
    ],
    "status": "estimated",
-   "notes": "DCS gun:M-61A1"
+   "notes": "DCS gun:M-61A1",
+   "warhead_kind": "he",
+   "zh": "M56A3 20mm HEI（F-14BU）（20毫米·高爆）"
   },
   "gun:F-15C": {
    "kind": "gun",
@@ -5784,7 +6144,9 @@
     1.5255054513747484e-09
    ],
    "status": "estimated",
-   "notes": "DCS gun:M_61"
+   "notes": "DCS gun:M_61",
+   "warhead_kind": "he",
+   "zh": "20mm HE（F-15C）（20毫米·高爆）"
   },
   "gun:F-15ESE": {
    "kind": "gun",
@@ -5812,7 +6174,9 @@
     1.5255054513747484e-09
    ],
    "status": "estimated",
-   "notes": "DCS gun:M-61"
+   "notes": "DCS gun:M-61",
+   "warhead_kind": "he",
+   "zh": "20mm red tracer（F-15ESE）（20毫米·高爆）"
   },
   "gun:F-16C_50": {
    "kind": "gun",
@@ -5840,7 +6204,9 @@
     0.0
    ],
    "status": "estimated",
-   "notes": "DCS gun:M_61"
+   "notes": "DCS gun:M_61",
+   "warhead_kind": "he",
+   "zh": "20mm HE（F-16C_50）（20毫米·高爆）"
   },
   "gun:F-4E-45MC": {
    "kind": "gun",
@@ -5868,7 +6234,9 @@
     0.0
    ],
    "status": "estimated",
-   "notes": "DCS gun:M-61A1"
+   "notes": "DCS gun:M-61A1",
+   "warhead_kind": "he",
+   "zh": "M56A3 20mm HEI（F-4E-45MC）（20毫米·高爆）"
   },
   "gun:F-5E-3_FC": {
    "kind": "gun",
@@ -5896,7 +6264,9 @@
     0.0
    ],
    "status": "estimated",
-   "notes": "DCS gun:M_39"
+   "notes": "DCS gun:M_39",
+   "warhead_kind": "he",
+   "zh": "20mm HEI（F-5E-3_FC）（20毫米·高爆）"
   },
   "gun:FA-18C_hornet": {
    "kind": "gun",
@@ -5924,7 +6294,9 @@
     0.0
    ],
    "status": "estimated",
-   "notes": "DCS gun:M_61"
+   "notes": "DCS gun:M_61",
+   "warhead_kind": "he",
+   "zh": "20mm HE（FA-18C_hornet）（20毫米·高爆）"
   },
   "gun:FW-190A8": {
    "kind": "gun",
@@ -5952,7 +6324,9 @@
     0.0016056353693519572
    ],
    "status": "estimated",
-   "notes": "DCS gun:MG_151_20"
+   "notes": "DCS gun:MG_151_20",
+   "warhead_kind": "he",
+   "zh": "20mm HEI T（FW-190A8）（20毫米·高爆）"
   },
   "gun:FW-190D9": {
    "kind": "gun",
@@ -5980,7 +6354,9 @@
     0.001605669736747814
    ],
    "status": "estimated",
-   "notes": "DCS gun:MG_151_20"
+   "notes": "DCS gun:MG_151_20",
+   "warhead_kind": "he",
+   "zh": "20mm HEI T（FW-190D9）（20毫米·高爆）"
   },
   "gun:I-16": {
    "kind": "gun",
@@ -6008,7 +6384,9 @@
     0.0038396216532591227
    ],
    "status": "estimated",
-   "notes": "DCS gun:SHKAS_GUN"
+   "notes": "DCS gun:SHKAS_GUN",
+   "warhead_kind": "he",
+   "zh": "7.62mm（I-16）（8毫米·高爆）"
   },
   "gun:J-11A": {
    "kind": "gun",
@@ -6036,7 +6414,9 @@
     5.6858497746926785e-09
    ],
    "status": "estimated",
-   "notes": "DCS gun:GSh_30_1"
+   "notes": "DCS gun:GSh_30_1",
+   "warhead_kind": "he",
+   "zh": "30mm HE（J-11A）（30毫米·高爆）"
   },
   "gun:JF-17": {
    "kind": "gun",
@@ -6064,7 +6444,9 @@
     -1.4896055662763432e-07
    ],
    "status": "estimated",
-   "notes": "DCS gun:GSh_23_2"
+   "notes": "DCS gun:GSh_23_2",
+   "warhead_kind": "he",
+   "zh": "23mm HE（JF-17）（23毫米·高爆）"
   },
   "gun:L-39ZA": {
    "kind": "gun",
@@ -6092,7 +6474,9 @@
     0.0
    ],
    "status": "estimated",
-   "notes": "DCS gun:GSh_23_2"
+   "notes": "DCS gun:GSh_23_2",
+   "warhead_kind": "he",
+   "zh": "23mm HE（L-39ZA）（23毫米·高爆）"
   },
   "gun:La-7": {
    "kind": "gun",
@@ -6120,7 +6504,9 @@
     2.036956043012893e-10
    ],
    "status": "estimated",
-   "notes": "DCS gun:SHVAK_GUN"
+   "notes": "DCS gun:SHVAK_GUN",
+   "warhead_kind": "he",
+   "zh": "20x99R_HE_T（La-7）（20毫米·高爆）"
   },
   "gun:M-2000C": {
    "kind": "gun",
@@ -6148,7 +6534,9 @@
     -3.152409815156182e-07
    ],
    "status": "estimated",
-   "notes": "DCS gun:DEFA 554"
+   "notes": "DCS gun:DEFA 554",
+   "warhead_kind": "he",
+   "zh": "30mm HE（M-2000C）（30毫米·高爆）"
   },
   "gun:Mi-24P": {
    "kind": "gun",
@@ -6176,7 +6564,9 @@
     -2.605401771470185e-15
    ],
    "status": "estimated",
-   "notes": "DCS gun:GSh_30_2K"
+   "notes": "DCS gun:GSh_30_2K",
+   "warhead_kind": "he",
+   "zh": "GSh-30-2K HE（Mi-24P）（30毫米·高爆）"
   },
   "gun:MiG-15bis": {
    "kind": "gun",
@@ -6204,7 +6594,9 @@
     0.0
    ],
    "status": "estimated",
-   "notes": "DCS gun:NR-23"
+   "notes": "DCS gun:NR-23",
+   "warhead_kind": "he",
+   "zh": "23mm HEI T（MiG-15bis）（23毫米·高爆）"
   },
   "gun:MiG-15bis_FC": {
    "kind": "gun",
@@ -6232,7 +6624,9 @@
     0.0
    ],
    "status": "estimated",
-   "notes": "DCS gun:NR-23"
+   "notes": "DCS gun:NR-23",
+   "warhead_kind": "he",
+   "zh": "23mm HEI T（MiG-15bis_FC）（23毫米·高爆）"
   },
   "gun:MiG-21Bis": {
    "kind": "gun",
@@ -6260,7 +6654,9 @@
     0.0005934874077520815
    ],
    "status": "estimated",
-   "notes": "DCS gun:GSH_23"
+   "notes": "DCS gun:GSH_23",
+   "warhead_kind": "he",
+   "zh": "GSH 23 HE（MiG-21Bis）（23毫米·高爆）"
   },
   "gun:MiG-29 Fulcrum": {
    "kind": "gun",
@@ -6288,7 +6684,9 @@
     0.0
    ],
    "status": "estimated",
-   "notes": "DCS gun:GSh_30_1"
+   "notes": "DCS gun:GSh_30_1",
+   "warhead_kind": "he",
+   "zh": "30mm HE（MiG-29 Fulcrum）（30毫米·高爆）"
   },
   "gun:MiG-29A": {
    "kind": "gun",
@@ -6316,7 +6714,9 @@
     0.0
    ],
    "status": "estimated",
-   "notes": "DCS gun:GSh_30_1"
+   "notes": "DCS gun:GSh_30_1",
+   "warhead_kind": "he",
+   "zh": "30mm HE（MiG-29A）（30毫米·高爆）"
   },
   "gun:MiG-29G": {
    "kind": "gun",
@@ -6344,7 +6744,9 @@
     0.0
    ],
    "status": "estimated",
-   "notes": "DCS gun:GSh_30_1"
+   "notes": "DCS gun:GSh_30_1",
+   "warhead_kind": "he",
+   "zh": "30mm HE（MiG-29G）（30毫米·高爆）"
   },
   "gun:MiG-29S": {
    "kind": "gun",
@@ -6372,7 +6774,9 @@
     0.0
    ],
    "status": "estimated",
-   "notes": "DCS gun:GSh_30_1"
+   "notes": "DCS gun:GSh_30_1",
+   "warhead_kind": "he",
+   "zh": "30mm HE（MiG-29S）（30毫米·高爆）"
   },
   "gun:Mirage-F1CE": {
    "kind": "gun",
@@ -6400,7 +6804,9 @@
     -1.191366704859437e-07
    ],
    "status": "estimated",
-   "notes": "DCS gun:defa_553"
+   "notes": "DCS gun:defa_553",
+   "warhead_kind": "he",
+   "zh": "30mm HE（Mirage-F1CE）（30毫米·高爆）"
   },
   "gun:Mirage-F1EE": {
    "kind": "gun",
@@ -6428,7 +6834,9 @@
     -1.191366704859437e-07
    ],
    "status": "estimated",
-   "notes": "DCS gun:defa_553"
+   "notes": "DCS gun:defa_553",
+   "warhead_kind": "he",
+   "zh": "30mm HE（Mirage-F1EE）（30毫米·高爆）"
   },
   "gun:P-47D-30": {
    "kind": "gun",
@@ -6456,7 +6864,9 @@
     0.010751321480364815
    ],
    "status": "estimated",
-   "notes": "DCS gun:BrowningM2"
+   "notes": "DCS gun:BrowningM2",
+   "warhead_kind": "he",
+   "zh": "50Browning_AP_M2（P-47D-30）（13毫米·高爆）"
   },
   "gun:P-47D-30bl1": {
    "kind": "gun",
@@ -6484,7 +6894,9 @@
     0.010751020914801278
    ],
    "status": "estimated",
-   "notes": "DCS gun:BrowningM2"
+   "notes": "DCS gun:BrowningM2",
+   "warhead_kind": "he",
+   "zh": "50Browning_AP_M2（P-47D-30bl1）（13毫米·高爆）"
   },
   "gun:P-47D-40": {
    "kind": "gun",
@@ -6512,7 +6924,9 @@
     0.010751321480364815
    ],
    "status": "estimated",
-   "notes": "DCS gun:BrowningM2"
+   "notes": "DCS gun:BrowningM2",
+   "warhead_kind": "he",
+   "zh": "50Browning_AP_M2（P-47D-40）（13毫米·高爆）"
   },
   "gun:P-51D": {
    "kind": "gun",
@@ -6540,7 +6954,9 @@
     0.005951477742632992
    ],
    "status": "estimated",
-   "notes": "DCS gun:BrowningM2"
+   "notes": "DCS gun:BrowningM2",
+   "warhead_kind": "he",
+   "zh": "50Browning_AP_M2（P-51D）（13毫米·高爆）"
   },
   "gun:P-51D-30-NA": {
    "kind": "gun",
@@ -6568,7 +6984,9 @@
     0.005951477742632992
    ],
    "status": "estimated",
-   "notes": "DCS gun:BrowningM2"
+   "notes": "DCS gun:BrowningM2",
+   "warhead_kind": "he",
+   "zh": "50Browning_AP_M2（P-51D-30-NA）（13毫米·高爆）"
   },
   "gun:SpitfireLFMkIX": {
    "kind": "gun",
@@ -6596,7 +7014,9 @@
     0.0075630213235425205
    ],
    "status": "estimated",
-   "notes": "DCS gun:HispanoMkII"
+   "notes": "DCS gun:HispanoMkII",
+   "warhead_kind": "he",
+   "zh": "Hispano_Mk_II_MKI_HE/I（SpitfireLFMkIX）（20毫米·高爆）"
   },
   "gun:SpitfireLFMkIXCW": {
    "kind": "gun",
@@ -6624,7 +7044,9 @@
     0.0075630213235425205
    ],
    "status": "estimated",
-   "notes": "DCS gun:HispanoMkII"
+   "notes": "DCS gun:HispanoMkII",
+   "warhead_kind": "he",
+   "zh": "Hispano_Mk_II_MKI_HE/I（SpitfireLFMkIXCW）（20毫米·高爆）"
   },
   "gun:Su-25": {
    "kind": "gun",
@@ -6652,7 +7074,9 @@
     -4.942285034149787e-10
    ],
    "status": "estimated",
-   "notes": "DCS gun:GSh_30_2"
+   "notes": "DCS gun:GSh_30_2",
+   "warhead_kind": "he",
+   "zh": "30mm HE（Su-25）（30毫米·高爆）"
   },
   "gun:Su-27": {
    "kind": "gun",
@@ -6680,7 +7104,9 @@
     0.0
    ],
    "status": "estimated",
-   "notes": "DCS gun:GSh_30_1"
+   "notes": "DCS gun:GSh_30_1",
+   "warhead_kind": "he",
+   "zh": "30mm HE（Su-27）（30毫米·高爆）"
   },
   "gun:Su-33": {
    "kind": "gun",
@@ -6708,7 +7134,9 @@
     1.5255054513747484e-09
    ],
    "status": "estimated",
-   "notes": "DCS gun:GSh_30_1"
+   "notes": "DCS gun:GSh_30_1",
+   "warhead_kind": "he",
+   "zh": "30mm HE（Su-33）（30毫米·高爆）"
   },
   "gun:F-5E-3": {
    "kind": "gun",
@@ -6736,7 +7164,9 @@
     0.0
    ],
    "status": "estimated",
-   "notes": "DCS gun:M_39"
+   "notes": "DCS gun:M_39",
+   "warhead_kind": "he",
+   "zh": "20mm HEI（F-5E-3）（20毫米·高爆）"
   },
   "gun:F-86F Sabre": {
    "kind": "gun",
@@ -6764,7 +7194,9 @@
     0.0
    ],
    "status": "estimated",
-   "notes": "DCS gun:m3_browning"
+   "notes": "DCS gun:m3_browning",
+   "warhead_kind": "he",
+   "zh": "12.7mm（F-86F Sabre）（13毫米·高爆）"
   },
   "gun:F-86F_FC": {
    "kind": "gun",
@@ -6792,7 +7224,9 @@
     0.0
    ],
    "status": "estimated",
-   "notes": "DCS gun:m3_browning"
+   "notes": "DCS gun:m3_browning",
+   "warhead_kind": "he",
+   "zh": "12.7mm（F-86F_FC）（13毫米·高爆）"
   },
   "gun:MiG-19P": {
    "kind": "gun",
@@ -6820,7 +7254,416 @@
     0.0
    ],
    "status": "estimated",
-   "notes": "DCS gun:NR-30"
+   "notes": "DCS gun:NR-30",
+   "warhead_kind": "he",
+   "zh": "OFZT 30x155 HEI-T（MiG-19P）（30毫米·高爆）"
+  },
+  "S-8TsM 橙": {
+   "kind": "rocket",
+   "display": "S-8TsM 橙",
+   "short": "S-8TsM 橙",
+   "mass": 10.55,
+   "caliber": 0.08,
+   "cd": 0.0,
+   "area": 0.00502655,
+   "cx": [
+    1,
+    0.930921,
+    0.67,
+    0.332267,
+    2.08
+   ],
+   "status": "estimated",
+   "notes": "DCS ballistics_db",
+   "rocket_fuel_mass": 3.6,
+   "rocket_impulse": 180,
+   "rocket_work_time": 1.55,
+   "fuze_mode": "",
+   "category": "rocket",
+   "cx0": [
+    0.49,
+    0.49,
+    0.49,
+    0.49,
+    0.52,
+    0.85,
+    0.94,
+    0.89,
+    0.83,
+    0.765,
+    0.72,
+    0.685,
+    0.66,
+    0.63,
+    0.6,
+    0.58
+   ],
+   "ma": 0.131698,
+   "mw": 1.4351299,
+   "char_len": 1.388,
+   "inertia": 1.69375327,
+   "tube_s": 2.0,
+   "rail_open": false,
+   "zh": "S-8TsM 80毫米发烟弹（橙）",
+   "warhead_kind": "smoke",
+   "source": "dcs_warhead_fm",
+   "color": "橙"
+  },
+  "S-8TsM 蓝": {
+   "kind": "rocket",
+   "display": "S-8TsM 蓝",
+   "short": "S-8TsM 蓝",
+   "mass": 10.55,
+   "caliber": 0.08,
+   "cd": 0.0,
+   "area": 0.00502655,
+   "cx": [
+    1,
+    0.930921,
+    0.67,
+    0.332267,
+    2.08
+   ],
+   "status": "estimated",
+   "notes": "DCS ballistics_db",
+   "rocket_fuel_mass": 3.6,
+   "rocket_impulse": 180,
+   "rocket_work_time": 1.55,
+   "fuze_mode": "",
+   "category": "rocket",
+   "cx0": [
+    0.49,
+    0.49,
+    0.49,
+    0.49,
+    0.52,
+    0.85,
+    0.94,
+    0.89,
+    0.83,
+    0.765,
+    0.72,
+    0.685,
+    0.66,
+    0.63,
+    0.6,
+    0.58
+   ],
+   "ma": 0.131698,
+   "mw": 1.4351299,
+   "char_len": 1.388,
+   "inertia": 1.69375327,
+   "tube_s": 2.0,
+   "rail_open": false,
+   "zh": "S-8TsM 80毫米发烟弹（蓝）",
+   "warhead_kind": "smoke",
+   "source": "dcs_warhead_fm",
+   "color": "蓝"
+  },
+  "S-8TsM 红": {
+   "kind": "rocket",
+   "display": "S-8TsM 红",
+   "short": "S-8TsM 红",
+   "mass": 10.55,
+   "caliber": 0.08,
+   "cd": 0.0,
+   "area": 0.00502655,
+   "cx": [
+    1,
+    0.930921,
+    0.67,
+    0.332267,
+    2.08
+   ],
+   "status": "estimated",
+   "notes": "DCS ballistics_db",
+   "rocket_fuel_mass": 3.6,
+   "rocket_impulse": 180,
+   "rocket_work_time": 1.55,
+   "fuze_mode": "",
+   "category": "rocket",
+   "cx0": [
+    0.49,
+    0.49,
+    0.49,
+    0.49,
+    0.52,
+    0.85,
+    0.94,
+    0.89,
+    0.83,
+    0.765,
+    0.72,
+    0.685,
+    0.66,
+    0.63,
+    0.6,
+    0.58
+   ],
+   "ma": 0.131698,
+   "mw": 1.4351299,
+   "char_len": 1.388,
+   "inertia": 1.69375327,
+   "tube_s": 2.0,
+   "rail_open": false,
+   "zh": "S-8TsM 80毫米发烟弹（红）",
+   "warhead_kind": "smoke",
+   "source": "dcs_warhead_fm",
+   "color": "红"
+  },
+  "S-8TsM 绿": {
+   "kind": "rocket",
+   "display": "S-8TsM 绿",
+   "short": "S-8TsM 绿",
+   "mass": 10.55,
+   "caliber": 0.08,
+   "cd": 0.0,
+   "area": 0.00502655,
+   "cx": [
+    1,
+    0.930921,
+    0.67,
+    0.332267,
+    2.08
+   ],
+   "status": "estimated",
+   "notes": "DCS ballistics_db",
+   "rocket_fuel_mass": 3.6,
+   "rocket_impulse": 180,
+   "rocket_work_time": 1.55,
+   "fuze_mode": "",
+   "category": "rocket",
+   "cx0": [
+    0.49,
+    0.49,
+    0.49,
+    0.49,
+    0.52,
+    0.85,
+    0.94,
+    0.89,
+    0.83,
+    0.765,
+    0.72,
+    0.685,
+    0.66,
+    0.63,
+    0.6,
+    0.58
+   ],
+   "ma": 0.131698,
+   "mw": 1.4351299,
+   "char_len": 1.388,
+   "inertia": 1.69375327,
+   "tube_s": 2.0,
+   "rail_open": false,
+   "zh": "S-8TsM 80毫米发烟弹（绿）",
+   "warhead_kind": "smoke",
+   "source": "dcs_warhead_fm",
+   "color": "绿"
+  },
+  "S-8TsM 白": {
+   "kind": "rocket",
+   "display": "S-8TsM 白",
+   "short": "S-8TsM 白",
+   "mass": 10.55,
+   "caliber": 0.08,
+   "cd": 0.0,
+   "area": 0.00502655,
+   "cx": [
+    1,
+    0.930921,
+    0.67,
+    0.332267,
+    2.08
+   ],
+   "status": "estimated",
+   "notes": "DCS ballistics_db",
+   "rocket_fuel_mass": 3.6,
+   "rocket_impulse": 180,
+   "rocket_work_time": 1.55,
+   "fuze_mode": "",
+   "category": "rocket",
+   "cx0": [
+    0.49,
+    0.49,
+    0.49,
+    0.49,
+    0.52,
+    0.85,
+    0.94,
+    0.89,
+    0.83,
+    0.765,
+    0.72,
+    0.685,
+    0.66,
+    0.63,
+    0.6,
+    0.58
+   ],
+   "ma": 0.131698,
+   "mw": 1.4351299,
+   "char_len": 1.388,
+   "inertia": 1.69375327,
+   "tube_s": 2.0,
+   "rail_open": false,
+   "zh": "S-8TsM 80毫米发烟弹（白）",
+   "warhead_kind": "smoke",
+   "source": "dcs_warhead_fm",
+   "color": "白"
+  },
+  "S-8TsM 黄": {
+   "kind": "rocket",
+   "display": "S-8TsM 黄",
+   "short": "S-8TsM 黄",
+   "mass": 10.55,
+   "caliber": 0.08,
+   "cd": 0.0,
+   "area": 0.00502655,
+   "cx": [
+    1,
+    0.930921,
+    0.67,
+    0.332267,
+    2.08
+   ],
+   "status": "estimated",
+   "notes": "DCS ballistics_db",
+   "rocket_fuel_mass": 3.6,
+   "rocket_impulse": 180,
+   "rocket_work_time": 1.55,
+   "fuze_mode": "",
+   "category": "rocket",
+   "cx0": [
+    0.49,
+    0.49,
+    0.49,
+    0.49,
+    0.52,
+    0.85,
+    0.94,
+    0.89,
+    0.83,
+    0.765,
+    0.72,
+    0.685,
+    0.66,
+    0.63,
+    0.6,
+    0.58
+   ],
+   "ma": 0.131698,
+   "mw": 1.4351299,
+   "char_len": 1.388,
+   "inertia": 1.69375327,
+   "tube_s": 2.0,
+   "rail_open": false,
+   "zh": "S-8TsM 80毫米发烟弹（黄）",
+   "warhead_kind": "smoke",
+   "source": "dcs_warhead_fm",
+   "color": "黄"
+  },
+  "S-8TsM 紫": {
+   "kind": "rocket",
+   "display": "S-8TsM 紫",
+   "short": "S-8TsM 紫",
+   "mass": 10.55,
+   "caliber": 0.08,
+   "cd": 0.0,
+   "area": 0.00502655,
+   "cx": [
+    1,
+    0.930921,
+    0.67,
+    0.332267,
+    2.08
+   ],
+   "status": "estimated",
+   "notes": "DCS ballistics_db",
+   "rocket_fuel_mass": 3.6,
+   "rocket_impulse": 180,
+   "rocket_work_time": 1.55,
+   "fuze_mode": "",
+   "category": "rocket",
+   "cx0": [
+    0.49,
+    0.49,
+    0.49,
+    0.49,
+    0.52,
+    0.85,
+    0.94,
+    0.89,
+    0.83,
+    0.765,
+    0.72,
+    0.685,
+    0.66,
+    0.63,
+    0.6,
+    0.58
+   ],
+   "ma": 0.131698,
+   "mw": 1.4351299,
+   "char_len": 1.388,
+   "inertia": 1.69375327,
+   "tube_s": 2.0,
+   "rail_open": false,
+   "zh": "S-8TsM 80毫米发烟弹（紫）",
+   "warhead_kind": "smoke",
+   "source": "dcs_warhead_fm",
+   "color": "紫"
+  },
+  "S-8OFP2": {
+   "kind": "rocket",
+   "display": "S-8OFP2",
+   "short": "S-8OFP2",
+   "mass": 16.7,
+   "caliber": 0.08,
+   "cd": 0.0,
+   "area": 0.00502655,
+   "cx": [
+    1,
+    0.930921,
+    0.67,
+    0.332267,
+    2.08
+   ],
+   "status": "estimated",
+   "notes": "DCS ballistics_db",
+   "rocket_fuel_mass": 3.6,
+   "rocket_impulse": 235,
+   "rocket_work_time": 1.55,
+   "fuze_mode": "",
+   "category": "rocket",
+   "cx0": [
+    0.49,
+    0.49,
+    0.49,
+    0.49,
+    0.52,
+    0.85,
+    0.94,
+    0.89,
+    0.83,
+    0.765,
+    0.72,
+    0.685,
+    0.66,
+    0.63,
+    0.6,
+    0.58
+   ],
+   "ma": 0.131698,
+   "mw": 1.4351299,
+   "char_len": 1.428,
+   "inertia": 2.8378644,
+   "tube_s": 2.0,
+   "rail_open": false,
+   "zh": "S-8OFP2 80毫米破片火箭弹（MPP）",
+   "warhead_kind": "frag",
+   "source": "dcs_warhead_fm"
   }
  }
 }
