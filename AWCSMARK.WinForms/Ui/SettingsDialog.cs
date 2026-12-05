@@ -36,6 +36,7 @@ public sealed class SettingsDialog : Form
     private TextBox _bullsEyeLong;
     private TextBox _bullsEyeLat;
     private ThemeButton _bullsEyePick;
+    private ThemeButton _bullsEyeFill;
     private TargetPicker _bullsEyePicker;
     private readonly Func<AircraftState> _stateProvider;
     private ComboBox _unitCombo;
@@ -262,39 +263,60 @@ public sealed class SettingsDialog : Form
     // 基本标签页：代号、靶眼坐标、单位、残留时间、消息保留窗口
     // =========================================================================
 
-    /// <summary>靶眼取点：第一次进入取点态，第二次取样并回填 X/Z。</summary>
-    private void PickBullseye()
+    /// <summary>懒创建靶眼取点器（取点/填入共用）。</summary>
+    private TargetPicker EnsureBullseyePicker()
     {
-        if (_bullsEyePicker == null)
+        if (_bullsEyePicker != null) return _bullsEyePicker;
+        if (_stateProvider == null) return null;
+
+        _bullsEyePicker = new TargetPicker(() =>
         {
-            if (_stateProvider == null)
-            {
-                _bullsEyePick.Text = "没有数据源（需要先打开投弹页）";
-                return;
-            }
-            _bullsEyePicker = new TargetPicker(() =>
-            {
-                AircraftState s = _stateProvider();
-                if (s == null) return (false, 0.0, 0.0, 0.0, "没有飞机状态：先打开「投弹」页");
-                if (s.AgeSeconds > 1.0) return (false, 0.0, 0.0, 0.0, "DCS 数据过期（暂停时请先恢复）");
-                if (!s.CamPos.HasValue) return (false, 0.0, 0.0, 0.0, "没有相机位置");
-                double alt = s.CamTerrain ?? s.Ground ?? 0.0;
-                return (true, s.CamPos.Value.X, s.CamPos.Value.Z, alt, "");
-            });
-            _bullsEyePicker.Picked += (x, z, alt) =>
-            {
-                _bullsEyeLong.Text = FormatNumber(x);
-                _bullsEyeLat.Text = FormatNumber(z);
-                _bullsEyePick.Text = "已取靶眼：点「确定」保存";
-            };
-            _bullsEyePicker.Failed += reason =>
-            {
-                _bullsEyePick.Text = string.IsNullOrEmpty(reason) ? "取点失败" : reason;
-            };
+            AircraftState s = _stateProvider();
+            if (s == null) return (false, 0.0, 0.0, 0.0, "没有飞机状态：先打开「投弹」页");
+            if (s.AgeSeconds > 1.0) return (false, 0.0, 0.0, 0.0, "DCS 数据过期（暂停时请先恢复）");
+            if (!s.CamPos.HasValue) return (false, 0.0, 0.0, 0.0, "没有相机位置");
+            double alt = s.CamTerrain ?? s.Ground ?? 0.0;
+            return (true, s.CamPos.Value.X, s.CamPos.Value.Z, alt, "");
+        });
+        _bullsEyePicker.Picked += (x, z, alt) =>
+        {
+            _bullsEyeLong.Text = FormatNumber(x);
+            _bullsEyeLat.Text = FormatNumber(z);
+            _bullsEyePick.Text = "地图取点";
+            _bullsEyeFill.Text = "已填入";
+        };
+        _bullsEyePicker.Failed += reason =>
+        {
+            _bullsEyePick.Text = "地图取点";
+            _bullsEyeFill.Text = string.IsNullOrEmpty(reason) ? "取点失败" : reason;
+        };
+        return _bullsEyePicker;
+    }
+
+    /// <summary>「地图取点」：进/出取点态（DCS 窗口中心显示准心）。</summary>
+    private void ToggleBullseyePick()
+    {
+        TargetPicker picker = EnsureBullseyePicker();
+        if (picker == null)
+        {
+            _bullsEyeFill.Text = "无数据源";
+            return;
         }
 
-        _bullsEyePicker.Toggle();
-        if (_bullsEyePicker.Active) _bullsEyePick.Text = "点第二次取样";
+        picker.Toggle();
+        _bullsEyePick.Text = picker.Active ? "取消取点" : "地图取点";
+    }
+
+    /// <summary>「填入」：直接把当前相机位置写进 X / Z。</summary>
+    private void FillBullseyeFromCamera()
+    {
+        TargetPicker picker = EnsureBullseyePicker();
+        if (picker == null)
+        {
+            _bullsEyeFill.Text = "无数据源";
+            return;
+        }
+        picker.SampleNow();
     }
 
     protected override void Dispose(bool disposing)
@@ -309,7 +331,7 @@ public sealed class SettingsDialog : Form
 
     private Panel BuildBasicPage()
     {
-        TableLayoutPanel page = NewPage(S(66), S(96), S(86));
+        TableLayoutPanel page = NewPage(S(66), S(126), S(86));
 
         _callSignEdit = Theme.MakeTextBox();
         _callSignEdit.PlaceholderText = "例如: Springfield1";
@@ -320,14 +342,31 @@ public sealed class SettingsDialog : Form
         _bullsEyeLong.PlaceholderText = "X / 经度";
         _bullsEyeLat = Theme.MakeTextBox();
         _bullsEyeLat.PlaceholderText = "Z / 纬度";
-        _bullsEyePick = Theme.MakeButton("从 F10 地图取靶眼（点两次）", S(220));
-        _bullsEyePick.Click += (_, _) => PickBullseye();
+
+        // 第三行：两个按钮 —— 「地图取点」进/出取点态，「填入」立即取样最近一帧相机位置
+        var pickRow = new FlowLayoutPanel
+        {
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = false,
+            BackColor = Theme.DialogBackground,
+            Margin = new Padding(0),
+            Padding = new Padding(0),
+        };
+        _bullsEyePick = Theme.MakeButton("地图取点", S(110));
+        _bullsEyePick.Margin = new Padding(0, 0, S(8), 0);
+        _bullsEyePick.Click += (_, _) => ToggleBullseyePick();
         _toolTip.SetToolTip(_bullsEyePick,
-            "第一次点进入取点态：DCS 窗口中心出现准心；\n在 F10 里把靶眼拖到准心下，再点一次取样。");
+            "进入取点态：DCS 窗口中心出现准心；\n在 F10 里把靶眼拖到准心下，再点「填入」。");
+        _bullsEyeFill = Theme.MakeButton("填入", S(80));
+        _bullsEyeFill.Click += (_, _) => FillBullseyeFromCamera();
+        _toolTip.SetToolTip(_bullsEyeFill, "把当前相机位置（F10 地图焦点）填进 X / Z");
+        pickRow.Controls.Add(_bullsEyePick);
+        pickRow.Controls.Add(_bullsEyeFill);
+
         AddRow(page, MakeFormGroup("靶眼坐标 (Bullseye)", S(118),
                                    ("X (经度):", _bullsEyeLong),
                                    ("Z (纬度):", _bullsEyeLat),
-                                   ("", _bullsEyePick)), 1);
+                                   ("", pickRow)), 1);
 
         // 四个小分组并排：单位 / 敌机残留时间 / 消息保留窗口 / 雷达字号
         var row = new TableLayoutPanel

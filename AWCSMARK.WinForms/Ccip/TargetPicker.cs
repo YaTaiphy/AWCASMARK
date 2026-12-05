@@ -40,6 +40,9 @@ public sealed class TargetPicker : IDisposable
         else Start();
     }
 
+    /// <summary>直接取样（不要求先进取点态）；会顺便收掉准心。</summary>
+    public void SampleNow() => Sample();
+
     public void Start()
     {
         if (_disposed) return;
