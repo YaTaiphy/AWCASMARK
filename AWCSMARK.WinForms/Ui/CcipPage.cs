@@ -89,11 +89,16 @@ public sealed class CcipPage : Control
         // 地图取点：取样来自运行时的相机位置（F10 里是地图焦点）
         _targetPicker = new TargetPicker(() =>
         {
-            if (_runtime.TryPickTarget(out double px, out double pz, out double palt))
+            if (_runtime.TryPickTarget(out double px, out double pz, out double palt, out string why))
                 return (true, px, pz, palt, "");
-            return (false, 0.0, 0.0, 0.0, "没取到：DCS 数据过期或不在任务里（暂停时请先恢复）");
+            return (false, 0.0, 0.0, 0.0, string.IsNullOrEmpty(why) ? "没取到" : why);
         });
         _targetPicker.Picked += (px, pz, palt) => ApplyPickedTarget(px, pz, palt);
+        _targetPicker.Failed += reason =>
+        {
+            if (_pickLabel != null) _pickLabel.Text = string.IsNullOrEmpty(reason) ? "取点失败" : reason;
+            Log.Warn("地图取点失败：" + reason);
+        };
 
         BackColor = Theme.WindowBackground;
         Dock = DockStyle.Fill;

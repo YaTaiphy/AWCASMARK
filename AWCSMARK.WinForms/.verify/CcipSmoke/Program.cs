@@ -78,6 +78,10 @@ internal static class Program
             {
                 RunFovCheck();
             }
+            else if (mode == "pickstop")
+            {
+                RunPickAfterStopCheck();
+            }
             else
             {
                 RunRuntimeCheck();
@@ -92,6 +96,53 @@ internal static class Program
             File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "ccip_diag.txt"),
                 Diag.ToString(), Encoding.UTF8);
         }
+    }
+
+    // =========================================================================
+    // 1b) 停止之后仍要能「地图取点」（回归：Stop 曾经不停预览监听，_state 冻结）
+    // =========================================================================
+    private static void RunPickAfterStopCheck()
+    {
+        _fake = new FakeDcsForm { Text = "Digital Combat Simulator" };
+        _fake.Show();
+        _fake.Bounds = new Rectangle(80, 80, 1280, 720);
+
+        var weapons = WeaponDb.Load();
+        Weapon w = weapons.First(x => x.Key == "MK-82");
+
+        _runtime = new CcipRuntime(AppConfig.Instance);
+        _runtime.Start(w, 60.0);
+
+        var sender = new System.Windows.Forms.Timer { Interval = 33 };
+        sender.Tick += (_, _) => SendFrame(BuildFrame());
+        sender.Start();
+
+        var stopAt = new System.Windows.Forms.Timer { Interval = 500 };
+        stopAt.Tick += (_, _) =>
+        {
+            stopAt.Stop();
+            _runtime.Stop();     // ⇒ 必须自动恢复预览监听
+            Diag.AppendLine("running_after_stop=" + _runtime.Running);
+        };
+        stopAt.Start();
+
+        var check = new System.Windows.Forms.Timer { Interval = 1200 };
+        check.Tick += (_, _) =>
+        {
+            check.Stop();
+            sender.Stop();
+            Diag.AppendLine("state_after_stop=" + (_runtime.LastState == null ? "null" : "ok"));
+            bool picked = _runtime.TryPickTarget(out double px, out double pz, out double palt, out string why);
+            Diag.AppendLine("pick_after_stop=" + (picked
+                ? FormattableString.Invariant($"{px:F0},{pz:F0},{palt:F0}")
+                : "fail:" + why));
+            Check("停止后仍能地图取点", picked);
+            _runtime.Stop();
+            _fake.Close();
+        };
+        check.Start();
+
+        Application.Run(_fake);
     }
 
     // =========================================================================

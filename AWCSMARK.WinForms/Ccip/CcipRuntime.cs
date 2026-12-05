@@ -115,12 +115,23 @@ public sealed class CcipRuntime : IDisposable
     /// </summary>
     public bool TryPickTarget(out double x, out double z, out double alt)
     {
+        return TryPickTarget(out x, out z, out alt, out _);
+    }
+
+    /// <summary>同上，附带失败原因（给取点按钮显示）。</summary>
+    public bool TryPickTarget(out double x, out double z, out double alt, out string reason)
+    {
         x = z = alt = 0.0;
+        reason = "";
         AircraftState state;
         lock (_sync) { state = _state; }
-        if (state == null) return false;
-        if (state.AgeSeconds > 1.0) return false;
-        if (!state.CamPos.HasValue) return false;
+        if (state == null) { reason = "没有帧数据：DCS 未在推流（开了任务吗？）"; return false; }
+        if (state.AgeSeconds > 1.0)
+        {
+            reason = string.Format(CultureInfo.InvariantCulture, "数据过期 {0:F1} s（暂停/未进任务？）", state.AgeSeconds);
+            return false;
+        }
+        if (!state.CamPos.HasValue) { reason = "这一帧没有相机位置（F10 地图？）"; return false; }
         x = state.CamPos.Value.X;
         z = state.CamPos.Value.Z;
         alt = state.CamTerrain ?? state.Ground ?? 0.0;
@@ -192,7 +203,7 @@ public sealed class CcipRuntime : IDisposable
                 _listener = null;
                 return;
             }
-        }
+            Log.Info("预览监听已启动（取点/挂载预览靠它收帧）");        }
         if (_previewTimer == null)
         {
             _previewTimer = new System.Windows.Forms.Timer { Interval = 1000 };
@@ -357,6 +368,11 @@ public sealed class CcipRuntime : IDisposable
         }
         Log.Info("CCIP 停止");
         Publish();
+
+        // 停止后恢复「预览监听」：地图取点、挂载预览、实时 FOV 都靠它继续收帧。
+        // 不恢复的话 _state 会被清空并保持为 null，取点永远报“没取到：DCS 数据过期”。
+        try { StartPreview(); }
+        catch (Exception ex) { Log.Warn("停止后恢复预览监听失败: " + ex.Message); }
     }
 
     public void SetWeapon(Weapon weapon)
