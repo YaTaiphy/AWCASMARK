@@ -224,42 +224,24 @@ public static class CcrpSolver
             solution.EnvHiM = input.Table.EnvHiM;
         }
 
-        // 种子：上一解 → 表里最接近目标的俯仰 → 当前俯仰 → 视线俯仰；逐个尝试
-        double tableSeed = input.Table != null && input.Table.IsValid ? input.Table.SeedFor(range) : double.NaN;
-        double losPitch = Math.Atan2(input.TargetAlt - state.Pos.Y, Math.Max(range, 1.0)) / DegToRad;
-        double[] seeds =
-        {
-            double.IsFinite(input.SeedPitchDeg) ? input.SeedPitchDeg : tableSeed,
-            tableSeed,
-            solution.CurrentPitchDeg,
-            losPitch,
-            tableSeed - 15.0,
-            tableSeed + 15.0,
-        };
+        // 逆解：1D 括区（沿航向距离 vs 俯仰）——天然单调、不会跳到高支解。
+        // 俯仰-射程曲线在约 37° 有极大值，同一距离有两个解；这里只取**第一个**穿零点，
+        // 也就是浅俯仰那一支（符合抛投语义），不再用 2D 牛顿。
+        double heading = aimHeading;
+        bool ok = SolvePitchLowBranch(input, heading, range, out double pitchDeg, out double along, out double cross, out double tof);
 
-        bool ok = false;
-        double pitchDeg = 0.0, missX = 0.0, missZ = 0.0, tof = 0.0;
-        var tried = new HashSet<long>();
-        foreach (double rawSeed in seeds)
+        // 横向（侧风/偏流）修正：按横向误差微调航向，再解一次俯仰，最多 2 次
+        for (int k = 0; ok && k < 2 && Math.Abs(cross) > 2.0; k++)
         {
-            if (!double.IsFinite(rawSeed)) continue;
-            double seed = Math.Clamp(rawSeed, PitchLo, PitchHi);
-            long key = (long)Math.Round(seed * 4.0);   // 0.25° 去重
-            if (!tried.Add(key)) continue;
-            if (TryInverse(input, seed, aimHeading, out pitchDeg, out missX, out missZ, out tof))
-            {
-                ok = true;
-                break;
-            }
+            heading += Math.Atan2(cross, Math.Max(range, 1.0));
+            ok = SolvePitchLowBranch(input, heading, range, out pitchDeg, out along, out cross, out tof);
         }
 
         if (ok)
         {
-            double along = missX * Math.Cos(aimHeading) + missZ * Math.Sin(aimHeading);
-            double cross = -missX * Math.Sin(aimHeading) + missZ * Math.Cos(aimHeading);
             solution.Valid = true;
             solution.PitchDeg = pitchDeg;
-            solution.AimHeadingDeg = aimHeading / DegToRad;
+            solution.AimHeadingDeg = heading / DegToRad;
             solution.MissAlongM = along;
             solution.MissCrossM = cross;
             solution.Tof = tof;
@@ -284,9 +266,9 @@ public static class CcrpSolver
         }
         else
         {
-            // 无解时把“视线角”当作引导角：虚线菱形指向目标，而不是指向水平线
-            // （之前 PitchDeg 保持 0，看起来像菱形先卡在地平线上、有解后突然跳上去）。
-            solution.PitchDeg = losPitch;
+            // 无解：不给任何“兜底角度”（以前用视线角，看起来就是菱形突然跳下来/跳上去）。
+            // PitchDeg 置 NaN，由运行层决定“保持上一份有效解”还是“隐藏菱形”。
+            solution.PitchDeg = double.NaN;
             solution.AimHeadingDeg = aimHeading / DegToRad;
 
             double envHi = solution.EnvHiM;
@@ -335,6 +317,84 @@ public static class CcrpSolver
             solution.OptimalPitchDeg = bestPitch;
             solution.OptimalRangeM = bestRange;
         }
+    }
+
+    /// <summary>
+    /// 沿给定航向、在「浅俯仰支」上解俯仰：表括区 → 二分。
+    /// 俯仰-射程在约 37° 有极大值、同一距离双解；这里取**第一个**穿零点（浅支），
+    /// 因此不会像 2D 牛顿那样跳到高支解（菱形瞬移的主因）。
+    /// 返回 false = 该航向/高度/速度下够不着目标。
+    /// </summary>
+    private static bool SolvePitchLowBranch(CcrpInput input, double headingRad, double targetRange,
+                                            out double pitchDeg, out double along, out double cross, out double tof)
+    {
+        pitchDeg = 0.0; along = 0.0; cross = 0.0; tof = 0.0;
+
+        double lo = double.NaN, hi = double.NaN;
+        CcrpTable table = input.Table;
+        if (table != null && table.IsValid)
+        {
+            for (int i = 0; i + 1 < table.PitchDeg.Length; i++)
+            {
+                if (table.RangeM[i] <= targetRange && table.RangeM[i + 1] >= targetRange)
+                {
+                    lo = table.PitchDeg[i];
+                    hi = table.PitchDeg[i + 1];
+                    break;
+                }
+            }
+        }
+        if (double.IsNaN(lo))
+        {
+            double prevP = PitchLo;
+            double prevR = RangeAtPitch(input, headingRad, prevP, out _);
+            for (double p = PitchLo + 5.0; p <= PitchHi + 1e-9; p += 5.0)
+            {
+                double r = RangeAtPitch(input, headingRad, p, out _);
+                if (prevR <= targetRange && r >= targetRange) { lo = prevP; hi = p; break; }
+                prevP = p;
+                prevR = r;
+            }
+        }
+        if (double.IsNaN(lo) || double.IsNaN(hi)) return false;
+
+        double fLo = RangeAtPitch(input, headingRad, lo, out _) - targetRange;
+        if (fLo > 0.0)
+        {
+            // 表首点就已经越过目标：把下界推到最小俯仰
+            lo = PitchLo;
+            fLo = RangeAtPitch(input, headingRad, lo, out _) - targetRange;
+            if (fLo > 0.0) return false;
+        }
+
+        pitchDeg = 0.5 * (lo + hi);
+        for (int i = 0; i < 36; i++)
+        {
+            double mid = 0.5 * (lo + hi);
+            pitchDeg = mid;
+            double f = RangeAtPitch(input, headingRad, mid, out _) - targetRange;
+            if (!double.IsFinite(f)) return false;
+            if (Math.Abs(f) < 0.5) break;
+            if ((f < 0.0) == (fLo < 0.0)) { lo = mid; fLo = f; } else { hi = mid; }
+            if (hi - lo < 0.02) break;
+        }
+
+        if (!Evaluate(input, pitchDeg, headingRad, out Vec3 hit, out tof)) return false;
+        double dx = hit.X - input.TargetX;
+        double dz = hit.Z - input.TargetZ;
+        along = dx * Math.Cos(headingRad) + dz * Math.Sin(headingRad);
+        cross = -dx * Math.Sin(headingRad) + dz * Math.Cos(headingRad);
+        return true;
+    }
+
+    /// <summary>给定俯仰/航向的“沿航向落点距离”（投放点 → 命中点）。</summary>
+    private static double RangeAtPitch(CcrpInput input, double headingRad, double pitchDeg, out double tof)
+    {
+        tof = 0.0;
+        if (!Evaluate(input, pitchDeg, headingRad, out Vec3 hit, out tof)) return double.NaN;
+        double dx = hit.X - input.State.Pos.X;
+        double dz = hit.Z - input.State.Pos.Z;
+        return dx * Math.Cos(headingRad) + dz * Math.Sin(headingRad);
     }
 
     private static bool TryPreview(CcrpInput input, double lead, double aimHeading, out CcrpSolution preview)

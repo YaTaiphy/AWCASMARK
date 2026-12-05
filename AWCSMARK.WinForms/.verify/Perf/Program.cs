@@ -74,7 +74,7 @@ internal static class Program
     {
         Weapon w = WeaponDb.Find("MK-82");
 
-        foreach (double rangeKm in new[] { 2.0, 3.0, 4.0, 5.0, 6.0 })
+        foreach (double rangeKm in new[] { 2.0, 3.0, 4.0, 5.0, 6.0, 6.5, 7.0, 7.1 })
         {
             var state = new AircraftState
             {

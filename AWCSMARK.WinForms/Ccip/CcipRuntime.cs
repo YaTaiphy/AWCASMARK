@@ -839,15 +839,15 @@ public sealed class CcipRuntime : IDisposable
         }
         if (sol.Valid) _lastSolPitch = sol.PitchDeg;
 
-        // 短暂无解（爬升/机动导致某次解算没收敛）沿用上一份有效解 0.5 s，
-        // 避免菱形在“有效解 ↔ 视线角”之间来回瞬移。
+        // 短暂无解（爬升/机动导致某次解算没收敛）沿用上一份有效解，
+        // 避免菱形在“有效解 ↔ 视线角”之间来回瞬移；超时则隐藏菱形。
         if (sol.Valid)
         {
             _lastValidSolution = sol;
             _lastValidAt = Environment.TickCount64;
         }
         else if (!sol.Preview && _lastValidSolution != null &&
-                 Environment.TickCount64 - _lastValidAt <= 500)
+                 Environment.TickCount64 - _lastValidAt <= 2000)
         {
             sol = _lastValidSolution;
         }
@@ -924,7 +924,13 @@ public sealed class CcipRuntime : IDisposable
 
         if (camera != null && camera.Usable)
         {
-            double aimHdg = Math.Atan2(_toss.TargetZ - state.Pos.Z, _toss.TargetX - state.Pos.X);
+            // 无解时不给引导角（避免菱形跳到视线角），但 FPV/机头符号照常显示
+            if (double.IsFinite(desiredPitch))
+            {
+                // 引导角可能因侧风修正而偏离真实目标方位，用解算给出的航向
+                double aimHdg = sol.Valid && double.IsFinite(sol.AimHeadingDeg)
+                    ? sol.AimHeadingDeg * CcrpDegToRad
+                    : Math.Atan2(_toss.TargetZ - state.Pos.Z, _toss.TargetX - state.Pos.X);
             double p = desiredPitch * CcrpDegToRad;
             Vec3 cueDir = new Vec3(Math.Cos(p) * Math.Cos(aimHdg), Math.Sin(p), Math.Cos(p) * Math.Sin(aimHdg));
             var cue = camera.Project(camera.Pos + cueDir * 10000.0, w, h);
@@ -945,6 +951,7 @@ public sealed class CcipRuntime : IDisposable
                 hud.AzimuthGapY = cy;
                 hud.AzimuthTop = hud.BoxTop;
                 hud.AzimuthBottom = hud.BoxBottom;
+            }
             }
 
             Vec3 velDir = state.Vel.Length > 1.0 ? state.Vel.Normalized() : (state.Fwd ?? Vec3.UpAxis);
