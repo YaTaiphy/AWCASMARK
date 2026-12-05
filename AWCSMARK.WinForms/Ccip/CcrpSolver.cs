@@ -108,6 +108,12 @@ public sealed class CcrpSolution
     /// <summary>还能保持“可释放”的大致秒数（越接近窗口边缘越小）。</summary>
     public double WindowS;
 
+    /// <summary>
+    /// 投放倒数：保持当前速度与姿态不动，还有多少秒按下释放会命中（NaN = 算不出）。
+    /// 0 = 就是现在。
+    /// </summary>
+    public double CountdownS = double.NaN;
+
     /// <summary>当前俯仰（按 reference 取机头或速度矢量），度。</summary>
     public double CurrentPitchDeg;
     /// <summary>0.1° 级对准（俯仰 + 朝向）。</summary>
@@ -258,6 +264,12 @@ public static class CcrpSolver
                 ? Math.Max(0.0, (FireAlongM - Math.Abs(along)) / Math.Max(5.0, Math.Abs(closure)))
                 : 0.0;
 
+            // 投放倒数：保持当前速度与姿态（nose/vel）不动，多久之后按键会命中
+            Vec3 holdDir = string.Equals(input.Reference, "vel", StringComparison.OrdinalIgnoreCase)
+                ? (state.Vel.Length > 1.0 ? state.Vel.Normalized() : (state.Fwd ?? Vec3.UpAxis))
+                : (state.Fwd ?? Vec3.UpAxis);
+            solution.CountdownS = ReleaseCountdown(input, heading, holdDir);
+
             // LOCK：俯仰与朝向都进 0.1°（这是“完美对准”，不是投放条件）
             double headingErr = WrapRad(baseHeading - aimHeading) / DegToRad;
             solution.HeadingErrorDeg = headingErr;
@@ -317,6 +329,65 @@ public static class CcrpSolver
             solution.OptimalPitchDeg = bestPitch;
             solution.OptimalRangeM = bestRange;
         }
+    }
+
+    /// <summary>
+    /// 投放倒数：保持当前速度与姿态（<paramref name="holdDir"/>）不动，
+    /// 求「从现在起 t 秒后投放，沿航向落点误差过零」的 t。
+    /// 用割线法，约 6 次弹道；e(0) 已经≈0 时返回 0。
+    /// </summary>
+    private static double ReleaseCountdown(CcrpInput input, double aimHeading, Vec3 holdDir)
+    {
+        double e0 = AlongErrorIfReleased(input, holdDir, 0.0, aimHeading);
+        if (!double.IsFinite(e0)) return double.NaN;
+        if (Math.Abs(e0) <= 1.0) return 0.0;
+
+        double t0 = 0.0, ePrev = e0;
+        double t1 = 1.0;
+        double e1 = AlongErrorIfReleased(input, holdDir, t1, aimHeading);
+        if (!double.IsFinite(e1)) return double.NaN;
+
+        for (int i = 0; i < 8; i++)
+        {
+            if (Math.Abs(e1) <= 1.0) return Math.Max(0.0, t1);
+            double denom = e1 - ePrev;
+            if (Math.Abs(denom) < 1e-6) return double.NaN;
+            double t2 = t1 - e1 * (t1 - t0) / denom;
+            if (!double.IsFinite(t2) || t2 < 0.0 || t2 > 120.0) return double.NaN;
+            t0 = t1;
+            ePrev = e1;
+            t1 = t2;
+            e1 = AlongErrorIfReleased(input, holdDir, t1, aimHeading);
+            if (!double.IsFinite(e1)) return double.NaN;
+            if (Math.Abs(t1 - t0) < 0.05) return Math.Max(0.0, t1);
+        }
+        return Math.Max(0.0, Math.Min(t1, 120.0));
+    }
+
+    /// <summary>假设 t 秒后投放（保持当前姿态/速度），沿航向的落点误差（米）。</summary>
+    private static double AlongErrorIfReleased(CcrpInput input, Vec3 holdDir, double t, double aimHeading)
+    {
+        AircraftState s = input.State;
+        Vec3 pos = s.Pos + s.Vel * t;
+        double speed = s.Speed;
+        if (!(speed > 20.0)) return double.NaN;
+
+        Impact hit = CcipBallistics.Simulate(
+            pos, holdDir * speed, input.Weapon,
+            ground: null,
+            flatGround: input.TargetAlt,
+            thrustDir: holdDir,
+            dt: 0.01,
+            maxTime: input.Weapon.Cluster != null ? 300.0 : 120.0,
+            wind: null,
+            atmosphere: input.Atmosphere,
+            fuze: input.Weapon.Cluster != null ? new FuzeSettings() : null,
+            windAt: input.Wind != null && !input.Wind.IsZero ? input.Wind.At : null);
+
+        if (!hit.Hit) return double.NaN;
+        double dx = hit.Pos.X - input.TargetX;
+        double dz = hit.Pos.Z - input.TargetZ;
+        return dx * Math.Cos(aimHeading) + dz * Math.Sin(aimHeading);
     }
 
     /// <summary>

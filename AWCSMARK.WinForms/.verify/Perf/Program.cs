@@ -113,7 +113,7 @@ internal static class Program
             }
 
             Console.WriteLine(FormattableString.Invariant(
-                $"  {rangeKm,4:F1} km  pitch={sol.PitchDeg,7:F2}  valid={sol.Valid}  residual={residual,6:F1} m  env={sol.EnvLoM:F0}-{sol.EnvHiM:F0}  slope={sol.SlopeMPerDeg,7:F1}  opt={sol.OptimalPitchDeg,5:F1}°/{sol.OptimalRangeM / 1000.0,5:F2}km  {ms}ms"));
+                $"  {rangeKm,4:F1} km  pitch={sol.PitchDeg,7:F2}  valid={sol.Valid}  residual={residual,6:F1} m  env={sol.EnvLoM:F0}-{sol.EnvHiM:F0}  slope={sol.SlopeMPerDeg,7:F1}  opt={sol.OptimalPitchDeg,5:F1}°/{sol.OptimalRangeM / 1000.0,5:F2}km  cd={sol.CountdownS,6:F1}s  {ms}ms"));
         }
     }
 

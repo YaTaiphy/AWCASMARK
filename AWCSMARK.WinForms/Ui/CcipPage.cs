@@ -859,9 +859,13 @@ public sealed class CcipPage : Control
             string tag = c.CanRelease
                 ? string.Format(CultureInfo.InvariantCulture, "投放！ 窗口≈{0:F1}s", c.WindowS)
                 : (c.Aligned ? "LOCK" : "");
+            string countdown = double.IsFinite(c.CountdownS)
+                ? string.Format(CultureInfo.InvariantCulture, "投放倒数 {0:F1}s", c.CountdownS)
+                : "投放倒数 —";
             _tossLine2.Text = string.Format(CultureInfo.InvariantCulture,
-                "当前 {0:+0.0;-0.0;0.0}°   质量 {1:F0}%   包线 {2:F0}–{3:F0} m   {4}",
-                c.CurrentPitchDeg, c.QualityPct, c.EnvLoM, c.EnvHiM, tag);
+                "{0}   {1}   质量 {2:F0}%   包线 {3:F0}–{4:F0} m   {5}",
+                countdown, string.Format(CultureInfo.InvariantCulture, "当前 {0:+0.0;-0.0;0.0}°", c.CurrentPitchDeg),
+                c.QualityPct, c.EnvLoM, c.EnvHiM, tag);
             _tossLine2.ForeColor = c.CanRelease ? Theme.AccentGreen : Theme.TextColor;
         }
         else

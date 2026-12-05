@@ -144,6 +144,7 @@ public sealed class CcipRuntime : IDisposable
     private CcrpSolution _lastValidSolution;
     private long _lastValidAt;
     private double? _lastSolPitch;
+    private double _countdownSmooth = double.NaN;
     private TossWindow _tossWindow;
     private string _tossWindowKey = "";
     private DateTime _tossWindowAt = DateTime.MinValue;
@@ -885,6 +886,7 @@ public sealed class CcipRuntime : IDisposable
             HeadingErrorDeg = sol.HeadingErrorDeg,
             QualityPct = sol.QualityPct,
             WindowS = sol.WindowS,
+            CountdownS = double.IsFinite(sol.CountdownS) ? SmoothCountdown(sol.CountdownS) : double.NaN,
             CrossTrackM = sol.CrossTrackM,
             RangeM = double.IsFinite(currentRange) ? currentRange : sol.RangeM,
             EnvLoM = sol.EnvLoM,
@@ -977,6 +979,14 @@ public sealed class CcipRuntime : IDisposable
         }
 
         _ccrpOverlay.Update(hud);
+    }
+
+    /// <summary>投放倒数做一点平滑（τ≈0.2 s），避免改姿态时数字乱跳；末端仍跟得上。</summary>
+    private double SmoothCountdown(double raw)
+    {
+        if (!double.IsFinite(_countdownSmooth)) _countdownSmooth = raw;
+        else _countdownSmooth += (raw - _countdownSmooth) * 0.25;
+        return Math.Max(0.0, _countdownSmooth);
     }
 
     private double CurrentReferencePitch(AircraftState state)
