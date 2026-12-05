@@ -143,7 +143,7 @@
 
 <h1>AWCSMARK v4.10 操作说明</h1>
 
-<p><strong>适用版本：</strong>AWCSMARK_Setup_v4.10.1.exe 及同期源码<br>
+<p><strong>适用版本：</strong>AWCSMARK_Setup_v4.10.2.exe 及同期源码<br>
 <strong>适用游戏：</strong>DCS World 2.9.x（单人 / 多人均可）<br>
 <strong>运行环境：</strong>Windows 10/11 x64 + .NET 9 Desktop Runtime（安装程序会提示）</p>
 
@@ -176,7 +176,8 @@
 <table>
   <tr><th>版本</th><th>内容</th></tr>
   <tr>
-    <td><strong>4.10.1</strong></td>
+    <tr><td><strong>4.10.2</strong></td><td>风剖面改为<b>每层独立风向</b>（地表/500/2000/8000 m），层间按风矢量插值；修复跨 0° 绕圈问题</td></tr>
+  <tr><td><strong>4.10.1</strong></td>
     <td>武器下拉框输入不再被覆盖（之前每输入一个字符就被清空）；搜索改为<strong>任意位置子串匹配</strong>；挂载弹种自动排到最前并标 ★</td>
   </tr>
   <tr>
@@ -394,6 +395,24 @@ CCRP 解算失败时会显示「无解」并给出原因（超出包线 / 角度
 保持平飞、对准方位、按倒计时拉起到最优角即可。
 </div>
 
+<h3>8.4 风（4 层，每层独立风向）</h3>
+<p>DCS 天气面板的风是按高度分层设置的（<b>地表 / 500 / 2000 / 8000 m</b>），
+每一层的<b>风向和风速都可以不同</b>。程序按同样的结构录入：</p>
+<table>
+  <tr><th>层</th><th>界面</th><th>说明</th></tr>
+  <tr><td>地表</td><td>风向 ° + 风速 m/s</td><td rowspan="4">每层各填一个「来向」和一个风速；层间按<b>风的矢量 (u,v)</b> 线性插值，<br>不是按角度插值（否则 350°→10° 会绕 180° 出错）</td></tr>
+  <tr><td>500 m</td><td>风向 ° + 风速 m/s</td></tr>
+  <tr><td>2000 m</td><td>风向 ° + 风速 m/s</td></tr>
+  <tr><td>8000 m</td><td>风向 ° + 风速 m/s</td></tr>
+</table>
+<p>这些值会随设置一起保存（<code>wind_from</code> / <code>wind_from_500</code> /
+<code>wind_from_2000</code> / <code>wind_from_8000</code> 与对应的 <code>wind_*</code> 风速），
+下次打开自动填回。风向按 DCS 习惯填「来向」（风从哪个方向吹来）。</p>
+<div class="note">
+如果某一层不填（或填 0 m/s），该层就是静风；上层风大于下层时，弹道会被"推"得更远，
+CCRP 的最优角与倒计时都会随之变化。
+</div>
+
 <h2 id="weapons">九、武器库与选弹</h2>
 
 <h3>9.1 武器库概况</h3>
@@ -511,7 +530,7 @@ python .verify\dcs_dump\parse_weapdump.py   # 解析游戏 dump（predefined_fm/
 </div>
 
 <p style="margin-top:40px; color:var(--text-dim); font-size:0.85em;">
-AWCSMARK v4.10.1 · 文档更新 2026-12-05 · 内部项目，仅供 DCS World 模拟飞行使用
+AWCSMARK v4.10.2 · 文档更新 2026-12-05 · 内部项目，仅供 DCS World 模拟飞行使用
 </p>
 
 </body>

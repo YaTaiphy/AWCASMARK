@@ -56,7 +56,10 @@ public sealed class CcipPage : Control
     private CcrpStatus _lastCcrp;
     private readonly TargetPicker _targetPicker;
     private readonly GroupBox _windGroup;
-    private readonly TextBox _windFrom;
+    private readonly TextBox _windDir0;
+    private readonly TextBox _windDir500;
+    private readonly TextBox _windDir2000;
+    private readonly TextBox _windDir8000;
     private readonly TextBox _windSurface;
     private readonly TextBox _wind500;
     private readonly TextBox _wind2000;
@@ -252,32 +255,36 @@ public sealed class CcipPage : Control
         _tossGroup.Controls.Add(_optimalLabel);
         _tossGroup.Controls.Add(_fillOptimalButton);
 
-        // ---- 风 ----
-        _windGroup = Theme.MakeGroupBox("风（m/s 手填 · 层间插值）", 74);
-        Label fromLabel = Theme.MakeLabel("风向", Theme.CaptionColor, 8.5f);
-        _windFrom = MakeNumBox("0");
-        Label fromUnit = Theme.MakeLabel("°（来向）", Theme.CaptionColor, 8.5f);
-        Label surfaceLabel = Theme.MakeLabel("地表", Theme.CaptionColor, 8.5f);
+        // ---- 风（对应 DCS 天气面板 4 层，每层独立风向 + 风速）----
+        _windGroup = Theme.MakeGroupBox("风（DCS 天气 4 层 · 每层风向/风速 · 层间矢量插值）", 96);
+        _windDir0 = MakeNumBox("0");
+        _windDir500 = MakeNumBox("0");
+        _windDir2000 = MakeNumBox("0");
+        _windDir8000 = MakeNumBox("0");
         _windSurface = MakeNumBox("0");
-        Label layer500Label = Theme.MakeLabel("500", Theme.CaptionColor, 8.5f);
         _wind500 = MakeNumBox("0");
-        Label layer2000Label = Theme.MakeLabel("2000", Theme.CaptionColor, 8.5f);
         _wind2000 = MakeNumBox("0");
-        Label layer8000Label = Theme.MakeLabel("8000", Theme.CaptionColor, 8.5f);
         _wind8000 = MakeNumBox("0");
-
-        _windGroup.Controls.Add(fromLabel);
-        _windGroup.Controls.Add(_windFrom);
-        _windGroup.Controls.Add(fromUnit);
-        _windGroup.Controls.Add(surfaceLabel);
-        _windGroup.Controls.Add(_windSurface);
-        _windGroup.Controls.Add(layer500Label);
-        _windGroup.Controls.Add(_wind500);
-        _windGroup.Controls.Add(layer2000Label);
-        _windGroup.Controls.Add(_wind2000);
-        _windGroup.Controls.Add(layer8000Label);
-        _windGroup.Controls.Add(_wind8000);
-        _windGroup.Visible = false;
+        _windGroup.Controls.Add(Theme.MakeLabel("地表", Theme.CaptionColor, 8.5f));   // 0
+        _windGroup.Controls.Add(_windDir0);                                           // 1
+        _windGroup.Controls.Add(Theme.MakeLabel("°", Theme.CaptionColor, 8.5f));      // 2
+        _windGroup.Controls.Add(_windSurface);                                        // 3
+        _windGroup.Controls.Add(Theme.MakeLabel("m/s", Theme.CaptionColor, 8.5f));    // 4
+        _windGroup.Controls.Add(Theme.MakeLabel("500", Theme.CaptionColor, 8.5f));    // 5
+        _windGroup.Controls.Add(_windDir500);                                         // 6
+        _windGroup.Controls.Add(Theme.MakeLabel("°", Theme.CaptionColor, 8.5f));      // 7
+        _windGroup.Controls.Add(_wind500);                                            // 8
+        _windGroup.Controls.Add(Theme.MakeLabel("m/s", Theme.CaptionColor, 8.5f));    // 9
+        _windGroup.Controls.Add(Theme.MakeLabel("2000", Theme.CaptionColor, 8.5f));   // 10
+        _windGroup.Controls.Add(_windDir2000);                                        // 11
+        _windGroup.Controls.Add(Theme.MakeLabel("°", Theme.CaptionColor, 8.5f));      // 12
+        _windGroup.Controls.Add(_wind2000);                                           // 13
+        _windGroup.Controls.Add(Theme.MakeLabel("m/s", Theme.CaptionColor, 8.5f));    // 14
+        _windGroup.Controls.Add(Theme.MakeLabel("8000", Theme.CaptionColor, 8.5f));   // 15
+        _windGroup.Controls.Add(_windDir8000);                                        // 16
+        _windGroup.Controls.Add(Theme.MakeLabel("°", Theme.CaptionColor, 8.5f));      // 17
+        _windGroup.Controls.Add(_wind8000);                                           // 18
+        _windGroup.Controls.Add(Theme.MakeLabel("m/s", Theme.CaptionColor, 8.5f));    // 19        _windGroup.Visible = false;
         _targetGroup.Visible = false;
         _tossGroup.Visible = false;
 
@@ -390,7 +397,10 @@ public sealed class CcipPage : Control
         _leadBox.Text = Math.Clamp(_config.TossLeadSeconds, 0.0, 1.5)
             .ToString("F1", CultureInfo.InvariantCulture);
 
-        _windFrom.Text = _config.WindFromDeg.ToString("F0", CultureInfo.InvariantCulture);
+        _windDir0.Text = _config.WindFromDeg.ToString("F0", CultureInfo.InvariantCulture);
+        _windDir500.Text = _config.WindFrom500Deg.ToString("F0", CultureInfo.InvariantCulture);
+        _windDir2000.Text = _config.WindFrom2000Deg.ToString("F0", CultureInfo.InvariantCulture);
+        _windDir8000.Text = _config.WindFrom8000Deg.ToString("F0", CultureInfo.InvariantCulture);
         _windSurface.Text = _config.WindSurfaceMps.ToString("F1", CultureInfo.InvariantCulture);
         _wind500.Text = _config.Wind500Mps.ToString("F1", CultureInfo.InvariantCulture);
         _wind2000.Text = _config.Wind2000Mps.ToString("F1", CultureInfo.InvariantCulture);
@@ -642,7 +652,10 @@ public sealed class CcipPage : Control
         _angleBox.Enabled = enabled;
         _pullBox.Enabled = enabled;
         _leadBox.Enabled = enabled;
-        _windFrom.Enabled = enabled;
+        _windDir0.Enabled = enabled;
+        _windDir500.Enabled = enabled;
+        _windDir2000.Enabled = enabled;
+        _windDir8000.Enabled = enabled;
         _windSurface.Enabled = enabled;
         _wind500.Enabled = enabled;
         _wind2000.Enabled = enabled;
@@ -717,7 +730,13 @@ public sealed class CcipPage : Control
             return null;
         }
 
-        var wind = new WindProfile { FromDeg = ReadWind(_windFrom, 0.0) };
+        var wind = new WindProfile
+        {
+            SurfaceFromDeg = ReadWind(_windDir0, 0.0),
+            At500FromDeg = ReadWind(_windDir500, _config.WindFrom500Deg),
+            At2000FromDeg = ReadWind(_windDir2000, _config.WindFrom2000Deg),
+            At8000FromDeg = ReadWind(_windDir8000, _config.WindFrom8000Deg),
+        };
         if (TryParseNumber(_windSurface.Text, out double w0)) wind.SurfaceMps = ClampWind(w0);
         if (TryParseNumber(_wind500.Text, out double w500)) wind.At500Mps = ClampWind(w500);
         if (TryParseNumber(_wind2000.Text, out double w2000)) wind.At2000Mps = ClampWind(w2000);
@@ -751,7 +770,10 @@ public sealed class CcipPage : Control
         _config.Wind500Mps = toss.Wind.At500Mps;
         _config.Wind2000Mps = toss.Wind.At2000Mps;
         _config.Wind8000Mps = toss.Wind.At8000Mps;
-        _config.WindFromDeg = toss.Wind.FromDeg;
+        _config.WindFromDeg = toss.Wind.SurfaceFromDeg;
+        _config.WindFrom500Deg = toss.Wind.At500FromDeg;
+        _config.WindFrom2000Deg = toss.Wind.At2000FromDeg;
+        _config.WindFrom8000Deg = toss.Wind.At8000FromDeg;
 
         try { _config.SaveToDisk(); }
         catch (Exception ex) { Log.Warn("保存抛投配置失败: " + ex.Message); }
@@ -1492,24 +1514,32 @@ public sealed class CcipPage : Control
             _optimalLabel.SetBounds(S(10), S(82), Math.Max(S(160), innerWidth - S(90)), S(18));
             _fillOptimalButton.SetBounds(S(10) + Math.Max(S(160), innerWidth - S(90)) + S(6), S(76), S(64), S(24));
 
-            PlaceGroup(_windGroup, ref y, innerWidth, 74);
-            Label fromLabel = (Label)_windGroup.Controls[0];
-            Label fromUnit = (Label)_windGroup.Controls[2];
-            Label surfaceLabel = (Label)_windGroup.Controls[3];
-            Label layer500Label = (Label)_windGroup.Controls[5];
-            Label layer2000Label = (Label)_windGroup.Controls[7];
-            Label layer8000Label = (Label)_windGroup.Controls[9];
-            fromLabel.SetBounds(S(10), S(20), S(36), S(18));
-            _windFrom.SetBounds(S(48), S(16), S(54), S(24));
-            fromUnit.SetBounds(S(106), S(20), S(70), S(18));
-            surfaceLabel.SetBounds(S(10), S(52), S(36), S(18));
-            _windSurface.SetBounds(S(48), S(48), S(44), S(24));
-            layer500Label.SetBounds(S(96), S(52), S(28), S(18));
-            _wind500.SetBounds(S(126), S(48), S(44), S(24));
-            layer2000Label.SetBounds(S(174), S(52), S(34), S(18));
-            _wind2000.SetBounds(S(210), S(48), S(44), S(24));
-            layer8000Label.SetBounds(S(258), S(52), S(34), S(18));
-            _wind8000.SetBounds(S(294), S(48), S(44), S(24));
+            PlaceGroup(_windGroup, ref y, innerWidth, 96);
+            // 0地表 1方向 2° 3风速 4m/s | 5:500 6方向 7° 8风速 9m/s
+            // 10:2000 11方向 12° 13风速 14m/s | 15:8000 16方向 17° 18风速 19m/s
+            _windGroup.Controls[0].SetBounds(S(10), S(18), S(34), S(18));
+            _windDir0.SetBounds(S(46), S(14), S(44), S(24));
+            _windGroup.Controls[2].SetBounds(S(92), S(18), S(12), S(18));
+            _windSurface.SetBounds(S(106), S(14), S(44), S(24));
+            _windGroup.Controls[4].SetBounds(S(152), S(18), S(30), S(18));
+
+            _windGroup.Controls[5].SetBounds(S(196), S(18), S(30), S(18));
+            _windDir500.SetBounds(S(228), S(14), S(44), S(24));
+            _windGroup.Controls[7].SetBounds(S(274), S(18), S(12), S(18));
+            _wind500.SetBounds(S(288), S(14), S(44), S(24));
+            _windGroup.Controls[9].SetBounds(S(334), S(18), S(30), S(18));
+
+            _windGroup.Controls[10].SetBounds(S(10), S(58), S(34), S(18));
+            _windDir2000.SetBounds(S(46), S(54), S(44), S(24));
+            _windGroup.Controls[12].SetBounds(S(92), S(58), S(12), S(18));
+            _wind2000.SetBounds(S(106), S(54), S(44), S(24));
+            _windGroup.Controls[14].SetBounds(S(152), S(58), S(30), S(18));
+
+            _windGroup.Controls[15].SetBounds(S(196), S(58), S(34), S(18));
+            _windDir8000.SetBounds(S(232), S(54), S(44), S(24));
+            _windGroup.Controls[17].SetBounds(S(278), S(58), S(12), S(18));
+            _wind8000.SetBounds(S(292), S(54), S(44), S(24));
+            _windGroup.Controls[19].SetBounds(S(338), S(58), S(30), S(18));
         }
 
         _scroll.AutoScrollMinSize = new Size(0, y + S(6));

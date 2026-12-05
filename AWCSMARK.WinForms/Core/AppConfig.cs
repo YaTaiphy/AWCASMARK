@@ -46,6 +46,9 @@ public sealed class AppConfig
     public double Wind2000Mps { get; set; }
     public double Wind8000Mps { get; set; }
     public double WindFromDeg { get; set; }
+    public double WindFrom500Deg { get; set; }
+    public double WindFrom2000Deg { get; set; }
+    public double WindFrom8000Deg { get; set; }
     public bool ShowEnemy { get; set; } = true;
     public bool ShowFriend { get; set; } = true;
     public int ShowFriendTime { get; set; } = 180;
@@ -125,6 +128,9 @@ public sealed class AppConfig
             ["wind_2000"] = Math.Round(Wind2000Mps, 1),
             ["wind_8000"] = Math.Round(Wind8000Mps, 1),
             ["wind_from"] = Math.Round(WindFromDeg, 0),
+            ["wind_from_500"] = Math.Round(WindFrom500Deg, 0),
+            ["wind_from_2000"] = Math.Round(WindFrom2000Deg, 0),
+            ["wind_from_8000"] = Math.Round(WindFrom8000Deg, 0),
             ["show_enemy"] = ShowEnemy,
             ["show_friend"] = ShowFriend,
             ["show_friend_time"] = ShowFriendTime,
@@ -199,6 +205,9 @@ public sealed class AppConfig
         Wind2000Mps = ToDouble(node["wind_2000"], Wind2000Mps);
         Wind8000Mps = ToDouble(node["wind_8000"], Wind8000Mps);
         WindFromDeg = ToDouble(node["wind_from"], WindFromDeg);
+        WindFrom500Deg = ToDouble(node["wind_from_500"], WindFromDeg);
+        WindFrom2000Deg = ToDouble(node["wind_from_2000"], WindFromDeg);
+        WindFrom8000Deg = ToDouble(node["wind_from_8000"], WindFromDeg);
         ShowEnemy = ToBool(node["show_enemy"], ShowEnemy);
         ShowFriend = ToBool(node["show_friend"], ShowFriend);
         ShowFriendTime = ToInt(node["show_friend_time"], ShowFriendTime);

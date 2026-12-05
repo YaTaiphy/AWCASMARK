@@ -11,9 +11,10 @@ public enum CcipMode
 }
 
 /// <summary>
-/// 抛投用的风剖面：DCS 天气面板给的 4 层风速（地表 / 500 / 2000 / 8000 m）+ 一个风向。
-/// 层间按高度线性插值，超过 8000 m 用顶层值；风向按 DCS 习惯填「来向」。
-/// 程序不自己读天气，全部由用户手填（对应需求：不考虑自动风，用户自己填）。
+/// 抛投用的风剖面：对应 DCS 天气面板的 4 个高度层（地表 / 500 / 2000 / 8000 m）。
+/// 每层有<strong>各自的风向与风速</strong>（DCS 就是每层单独设的），层间对风的
+/// <strong>矢量 (u,v)</strong> 做线性插值——不能直接插值角度，0°/360° 会绕圈出错。
+/// 程序不自己读天气，全部由用户按游戏天气面板手填。
 /// </summary>
 public sealed class WindProfile
 {
@@ -22,54 +23,99 @@ public sealed class WindProfile
     public const double Layer2000M = 2000.0;
     public const double Layer8000M = 8000.0;
 
-    /// <summary>地表风速 m/s。</summary>
+    /// <summary>各层风速 m/s（地表 / 500 / 2000 / 8000）。</summary>
     public double SurfaceMps;
     public double At500Mps;
     public double At2000Mps;
     public double At8000Mps;
 
-    /// <summary>风向「来向」，度，0 = 北，顺时针。</summary>
-    public double FromDeg;
+    /// <summary>各层风向「来向」，度，0 = 北，顺时针；每层独立。</summary>
+    public double SurfaceFromDeg;
+    public double At500FromDeg;
+    public double At2000FromDeg;
+    public double At8000FromDeg;
+
+    /// <summary>兼容旧字段：等价于地表层风向。</summary>
+    public double FromDeg
+    {
+        get => SurfaceFromDeg;
+        set => SurfaceFromDeg = value;
+    }
 
     public bool IsZero =>
         SurfaceMps <= 0.0 && At500Mps <= 0.0 && At2000Mps <= 0.0 && At8000Mps <= 0.0;
 
-    /// <summary>按高度取风速（m/s）。0 m 以下取地表值，8000 m 以上取顶层值。</summary>
-    public double SpeedAt(double heightM)
+    /// <summary>来向角换算成风的去向单位向量（世界系 X=北，Z=东）。</summary>
+    private static void Toward(double fromDeg, double speed, out double u, out double v)
     {
-        if (!double.IsFinite(heightM)) return 0.0;
-        if (heightM <= Layer0M) return Math.Max(0.0, SurfaceMps);
+        if (speed <= 0.0 || !double.IsFinite(speed)) { u = 0.0; v = 0.0; return; }
+        double toward = (fromDeg + 180.0) * (Math.PI / 180.0);
+        u = speed * Math.Cos(toward);
+        v = speed * Math.Sin(toward);
+    }
+
+    /// <summary>按高度插值风矢量 (u, v)，单位 m/s。0 m 以下取地表层，8000 m 以上取顶层。</summary>
+    public void VectorAt(double heightM, out double u, out double v)
+    {
+        if (!double.IsFinite(heightM)) { u = 0.0; v = 0.0; return; }
+
+        Toward(SurfaceFromDeg, SurfaceMps, out double u0, out double v0);
+        Toward(At500FromDeg, At500Mps, out double u1, out double v1);
+        Toward(At2000FromDeg, At2000Mps, out double u2, out double v2);
+        Toward(At8000FromDeg, At8000Mps, out double u3, out double v3);
+
+        if (heightM <= Layer0M) { u = u0; v = v0; return; }
         if (heightM < Layer500M)
         {
-            return Lerp(SurfaceMps, At500Mps, heightM / Layer500M);
+            double t = heightM / Layer500M;
+            u = Lerp(u0, u1, t); v = Lerp(v0, v1, t); return;
         }
         if (heightM < Layer2000M)
         {
-            return Lerp(At500Mps, At2000Mps, (heightM - Layer500M) / (Layer2000M - Layer500M));
+            double t = (heightM - Layer500M) / (Layer2000M - Layer500M);
+            u = Lerp(u1, u2, t); v = Lerp(v1, v2, t); return;
         }
         if (heightM < Layer8000M)
         {
-            return Lerp(At2000Mps, At8000Mps, (heightM - Layer2000M) / (Layer8000M - Layer2000M));
+            double t = (heightM - Layer2000M) / (Layer8000M - Layer2000M);
+            u = Lerp(u2, u3, t); v = Lerp(v2, v3, t); return;
         }
-        return Math.Max(0.0, At8000Mps);
+        u = u3; v = v3;
+    }
+
+    /// <summary>按高度取风速（m/s），= 插值后矢量的模。</summary>
+    public double SpeedAt(double heightM)
+    {
+        VectorAt(heightM, out double u, out double v);
+        return Math.Sqrt(u * u + v * v);
+    }
+
+    /// <summary>按高度取风向「来向」，度，0 = 北，顺时针（用于界面显示/核对）。</summary>
+    public double DirectionAt(double heightM)
+    {
+        VectorAt(heightM, out double u, out double v);
+        if (u * u + v * v <= 1e-9) return SurfaceFromDeg;
+        // 去向 → 来向
+        double toward = Math.Atan2(v, u) * (180.0 / Math.PI);
+        double from = toward - 180.0;
+        while (from < 0.0) from += 360.0;
+        while (from >= 360.0) from -= 360.0;
+        return from;
     }
 
     /// <summary>按高度取风矢量（世界系 X=北, Z=东）。</summary>
     public Vec3 At(double heightM)
     {
-        double speed = SpeedAt(heightM);
-        if (speed <= 0.0) return Vec3.Zero;
-
-        // 来向 → 去向
-        double toward = (FromDeg + 180.0) * (Math.PI / 180.0);
-        return new Vec3(speed * Math.Cos(toward), 0.0, speed * Math.Sin(toward));
+        VectorAt(heightM, out double u, out double v);
+        return new Vec3(u, 0.0, v);
     }
 
     public WindProfile Clone() => (WindProfile)MemberwiseClone();
 
     public string Signature() => string.Format(CultureInfo.InvariantCulture,
-        "{0:F1}|{1:F1}|{2:F1}|{3:F1}|{4:F0}",
-        SurfaceMps, At500Mps, At2000Mps, At8000Mps, FromDeg);
+        "{0:F1}|{1:F1}|{2:F1}|{3:F1}|{4:F0}|{5:F0}|{6:F0}|{7:F0}",
+        SurfaceMps, At500Mps, At2000Mps, At8000Mps,
+        SurfaceFromDeg, At500FromDeg, At2000FromDeg, At8000FromDeg);
 
     private static double Lerp(double a, double b, double t)
     {
@@ -78,7 +124,6 @@ public sealed class WindProfile
         return a + (b - a) * t;
     }
 }
-
 /// <summary>
 /// 抛投输入（全部 SI 单位）。目标海拔是「常量平面」：积分终止条件与落点判定都用它，
 /// 不用飞机下方的地形（抛投落点在几公里外，飞机下方地面不成立）。

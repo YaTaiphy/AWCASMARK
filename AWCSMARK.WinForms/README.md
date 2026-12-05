@@ -1,6 +1,6 @@
 # AWCSMARK.WinForms
 
-AWCSMARK 的 **C# / .NET 9 WinForms** 实现（当前版本 **4.10.1**，取代根目录的 Python / PySide6 版本）。
+AWCSMARK 的 **C# / .NET 9 WinForms** 实现（当前版本 **4.10.2**，取代根目录的 Python / PySide6 版本）。
 
 两块功能：
 
@@ -147,7 +147,7 @@ fm.I    = 1/12 · mass · L²
 ## 打包成安装程序
 
 ```powershell
-# 产出 dist\AWCSMARK_Setup_v4.10.1.exe + 安装说明\
+# 产出 dist\AWCSMARK_Setup_v4.10.2.exe + 安装说明\
 powershell -ExecutionPolicy Bypass -File ..\tools\build-winforms-setup.ps1
 ```
 
@@ -162,7 +162,7 @@ powershell -ExecutionPolicy Bypass -File ..\tools\build-winforms-setup.ps1
 静默安装（自测，不动真实存档）：
 
 ```powershell
-dist\AWCSMARK_Setup_v4.10.1.exe --silent --dir="%TEMP%\awc" --saved-games="%TEMP%\sg" --dcs="%TEMP%\dcs" --no-shortcut --no-jester
+dist\AWCSMARK_Setup_v4.10.2.exe --silent --dir="%TEMP%\awc" --saved-games="%TEMP%\sg" --dcs="%TEMP%\dcs" --no-shortcut --no-jester
 ```
 
 ## CCIP / CCRP 实现要点
@@ -180,7 +180,7 @@ dist\AWCSMARK_Setup_v4.10.1.exe --silent --dir="%TEMP%\awc" --saved-games="%TEMP
 - 阻力：`CdA = area · Cx(M)`；**火箭优先用 16 点 `Cx0`**，炸弹用 5 参数 `cx_coeff`；
 - 火箭推力：`F = impulse · fuel_mass / work_time`；6DOF 风标姿态 + 发射管段；
 - 集束弹：只算首颗子弹药（按质心，无散布），状态 `estimated`；
-- 制导/滑翔弹（AFM）不建模，准星仅供参考。
+- 制导/滑翔弹（AFM）不建模，准星仅供参考；\n- **风**：对应 DCS 天气 4 层（地表/500/2000/8000 m），每层独立风向 + 风速，层间按风矢量 (u,v) 插值（4.10.2）。
 
 ### 精度（Tacview 实测）
 

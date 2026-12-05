@@ -5,7 +5,7 @@
 1. **雷达**：读取游戏内预警机通报（DCS 用户钩子，非截图 OCR），把敌机方位/距离/高度/航向画在雷达上，并可点选目标让 F-4E 的 Jester 把雷达指过去。
 2. **投弹**：读取游戏导出的姿态/挂载/大气，用 **DCS 游戏本体的弹道数据**解算落点，提供 CCIP 俯冲准星与 CCRP 上抛投弹提示。
 
-> 当前版本 **4.10.1**，主程序是 **C# / .NET 9 WinForms**（`AWCSMARK.WinForms/`）。
+> 当前版本 **4.10.2**，主程序是 **C# / .NET 9 WinForms**（`AWCSMARK.WinForms/`）。
 > 仓库根目录的 Python / PySide6 源码是 4.1 之前的旧实现，已被取代，仅留作参考。
 
 ---
@@ -87,7 +87,7 @@ F_thrust = impulse · fuel_mass / work_time
 
 ## 快速开始
 
-1. 运行 `dist\AWCSMARK_Setup_v4.10.1.exe`（默认装到 `%LOCALAPPDATA%\Programs\AWCSMARK`，无需管理员）；
+1. 运行 `dist\AWCSMARK_Setup_v4.10.2.exe`（默认装到 `%LOCALAPPDATA%\Programs\AWCSMARK`，无需管理员）；
 2. 安装程序会自动写入并挂载：
    - `Scripts\Hooks\awacs_hook.lua`（雷达消息）
    - `Scripts\AWCSMARK.lua`（UDP 12345 本机数据）
@@ -125,7 +125,7 @@ dist/                       构建产物（不提交，见 .gitignore）
 
 | 版本 | 内容 |
 |---|---|
-| **4.10.1** | 武器下拉输入不再被覆盖；子串搜索；挂载弹 ★ 优先 |
+| **4.10.2** | 风剖面改为**每层独立风向**（地表/500/2000/8000 m），层间按风矢量插值 |\n| **4.10.1** | 武器下拉输入不再被覆盖；子串搜索；挂载弹 ★ 优先 |
 | **4.10.0** | 补齐 S-8TsM 七色发烟弹 / S-8OFP2 破片弹；240 种武器加中文名与战斗部类别 |
 | **4.9.x** | 火箭/炸弹参数改为游戏原始数据（Cx0、engine+warhead 质量）；修正 FAB-250 / RBK-250 / RBK-500 / BLG-66 |
 | **4.8.x** | CCRP 抛投；偏航角修复；停止后可地图取点 |

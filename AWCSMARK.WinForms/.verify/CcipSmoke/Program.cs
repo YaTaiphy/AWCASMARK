@@ -74,6 +74,10 @@ internal static class Program
             {
                 RunPayloadCheck();
             }
+            else if (mode == "wind")
+            {
+                RunWindProfileCheck();
+            }
             else if (mode == "weaponsearch")
             {
                 RunWeaponSearchCheck();
@@ -941,6 +945,54 @@ internal static class Program
         Application.DoEvents();
         Console.WriteLine(Diag.ToString());
         Console.WriteLine(Diag.ToString().Contains("FAIL") ? "WEAPON SEARCH FAILED" : "WEAPON SEARCH OK");
+    }
+    // =====================================================================
+    // 风剖面：每层独立风向 + 层间矢量插值（不能按角度插值）
+    // =====================================================================
+    private static void RunWindProfileCheck()
+    {
+        Diag.AppendLine("--- wind profile ---");
+        var w = new WindProfile
+        {
+            SurfaceMps = 10, SurfaceFromDeg = 0,     // 来向 0°  → 去向 180°（向南）
+            At500Mps = 10, At500FromDeg = 90,        // 去向 270°（向西）
+            At2000Mps = 10, At2000FromDeg = 180,     // 去向 0°  （向北）
+            At8000Mps = 10, At8000FromDeg = 270,     // 去向 90° （向东）
+        };
+
+        Vec3 v0 = w.At(0), v500 = w.At(500), v2000 = w.At(2000), v8000 = w.At(8000);
+        Diag.AppendLine(string.Format(CultureInfo.InvariantCulture,
+            "v0=({0:F2},{1:F2}) v500=({2:F2},{3:F2}) v2000=({4:F2},{5:F2}) v8000=({6:F2},{7:F2})",
+            v0.X, v0.Z, v500.X, v500.Z, v2000.X, v2000.Z, v8000.X, v8000.Z));
+
+        // 各层风向正确（来向）
+        Check("地表风向 0°", Math.Abs(w.DirectionAt(0) - 0) < 0.6);
+        Check("500m 风向 90°", Math.Abs(w.DirectionAt(500) - 90) < 0.6);
+        Check("2000m 风向 180°", Math.Abs(w.DirectionAt(2000) - 180) < 0.6);
+        Check("8000m 风向 270°", Math.Abs(w.DirectionAt(8000) - 270) < 0.6);
+
+        // 层间是矢量插值：250 m 应是 0m 与 500m 的中点
+        Vec3 mid = w.At(250);
+        Check("250m = 两层矢量中点", Math.Abs(mid.X - (v0.X + v500.X) / 2) < 0.05 &&
+                                      Math.Abs(mid.Z - (v0.Z + v500.Z) / 2) < 0.05);
+
+        // 0/360 绕圈：来向 350° 与 10° 的中点应是 0°（而不是 180°）
+        var wrap = new WindProfile { SurfaceMps = 10, SurfaceFromDeg = 350, At500Mps = 10, At500FromDeg = 10 };
+        double dirMid = wrap.DirectionAt(250);
+        Diag.AppendLine(string.Format(CultureInfo.InvariantCulture, "wrap dir@250 = {0:F1}", dirMid));
+        Check("风向跨 0° 不绕圈", dirMid < 1.0 || dirMid > 359.0);
+
+        // 静风
+        var zero = new WindProfile();
+        Check("无风时矢量为零", zero.At(1000).Length < 1e-9);
+
+        // 每层风向参与签名（改一处要重算）
+        var a = new WindProfile { SurfaceFromDeg = 10, At500FromDeg = 20 };
+        var b = new WindProfile { SurfaceFromDeg = 10, At500FromDeg = 30 };
+        Check("签名包含分层风向", a.Signature() != b.Signature());
+
+        Console.WriteLine(Diag.ToString());
+        Console.WriteLine(Diag.ToString().Contains("FAIL") ? "WIND FAILED" : "WIND OK");
     }
     private static void SetText(object page, string field, string text)
     {
