@@ -74,6 +74,10 @@ internal static class Program
             {
                 RunPayloadCheck();
             }
+            else if (mode == "weaponsearch")
+            {
+                RunWeaponSearchCheck();
+            }
             else if (mode == "fov")
             {
                 RunFovCheck();
@@ -859,6 +863,85 @@ internal static class Program
         _fake.Close();
     }
 
+    // =====================================================================
+    // 武器下拉搜索：输入不能被 Clear() 覆盖，且按子串命中
+    // =====================================================================
+    private static void RunWeaponSearchCheck()
+    {
+        AppConfig config = AppConfig.Instance;
+        config.LoadFromDisk();
+        config.CcipWeapon = "MK-82";
+        config.CcipMode = "ccip";
+
+        var form = new MainForm(config);
+        form.Show();
+        Pump(4);
+
+        object check = GetField(form, "_ccipCheck");
+        check.GetType().GetProperty("Checked")?.SetValue(check, true);
+        Pump(4);
+
+        object page = GetField(form, "_ccipPage");
+        object combo = GetField(page, "_weaponCombo");
+        var textProp = combo.GetType().GetProperty("Text");
+        var itemsProp = combo.GetType().GetProperty("Items");
+        var method = page.GetType().GetMethod("RebuildWeaponFilter",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+
+        Diag.AppendLine("--- weapon search ---");
+
+        // 逐字输入，每一步都调用 TextUpdate 的处理逻辑（模拟真实打字）
+        string typed = "";
+        foreach (char ch in "ofp2")
+        {
+            typed += ch;
+            textProp?.SetValue(combo, typed);
+            method?.Invoke(page, null);
+            Pump(1);
+            string now = (string?)textProp?.GetValue(combo) ?? "";
+            Check($"输入后文本保留（{typed}）", now == typed);
+        }
+
+        var items = (System.Collections.IList?)itemsProp?.GetValue(combo);
+        int count = items?.Count ?? -1;
+        Diag.AppendLine("filtered_count=" + count);
+        bool found = false;
+        if (items != null)
+        {
+            foreach (object? it in items)
+            {
+                string s2 = it?.ToString() ?? "";
+                if (s2.IndexOf("S-8OFP2", StringComparison.OrdinalIgnoreCase) >= 0) found = true;
+            }
+        }
+        Check("子串 ofp2 命中 S-8OFP2", found);
+        Check("过滤结果数量合理（<=20）", count > 0 && count <= 20);
+
+        // 中文关键词
+        textProp?.SetValue(combo, "发烟");
+        method?.Invoke(page, null);
+        Pump(1);
+        items = (System.Collections.IList?)itemsProp?.GetValue(combo);
+        int smokeCount = items?.Count ?? -1;
+        Diag.AppendLine("smoke_count=" + smokeCount);
+        Check("中文“发烟”能搜到", smokeCount > 0);
+        Check("中文搜索后文本保留", ((string?)textProp?.GetValue(combo) ?? "") == "发烟");
+
+        // 清空 -> 恢复全部
+        textProp?.SetValue(combo, "");
+        method?.Invoke(page, null);
+        Pump(1);
+        items = (System.Collections.IList?)itemsProp?.GetValue(combo);
+        int all = items?.Count ?? -1;
+        Diag.AppendLine("all_count=" + all);
+        Check("清空后恢复全量", all > 100);
+
+        SaveWindow(form.Handle, "page_weaponsearch.png");
+        form.Close();
+        Application.DoEvents();
+        Console.WriteLine(Diag.ToString());
+        Console.WriteLine(Diag.ToString().Contains("FAIL") ? "WEAPON SEARCH FAILED" : "WEAPON SEARCH OK");
+    }
     private static void SetText(object page, string field, string text)
     {
         object box = GetField(page, field);

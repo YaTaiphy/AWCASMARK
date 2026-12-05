@@ -77,6 +77,7 @@ public sealed class CcipPage : Control
     private bool _wheelFilterAdded;
     private bool _reordering;
     private string _orderSig = "";
+    private readonly HashSet<string> _mountedKeys = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>钩子送来的游戏实时 FOV（度）；null = 没有。</summary>
     private double? _hookFov;
 
@@ -130,8 +131,17 @@ public sealed class CcipPage : Control
         // 搜索由我们自己接管：子串匹配（任意位置）+ 中文/型号/类别/机型
         _weaponCombo.AutoCompleteMode = AutoCompleteMode.None;
         _weaponCombo.AutoCompleteSource = AutoCompleteSource.None;
+        _weaponCombo.MaxDropDownItems = 18;
+        _weaponCombo.DropDownWidth = 520;
+        _weaponCombo.IntegralHeight = false;
         _weaponCombo.SelectedIndexChanged += (_, _) => OnWeaponChanged();
         _weaponCombo.TextUpdate += (_, _) => RebuildWeaponFilter();
+        // 点开下拉时不改写输入框内容（很多输入被“吃掉”就是这里造成的）
+        _weaponCombo.DropDown += (_, _) =>
+        {
+            if (_weaponCombo.Text.Length > 0 && _weaponCombo.Items.Count == 0)
+                RebuildWeaponFilter();
+        };
         _weaponCombo.KeyDown += (_, e) =>
         {
             if (e.KeyCode == Keys.Enter)
@@ -461,7 +471,7 @@ public sealed class CcipPage : Control
 
     private void OnWeaponChanged()
     {
-        if (_reordering) return;
+        if (_reordering || _suppressFilter) return;
         Weapon weapon = CurrentWeapon;
         if (weapon == null)
         {
@@ -1037,6 +1047,7 @@ public sealed class CcipPage : Control
         _orderSig = signature;
 
         string keep = CurrentWeapon?.Key ?? "";
+        _mountedKeys.Clear();
         var ranked = new List<(int Rank, WeaponItem Item)>();
         foreach (Weapon weapon in _weapons)
         {
@@ -1047,6 +1058,7 @@ public sealed class CcipPage : Control
                 rank = 0;
             }
             if (rank > 1 && MatchesClsid(weapon, clsids)) rank = 1;
+            if (rank <= 1) _mountedKeys.Add(weapon.Key);
             ranked.Add((rank, new WeaponItem(weapon) { Priority = rank <= 1, Availability = AvailabilityText(weapon) }));
         }
 
@@ -1087,7 +1099,7 @@ public sealed class CcipPage : Control
         if (string.IsNullOrWhiteSpace(q)) return true;
         string[] words = q.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         string hay = string.Join(" ",
-            w.Key, w.Display, w.Short, w.ChineseName,
+            w.Key, w.Display, w.Short, w.Zh,
             CcipRuntime.StatusText(w.Status), w.Category, w.WarheadKind, AvailabilityText(w));
         foreach (string word in words)
         {
@@ -1096,35 +1108,105 @@ public sealed class CcipPage : Control
         return true;
     }
 
-    /// <summary>按当前输入重建下拉项（子串匹配）。输入为空时恢复「挂载优先」排序。</summary>
+    private bool _suppressFilter;
+    private string _lastQuery = "";
+
+    /// <summary>过滤并按「挂载优先 → 类别 → 口径」排序。</summary>
+    private List<Weapon> FilterWeapons(string query)
+    {
+        var list = new List<Weapon>();
+        foreach (Weapon w in _weapons ?? Array.Empty<Weapon>())
+        {
+            if (WeaponMatches(w, query)) list.Add(w);
+        }
+        list.Sort((a, b) =>
+        {
+            int pa = IsMountedFor(a) ? 0 : 1, pb = IsMountedFor(b) ? 0 : 1;
+            if (pa != pb) return pa - pb;
+            int ca = CategoryRank(a), cb = CategoryRank(b);
+            if (ca != cb) return ca - cb;
+            int cmp = b.Caliber.CompareTo(a.Caliber);
+            if (cmp != 0) return cmp;
+            return string.Compare(a.Key, b.Key, StringComparison.OrdinalIgnoreCase);
+        });
+        return list;
+    }
+
+    private bool IsMountedFor(Weapon w) => _mountedKeys.Contains(w.Key);
+
+    private static int CategoryRank(Weapon w) => w.Category switch
+    {
+        "rocket" => 0,
+        "bomb" => 1,
+        "cluster" => 2,
+        "gun" => 3,
+        _ => 4,
+    };
+
+    /// <summary>
+    /// 按当前输入重建下拉项（任意位置子串匹配）。
+    /// 关键：保留输入文本与光标位置——清空 Items 会让 ComboBox 把 Text 置空，必须显式还原。
+    /// </summary>
     private void RebuildWeaponFilter()
     {
+        if (_suppressFilter || _reordering) return;
+
         string query = _weaponCombo.Text ?? "";
-        // AutoComplete 由我们接管：避免 WinForms 抢文本
+        if (query == _lastQuery) return;
+
+        // 用户刚在列表里选中一项（文本 == 该项显示文本）时不要按它再过滤一遍
+        if (_weaponCombo.SelectedItem is WeaponItem picked &&
+            string.Equals(query, picked.ToString(), StringComparison.Ordinal))
+        {
+            _lastQuery = query;
+            return;
+        }
+
+        _lastQuery = query;
+        int caret = _weaponCombo.SelectionStart;
+
+        _suppressFilter = true;
         _reordering = true;
         try
         {
+            List<Weapon> hits = FilterWeapons(query);
             _weaponCombo.BeginUpdate();
-            _weaponCombo.Items.Clear();
-            _weaponFiltered.Clear();
-            IEnumerable<Weapon> source = _weapons ?? Array.Empty<Weapon>();
-            int added = 0;
-            foreach (Weapon w in source)
+            try
             {
-                if (!WeaponMatches(w, query)) continue;
-                _weaponCombo.Items.Add(new WeaponItem(w) { Availability = AvailabilityText(w) });
-                _weaponFiltered.Add(w);
-                added++;
-                if (added >= 200) break;   // 下拉太长反而难选
+                _weaponCombo.Items.Clear();
+                _weaponFiltered.Clear();
+                int added = 0;
+                foreach (Weapon w in hits)
+                {
+                    _weaponCombo.Items.Add(new WeaponItem(w)
+                    {
+                        Priority = IsMountedFor(w),
+                        Availability = AvailabilityText(w),
+                    });
+                    _weaponFiltered.Add(w);
+                    if (++added >= 300) break;
+                }
             }
-            _weaponCombo.EndUpdate();
+            finally
+            {
+                _weaponCombo.EndUpdate();
+            }
+
+            // 还原输入与光标（Clear() 之后 Text 变成空串，这就是“输入被覆盖”的根源）
+            _weaponCombo.Text = query;
+            _weaponCombo.SelectionStart = Math.Min(caret, query.Length);
+            _weaponCombo.SelectionLength = 0;
+
+            if (_weaponCombo.Focused && !_weaponCombo.DroppedDown && _weaponCombo.Items.Count > 0)
+            {
+                _weaponCombo.DroppedDown = true;
+            }
         }
         finally
         {
+            _suppressFilter = false;
             _reordering = false;
         }
-        if (_weaponCombo.Items.Count > 0 && _weaponCombo.SelectedIndex < 0)
-            _weaponCombo.SelectedIndex = 0;
     }
     private void RestoreWeaponSelection(string key)
     {
@@ -1540,9 +1622,9 @@ public sealed class CcipPage : Control
                 "gun" => "机炮",
                 _ => "炸弹",
             };
-            string name = string.IsNullOrWhiteSpace(Weapon.ChineseName)
+            string name = string.IsNullOrWhiteSpace(Weapon.Zh)
                 ? (string.IsNullOrWhiteSpace(Weapon.Short) ? Weapon.Key : Weapon.Short)
-                : Weapon.ChineseName;
+                : Weapon.Zh;
             string avail = string.IsNullOrEmpty(Availability) ? "" : " " + Availability;
             return (Priority ? "★ " : "") + $"{name}（{category}·{status}）{avail}";
         }
