@@ -14,6 +14,7 @@
 
 | 文档 | 内容 |
 |---|---|
+| [docs/](docs/README.md) | **项目文档**：需求 / 详细设计 / 功能 / 技术归纳（踩坑）/ 交接运维 |
 | [操作说明-v4.10.html](操作说明-v4.10.html) | **完整操作手册**：安装、配置、雷达、CCIP / CCRP、武器库、常见问题 |
 | [AWCSMARK.WinForms/README.md](AWCSMARK.WinForms/README.md) | 工程说明、构建、目录结构、验证工程 |
 | [tools/jester/INSTALL.md](tools/jester/INSTALL.md) | F-4E 杰哥 mod 安装 |
